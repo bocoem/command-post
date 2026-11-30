@@ -60,6 +60,7 @@
   arc.configured = function () { return !!arc.clientId; };
 
   arc.signIn = async function () {
+    if (window.BEACON_APP && window.BEACON_APP.signIn) return window.BEACON_APP.signIn(); // native app: sign-in runs in the system's sign-in sheet
     if (!arc.clientId) { CP.ui.toast('ArcGIS sign-in is not configured yet. Add the app\'s client ID in js/config.js.', 'err', 6000); return; }
     var v = b64url(crypto.getRandomValues(new Uint8Array(32)));
     var ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));

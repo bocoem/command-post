@@ -312,7 +312,7 @@
       else { var rows = (PB.ltab === 'wait' ? L.wait : L.appr).filter(f); h += rows.length ? '<div class="pbcards">' + rows.slice(0, 200).map(function (a) { return remoteCard(a, PB.ltab === 'wait' ? 'sent ' + when(a.CreationDate) + (a.prepared_unit ? ' · ' + a.prepared_unit : '') : a.reviewed_date ? 'approved ' + when(a.reviewed_date) : ''); }).join('') + '</div>' : '<div class="empty">' + (PB.ltab === 'wait' ? 'Nothing is waiting for review.' : 'No approved preplans' + (q ? ' match that search.' : ' yet.')) + '</div>'; }
       h += '</section>';
     } else h += '<section class="pbsec"><h2>In ArcGIS</h2><div class="empty">Checking what this account can open…</div></section>';
-    return h + '<p class="pbfoot">' + (navigator.onLine ? '' : 'No connection: building still works; submit when you are back in range. · ') + 'Add this app to the iPad home screen: Share → Add to Home Screen.</p></div>';
+    return h + '<p class="pbfoot">' + (navigator.onLine ? '' : 'No connection: building still works; submit when you are back in range. · ') + (window.BEACON_APP ? 'BEACON Preplans app' + (window.BEACON_APP.ver ? ' · ' + window.BEACON_APP.ver : '') : 'Add this app to the iPad home screen: Share → Add to Home Screen.') + '</p></div>';
   }
 
   // ----- editor chrome -----
@@ -546,7 +546,7 @@
       (imgs.length ? '<h2>Photos</h2>' + imgs.join('') : '') +
       '<div class="foot">' + E(s.site_id || '') + ' · Walked ' + E(when(s.prepared_date)) + ' by ' + E([s.prepared_by, s.prepared_unit].filter(Boolean).join(', ')) + (s.reviewed_date ? ' · Approved ' + E(when(s.reviewed_date)) + (s.reviewer ? ' (' + E(s.reviewer) + ')' : '') : '') + ' · Printed ' + E(when(Date.now())) + '</div></body></html>';
   };
-  act.print = async function () { var html = await PB.printHtml(PB.d), w = window.open('', '_blank'); if (w) { w.document.write(html + '<script>setTimeout(function(){print()},700)<\/script>'); w.document.close(); } else { U.download('Preplan ' + (PB.d.site.site_id || '') + '.html', html, 'text/html'); U.toast('Downloaded. Open it and print.', 'ok', 6000); } };
+  act.print = async function () { var html = await PB.printHtml(PB.d); if (window.BEACON_APP && window.BEACON_APP.print) return window.BEACON_APP.print(html, 'Preplan ' + (PB.d.site.site_id || '') + ' ' + (PB.d.site.site_name || '')); var w = window.open('', '_blank'); if (w) { w.document.write(html + '<script>setTimeout(function(){print()},700)<\/script>'); w.document.close(); } else { U.download('Preplan ' + (PB.d.site.site_id || '') + '.html', html, 'text/html'); U.toast('Downloaded. Open it and print.', 'ok', 6000); } };
 
   // ----- moving around -----
   async function loadDrafts() { try { PB.drafts = await PB.store.all(); } catch (e) { PB.drafts = []; PB.saveErr = e.message; } }
@@ -624,9 +624,10 @@
   };
 
   // ---------- boot ----------
+  var PATCH = 'patch.png'; // the native app build puts the image inside the page
   PB.boot = async function () {
     CP.me = CP.store.prefs().me || {};
-    document.getElementById('app').innerHTML = '<header class="cbfire cbh2 pbhead"><div class="cbbadge"><img class="cbpatch" src="patch.png" alt="Botetourt County Fire &amp; EMS patch" onerror="this.onerror=null;this.src=\'seal.png\'"></div><div class="cblock"><div class="k">Botetourt County <i>·</i> BEACON</div><div class="t">Fire <i>&amp;</i> EMS <span>Preplan Builder</span></div></div><span class="sp" style="flex:1"></span><button class="btn cbhome" id="pbHome" data-pb="home" style="visibility:hidden">' + I('home') + '<span>All preplans</span></button></header><main id="pbmain" class="cbwrap"></main>';
+    document.getElementById('app').innerHTML = '<header class="cbfire cbh2 pbhead"><div class="cbbadge"><img class="cbpatch" src="' + PATCH + '" alt="Botetourt County Fire &amp; EMS patch" onerror="this.onerror=null;this.src=\'seal.png\'"></div><div class="cblock"><div class="k">Botetourt County <i>·</i> BEACON</div><div class="t">Fire <i>&amp;</i> EMS <span>Preplan Builder</span></div></div><span class="sp" style="flex:1"></span><button class="btn cbhome" id="pbHome" data-pb="home" style="visibility:hidden">' + I('home') + '<span>All preplans</span></button></header><main id="pbmain" class="cbwrap"></main>';
     PB.wire();
     try { if (await A.handleRedirect() === 'away') return; } catch (e) {}
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}

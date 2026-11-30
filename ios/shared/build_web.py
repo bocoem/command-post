@@ -6,13 +6,16 @@ scripts, styles, fonts, Leaflet and the patch image are all inside it, so the ap
 gate.js is added after arc.js: inside the app, ArcGIS goes through the BEACON gate instead of an ArcGIS sign-in.
 
   python3 ios/shared/build_web.py commandboard.html ios/CommandBoard/CommandBoard/board.html
-  (later: python3 ios/shared/build_web.py mci.html ios/MCIBoard/MCIBoard/board.html)
+  python3 ios/shared/build_web.py preplan.html ios/Preplans/Preplans/builder.html --no-gate
+  (--no-gate: the page keeps its own ArcGIS sign-in; the Preplans app runs it in the system sign-in sheet)
 """
 import base64, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 V = os.path.join(ROOT, 'ios', 'shared', 'vendor')
-src, out = sys.argv[1], sys.argv[2]
+args = [a for a in sys.argv[1:] if not a.startswith('--')]
+src, out = args[0], args[1]
+GATE = '--no-gate' not in sys.argv
 html = open(os.path.join(ROOT, src), encoding='utf-8').read()
 
 def read(p): return open(os.path.join(ROOT, p), encoding='utf-8').read()
@@ -44,9 +47,9 @@ html = re.sub(r'<link rel="stylesheet" href="([a-z0-9_]+\.css)(?:\?v=\d+)?">', c
 def js(m):
     name = m.group(1); t = read(name)
     t = t.replace("'patch.png'", "'data:image/png;base64,%s'" % b64(os.path.join(ROOT, 'patch.png'))) if 'patch.png' in t else t
-    extra = ('\n</script>\n<script>/* gate.js */\n' + read('gate.js')) if name == 'arc.js' else ''
+    extra = ('\n</script>\n<script>/* gate.js */\n' + read('gate.js')) if name == 'arc.js' and GATE else ''
     return '<script>/* %s */\n%s%s</script>' % (name, t.replace('</script>', '<\\/script>'), extra.replace('</script>\n<script>/* gate', '</script>\n<script>/* gate'))
-html = re.sub(r'<script src="([a-z0-9_]+\.js)(?:\?v=\d+)?"></script>', js, html)
+html = re.sub(r'<script src="([a-z0-9_.]+\.js)(?:\?v=\d+)?"></script>', js, html)
 
 assert 'unpkg.com' not in html and 'fonts.googleapis' not in html, 'an outside link is still in the page'
 assert not re.search(r'<script src=|<link rel="stylesheet" href=', html), 'a script or stylesheet was not inlined'
