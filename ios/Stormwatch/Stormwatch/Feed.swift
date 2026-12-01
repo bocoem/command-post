@@ -48,6 +48,8 @@ final class Feed: ObservableObject {
     @Published private(set) var updated: Date?
     @Published private(set) var loading = false
     @Published private(set) var error: String?
+    /// The web app's "Stormwatch Responder" lockup picture for the header (kept on the phone after the first download).
+    @Published private(set) var lockup: UIImage?
 
     private let dir: URL
     private var imageCache: [String: UIImage] = [:]
@@ -62,6 +64,20 @@ final class Feed: ObservableObject {
         if let d = try? Data(contentsOf: dir.appendingPathComponent("symbols.json")),
            let s = try? JSONDecoder().decode([Symbol].self, from: d) { symbols = s }
         updated = UserDefaults.standard.object(forKey: "feed.updated") as? Date
+        if let d = try? Data(contentsOf: dir.appendingPathComponent("header-lockup")), let i = UIImage(data: d) { lockup = i }
+    }
+
+    /// Downloads the lockup from the web app's own files (public item resources), at most once a day.
+    func loadLockup() async {
+        let stale = (UserDefaults.standard.object(forKey: "lockup.updated") as? Date ?? .distantPast) < Date().addingTimeInterval(-86400)
+        guard lockup == nil || stale else { return }
+        let url = Config.portal.appendingPathComponent("sharing/rest/content/items/\(Config.webAppItem)/resources/images/header/sr_lockup.png")
+        if let (d, r) = try? await URLSession.shared.data(from: url),
+           (r as? HTTPURLResponse)?.statusCode == 200, let i = UIImage(data: d) {
+            lockup = i
+            try? d.write(to: dir.appendingPathComponent("header-lockup"))
+            UserDefaults.standard.set(Date(), forKey: "lockup.updated")
+        }
     }
 
     var all: [StormReport] { StormSource.allCases.flatMap { reports[$0] ?? [] } }

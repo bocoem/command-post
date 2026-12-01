@@ -1,28 +1,43 @@
 import SwiftUI
 
-/// The header on every page, styled like the EOP Field Guide app's bar (BCEM Brand Standards, Edition 1.0):
-/// the EOP cover's drone/topo art behind it, the seal (unaltered, on navy), the tri-bar, and BOTETOURT COUNTY / EMERGENCY MANAGEMENT
-/// in Barlow Condensed on the left; the app's name, STORMWATCH / RESPONDER, on the right, in the same type. A plain bar, no glass buttons.
+/// The header on every page, laid out like the Stormwatch Responder web app's header: the seal and the big
+/// "Stormwatch Responder" lockup (the web app's own lockup picture, downloaded once and kept on the phone),
+/// over the EOP cover's drone shot of the ridges with the topo lines, with the red / gold / indigo band underneath.
 /// Tapping it goes to Info, like the seal and title on the web app.
 struct AppHeader: View {
+    @EnvironmentObject var feed: Feed
     @Binding var tab: AppTab
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .center, spacing: 7) {
+            HStack(spacing: 10) {
                 Image("Seal")
                     .resizable()
                     .aspectRatio(1, contentMode: .fit)
-                    .frame(width: 30, height: 30)
-                TriBar().frame(width: 3, height: 26)
-                MastheadText(top: "BOTETOURT COUNTY", bottom: "EMERGENCY MANAGEMENT", alignment: .leading)
-                Spacer(minLength: 8)
-                MastheadText(top: "STORMWATCH", bottom: "RESPONDER", alignment: .trailing)
+                    .frame(width: 50, height: 50)
+                if let l = feed.lockup {
+                    Image(uiImage: l).resizable().scaledToFit().frame(height: 42)
+                } else {
+                    // Until the web app's lockup has been downloaded once: the same words in the same layout.
+                    VStack(alignment: .leading, spacing: -2) {
+                        Text("BOTETOURT COUNTY EMERGENCY MANAGEMENT")
+                            .font(.custom("BarlowCondensed-SemiBold", fixedSize: 9)).tracking(0.6)
+                            .foregroundStyle(Theme.gold)
+                        Text("STORMWATCH")
+                            .font(.custom("BarlowCondensed-ExtraBold", fixedSize: 30))
+                            .foregroundStyle(.white)
+                        Text("R E S P O N D E R")
+                            .font(.custom("BarlowCondensed-SemiBold", fixedSize: 10)).tracking(2)
+                            .foregroundStyle(Theme.gold)
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                }
+                Spacer(minLength: 0)
             }
-            .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
-            .padding(.horizontal, 14)
-            .frame(height: 56)
-            // The red / gold / indigo band along the bottom, as on the EOP cover.
+            .shadow(color: .black.opacity(0.5), radius: 3, y: 1)
+            .padding(.horizontal, 12)
+            .frame(height: 70)
             HStack(spacing: 0) { Theme.red; Theme.gold; Theme.blue }
                 .frame(height: 3)
                 .accessibilityHidden(true)
@@ -41,9 +56,10 @@ struct AppHeader: View {
         .contentShape(Rectangle())
         .onTapGesture { tab = .info }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Botetourt County Emergency Management, Stormwatch Responder")
+        .accessibilityLabel("Stormwatch Responder. Botetourt County Emergency Management")
         .accessibilityHint("Opens Info")
         .accessibilityAddTraits(.isButton)
+        .task { await feed.loadLockup() }
     }
 }
 
