@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The header on every page, styled like the EOP Field Guide app's bar (BCEM Brand Standards, Edition 1.0):
-/// Blue Ridge Navy, the seal (unaltered, on navy), the tri-bar, and BOTETOURT COUNTY / EMERGENCY MANAGEMENT
+/// the EOP cover's drone/topo art behind it, the seal (unaltered, on navy), the tri-bar, and BOTETOURT COUNTY / EMERGENCY MANAGEMENT
 /// in Barlow Condensed on the left; the app's name, STORMWATCH / RESPONDER, on the right, in the same type. A plain bar, no glass buttons.
 /// Tapping it goes to Info, like the seal and title on the web app.
 struct AppHeader: View {
@@ -19,10 +19,24 @@ struct AppHeader: View {
                 Spacer(minLength: 8)
                 MastheadText(top: "STORMWATCH", bottom: "RESPONDER", alignment: .trailing)
             }
+            .shadow(color: .black.opacity(0.55), radius: 3, y: 1)
             .padding(.horizontal, 14)
-            .frame(height: 44)
-            .background(Theme.navy)
-            Rectangle().fill(Theme.slate).frame(height: 0.5)
+            .frame(height: 56)
+            // The red / gold / indigo band along the bottom, as on the EOP cover.
+            HStack(spacing: 0) { Theme.red; Theme.gold; Theme.blue }
+                .frame(height: 3)
+                .accessibilityHidden(true)
+        }
+        // The EOP cover art: the drone shot of the ridges with the topo lines, running up behind the status bar.
+        .background(alignment: .bottom) {
+            Color.clear
+                .overlay(alignment: .bottom) {
+                    Image("HeaderTopo").resizable().scaledToFill()
+                }
+                .clipped()
+                .background(Theme.navy)
+                .ignoresSafeArea(edges: .top)
+                .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
         .onTapGesture { tab = .info }
