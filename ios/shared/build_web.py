@@ -6,8 +6,6 @@ scripts, styles, fonts, Leaflet and the patch image are all inside it, so the ap
 gate.js is added after arc.js: inside the app, ArcGIS goes through the BEACON gate instead of an ArcGIS sign-in.
 
   python3 ios/shared/build_web.py commandboard.html ios/CommandBoard/CommandBoard/board.html
-  python3 ios/shared/build_web.py preplan.html ios/Preplans/Preplans/builder.html --no-gate
-  (--no-gate: the page keeps its own ArcGIS sign-in; the Preplans app runs it in the system sign-in sheet)
 """
 import base64, os, re, sys
 

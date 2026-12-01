@@ -5,15 +5,15 @@
    - views: Intake (public, add-only, review fields hidden), Protected (read), Review (edit), Tactical (approved, safe only)
    - groups, three web maps, the Preplan Program dashboard, delete protection on all of it
    - the two Survey123 forms, once they are published from Survey123 Connect: found, shared and linked from the dashboard
-   Day to day there are two ways in, and they read and write the same layers:
-   - Survey123 (the backbone): the crew form and the review form. All of it is in ArcGIS, so it works when the BEACON apps are not reachable.
-   - the Preplan Builder app (preplan.html): build on one map on an iPad, review in one save.
+   Day to day it is all Survey123: the crew form and the review form, entirely in ArcGIS. The Preplan Builder and the Preplans app
+   were retired Dec 1, 2026.
+   NOTE (Dec 1, 2026): the live field views are now joined approved-only views (BOCO_Preplans_Tac_* / BOCO_Preplans_Prot_*, built
+   by hand Nov 30). The view step below still describes the older stamp-filtered views: do not rerun it until it is updated.
    The definitions come from ops/preplans.data.js (generated from the preplan schema; loaded only when this runs). */
 (function (CP) {
   'use strict';
   var OPS = CP.ops, A = CP.arc, U = CP.ui, E = CP.esc, I = U.icon;
   var PP = OPS.preplans = { settle: 2500, lines: [], busy: false };
-  var APP = location.origin + location.pathname.replace(/[^\/]*$/, '') + 'preplan.html'; // the Preplan Builder, beside this page
   var S123 = 'https://survey123.arcgis.com/share/';
   var S; // the spec, once loaded
 
@@ -209,9 +209,9 @@
     await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/update'), { text: text }, true); return it;
   }
   async function maps(st) {
-    // one preplan's links: Survey123 first (once the review form is published), then the Preplan Builder
+    // one preplan's links: Survey123 first (once the review form is published), 
     var s123 = st.forms && st.forms.review ? S123 + st.forms.review + '?mode=edit&recalculate=' + S.recalc + '&globalId=' : '', plan = sharePlan(st), N = S.names, out = [];
-    var links = function (where) { var w = S.links[where], parts = []; if (s123) parts.push(S.links.s123.replace('__S123__', s123)); parts.push(S.links.app.replace('__APP__', APP + '?review=')); return JSON.stringify(w[0] + parts.join(S.links.sep).split('__GID__').join(w[2]) + w[1]).slice(1, -1); };
+    var links = function (where) { var w = S.links[where], parts = []; if (s123) parts.push(S.links.s123.replace('__S123__', s123)); return JSON.stringify(w[0] + parts.join(S.links.sep).split('__GID__').join(w[2]) + w[1]).slice(1, -1); };
     st.maps = {}; var old = CP.store.prefs().ppState || {};
     for (var m of S.maps) {
       var v = st.views[N[m.view]];
@@ -222,7 +222,7 @@
     var d = JSON.stringify(S.dash.json).split('__ITEM__').join(st.views[N.protected].id).split('__MAP__').join(st.maps.protected).split('__DLINK__').join(links('dash'));
     var dash = await put('Dashboard', S.dash.title, d, S.dash.snippet, { typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' }, old.dash);
     await share(dash, { groups: [st.groups.protected, st.groups.review] }); await protect(dash); st.dash = dash.id;
-    return out.length + ' maps and the dashboard, linked to ' + (s123 ? 'the Survey123 review form and the Preplan Builder' : 'the Preplan Builder (the Survey123 link is added once the review form is published)');
+    return out.length + ' maps and the dashboard, linked to ' + (s123 ? 'the Survey123 review form' : 'no review link yet (added once the review form is published)');
   }
 
   // ---------- 7. health check: what can someone with no sign-in actually do? ----------
@@ -280,10 +280,10 @@
     var p = CP.store.prefs().ppState, t = (p && p.tactical) || 'groups', link = function (href, ic, label) { return '<a class="btn ghost" target="_blank" rel="noopener" href="' + E(href) + '">' + I(ic) + E(label) + '</a>'; };
     var opt = function (v, l) { return '<option value="' + v + '"' + (t === v ? ' selected' : '') + '>' + E(l) + '</option>'; };
     var fm = (p && p.forms) || {};
-    var h = '<p class="dim" style="margin-top:0">Crews build preplans with no sign-in, in the Survey123 crew form or the Preplan Builder app. A reviewer approves them in the Survey123 review form or the app, and approved preplans load onto the Command Board. Both write the same ArcGIS layer; Survey123 keeps working when the BEACON apps are not reachable. This button builds the ArcGIS side once and checks it any time after. Nothing runs on a schedule.</p>' +
+    var h = '<p class="dim" style="margin-top:0">Crews build preplans with no sign-in in the Survey123 crew form. An approver approves them in the Survey123 review form, and approved preplans load onto the Command Board. It is all in ArcGIS, so it keeps working when the BEACON apps are not reachable. This button builds the ArcGIS side once and checks it any time after. Nothing runs on a schedule.</p>' +
       '<label class="f" style="max-width:520px"><span>Who can open approved preplans in the field view (never Knox, codes, contacts, photos or restricted buildings)</span><select class="in" id="ppShare">' + opt('groups', 'Preplans groups only (sign-in)') + opt('org', 'Anyone signed in to the county ArcGIS') + opt('everyone', 'Anyone, no sign-in') + '</select></label>' +
       '<div class="row" style="margin-top:10px"><button class="btn pri" data-act="ppBuild"' + (canPub && !PP.busy ? '' : ' disabled') + '>' + I('build') + (p ? 'Check and repair preplans' : 'Build preplans') + '</button>' +
-      (fm.crew ? link(S123 + fm.crew, 'forms', 'Survey123 crew form') : '') + link(APP, 'brief', 'Preplan Builder app') + (p && p.dash ? link(A.portal + '/apps/dashboards/' + p.dash, 'dash', 'Preplan dashboard') : '') +
+      (fm.crew ? link(S123 + fm.crew, 'forms', 'Survey123 crew form') : '') + (p && p.dash ? link(A.portal + '/apps/dashboards/' + p.dash, 'dash', 'Preplan dashboard') : '') +
       (p && p.maps && p.maps.field ? link(A.portal + '/apps/mapviewer/index.html?webmap=' + p.maps.field, 'map', 'Field map') : '') + '</div>' +
       (p && !(fm.crew && fm.review) ? '<p class="warn-t" style="font-size:12.5px;margin:8px 0 0">Next: publish the two forms in Survey123 Connect (' + E('BEACON Preplan.xlsx') + ' and ' + E('BEACON Preplan - Review.xlsx') + '), then press the button again. It finds them, shares them and adds their links to the dashboard.</p>' : '') +
       '<div id="ppLog" class="mono" style="font-size:12.5px;white-space:pre-wrap;margin-top:10px">' + E(PP.lines.join('\n')) + '</div>';
