@@ -6374,14 +6374,22 @@ window.CP = window.CP || {};
    - "Preplan facts" shows construction, fire protection, water, hazards, hazmat, first-due notes, contacts and photos.
    Signed in and in the Preplans group: full preplan (BOCO_Preplans_Protected). Otherwise: the Tactical view, if it is shared.
    Offline: a copy of approved preplans (no Knox, codes, contacts or photos) is kept on the tablet and refreshed every 6 hours.
-   Only what a reviewer has seen is shown: a map feature, outline, hazmat row, contact or photo counts when the review form
-   stamped it Approved, or when it already existed the last time the reviewer saved the approved preplan. */
+   Approval is the only switch (Nov 30, 2026): map features, outlines, hazmat and contacts are read from joined views
+   (BOCO_Preplans_Tac_* / BOCO_Preplans_Prot_*) that only hold rows whose preplan is Approved, so nothing has to be stamped.
+   If those views can't be reached, the old views are used with the old rule: a row counts when the review form stamped it
+   Approved, or when it already existed the last time the reviewer saved the approved preplan. */
 (function (CP) {
   'use strict';
   var A = CP.arc, U = CP.ui, E = CP.esc, I = U.icon;
   var C = (window.CP_CONFIG || {}).preplans || {};
   var B = 'https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/';
   var SRC = { protected: C.protectedUrl || B + 'BOCO_Preplans_Protected/FeatureServer', tactical: C.tacticalUrl || B + 'BOCO_Preplans_Tactical/FeatureServer' };
+  // approved-only joined views, one per related layer (a joined view can hold only one layer). Photos stay on the Protected view:
+  // they are only ever fetched for a preplan already known to be approved, and are never drawn on a map.
+  var JOIN = {
+    protected: { Preplan_Features: 'Prot_Features', Preplan_Footprints: 'Prot_Footprints', Preplan_Hazmat: 'Prot_Hazmat', Preplan_Contacts: 'Prot_Contacts' },
+    tactical: { Preplan_Features: 'Tac_Features', Preplan_Footprints: 'Tac_Footprints', Preplan_Hazmat: 'Tac_Hazmat' }
+  };
   var NEAR_M = 200, CACHE_HOURS = 6, GRACE_MS = 120000;
   var PP = CP.preplan = { src: null, hits: null, key: '', busy: false, detail: {}, err: '' };
   var X; // bridge into the Command Board (set by cb.js)
@@ -6411,7 +6419,7 @@ window.CP = window.CP || {};
   function ll(f) { return f && f.geometry && f.geometry.y != null ? [+f.geometry.y.toFixed(6), +f.geometry.x.toFixed(6)] : null; }
   function when(ms) { return ms ? new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : ''; }
   // has a reviewer seen this child record? (see the note at the top of the file)
-  function seen(f, table, site) { var a = f.attributes || f; return a[STAMP[table]] === 'Approved' || (site.EditDate != null && a.CreationDate != null && a.CreationDate <= site.EditDate + GRACE_MS); }
+  function seen(f, table, site) { if (PP.src && PP.src.join && PP.src.join[table]) return true; var a = f.attributes || f; return a[STAMP[table]] === 'Approved' || (site.EditDate != null && a.CreationDate != null && a.CreationDate <= site.EditDate + GRACE_MS); }
   // several approved records with one preplan ID: an update was approved and the old version not yet retired. Newest wins.
   function newest(list) {
     var by = {}, out = [];
@@ -6429,11 +6437,19 @@ window.CP = window.CP || {};
   async function source() {
     if (PP.src && Date.now() - PP.src.t < 30 * 60000) return PP.src;
     var order = A.signedIn() ? ['protected', 'tactical'] : ['tactical'];
-    for (var k of order) { try { PP.src = { kind: k, base: SRC[k], ids: await ids(SRC[k]), t: Date.now() }; return PP.src; } catch (e) { PP.err = e.message; } }
+    for (var k of order) {
+      try {
+        var src = { kind: k, base: SRC[k], ids: await ids(SRC[k]), join: {}, t: Date.now() }, J = JOIN[k] || {};
+        // use the approved-only views when they answer; otherwise fall back to the old layers and stamps
+        await Promise.all(Object.keys(J).map(function (n) { var u = B + 'BOCO_Preplans_' + J[n] + '/FeatureServer/0'; return A.req(u, {}).then(function (j) { if (j && j.name === n && (j.fields || []).length) src.join[n] = u; }, function () {}); }));
+        if (Object.keys(src.join).length !== Object.keys(J).length) src.join = {};
+        PP.src = src; return PP.src;
+      } catch (e) { PP.err = e.message; }
+    }
     PP.src = null; return null;
   }
-  function lyr(name) { return PP.src.base + '/' + PP.src.ids[name]; }
-  function has(name) { return PP.src.ids[name] != null; }
+  function lyr(name) { return (PP.src.join && PP.src.join[name]) || PP.src.base + '/' + PP.src.ids[name]; }
+  function has(name) { return !!(PP.src.join && PP.src.join[name]) || PP.src.ids[name] != null; }
 
   // ---------- offline copy (approved preplans, no Knox / codes / contacts / photos) ----------
   var DBP = null;

@@ -36,6 +36,10 @@ const DEFAULT_SERVICES = {
   users: S6 + 'BEACON_App_Access/FeatureServer', cp: S6 + 'BOCO_Command_Post/FeatureServer',
   cadCalls: S6 + 'CAD_Calls_For_Service_Active_Fire_EMS/FeatureServer', cadUnits: S6 + 'CAD_Units_Fire_EMS/FeatureServer',
   hydrants: S6 + 'Hydrants/FeatureServer', ppTac: S6 + 'BOCO_Preplans_Tactical/FeatureServer', ppProt: S6 + 'BOCO_Preplans_Protected/FeatureServer',
+  // approved-only joined views of the preplan layers (one layer each; Nov 30, 2026). Read-only views, nothing to write.
+  ppTacF: S6 + 'BOCO_Preplans_Tac_Features/FeatureServer', ppTacFp: S6 + 'BOCO_Preplans_Tac_Footprints/FeatureServer', ppTacHz: S6 + 'BOCO_Preplans_Tac_Hazmat/FeatureServer',
+  ppProtF: S6 + 'BOCO_Preplans_Prot_Features/FeatureServer', ppProtFp: S6 + 'BOCO_Preplans_Prot_Footprints/FeatureServer', ppProtHz: S6 + 'BOCO_Preplans_Prot_Hazmat/FeatureServer',
+  ppProtCt: S6 + 'BOCO_Preplans_Prot_Contacts/FeatureServer',
   patients: S6 + 'BOCO_EMS_PatientCare/FeatureServer',
   ops: S6 + 'BOCO_EM_Operations/FeatureServer', prot: S6 + 'BOCO_EM_Protected/FeatureServer'
 };
@@ -57,6 +61,9 @@ function layersFor(env) {
       { svc: S.hydrants, read: 'Viewer' },
       { svc: S.ppTac, read: 'Officer' },
       { svc: S.ppProt, read: 'Command' },
+      { svc: S.ppTacF, read: 'Officer', write: null, layers: [0] }, { svc: S.ppTacFp, read: 'Officer', write: null, layers: [0] }, { svc: S.ppTacHz, read: 'Officer', write: null, layers: [0] },
+      { svc: S.ppProtF, read: 'Command', write: null, layers: [0] }, { svc: S.ppProtFp, read: 'Command', write: null, layers: [0] }, { svc: S.ppProtHz, read: 'Command', write: null, layers: [0] },
+      { svc: S.ppProtCt, read: 'Command', write: null, layers: [0] },
       // live MCI count on the board: counts by triage and status only, never patient rows
       { svc: S.patients, read: 'Officer', write: null, layers: [PT_LAYER], countsOnly: true }
     ],
