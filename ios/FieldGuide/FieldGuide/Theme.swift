@@ -176,11 +176,30 @@ extension Color {
 
 /// Navigation bars in Blue Ridge Navy with Barlow Condensed titles.
 enum BrandAppearance {
+    /// A 3 pt red / gold / indigo band, used as the navigation bar's bottom edge.
+    static let triBand: UIImage = {
+        let size = CGSize(width: 300, height: 3)
+        return UIGraphicsImageRenderer(size: size).image { ctx in
+            let colors = [UIColor(Theme.red), UIColor(Theme.gold), UIColor(Theme.indigo)]
+            for (i, c) in colors.enumerated() {
+                c.setFill()
+                ctx.fill(CGRect(x: CGFloat(i) * 100, y: 0, width: 100, height: 3))
+            }
+        }
+    }()
+
     @MainActor static func apply() {
         let a = UINavigationBarAppearance()
         a.configureWithOpaqueBackground()
         a.backgroundColor = UIColor(Theme.navy)
-        a.shadowColor = UIColor(Theme.slate)
+        // The EOP cover art behind the bar (and the status bar): drone shot of the ridges with topo lines,
+        // with the red / gold / indigo band along the bottom edge, the same as Stormwatch Responder and the web apps.
+        if let topo = UIImage(named: "HeaderTopo") {
+            a.backgroundImage = topo
+            a.backgroundImageContentMode = .scaleAspectFill
+        }
+        a.shadowColor = nil
+        a.shadowImage = BrandAppearance.triBand
         a.titleTextAttributes = [
             .font: BrandFont.uiFont("BarlowCondensed-ExtraBold", 21),
             .foregroundColor: UIColor.white,
