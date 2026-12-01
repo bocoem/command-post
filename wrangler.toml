@@ -15,5 +15,7 @@ binding = "ASSETS"
 html_handling = "none"
 not_found_handling = "none"
 
+# Logging off (Dec 1, 2026): static files never run the Worker, and the "/" redirect has nothing worth
+# reading. Cloudflare bills logs by GB from Dec 1; turn this back on for a day if the site misbehaves.
 [observability]
-enabled = true
+enabled = false
