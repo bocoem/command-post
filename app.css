@@ -22,6 +22,7 @@ a{color:var(--gold)} button,input,select,textarea{font:inherit;color:inherit}
 .hdr{position:relative;height:var(--hh);background:#0B1A2B;overflow:hidden;display:flex;align-items:center;z-index:5;flex:none}
 .hdr .art{position:absolute;inset:0;pointer-events:none}
 .hdr .art svg{position:absolute;inset:0;width:100%;height:100%}
+.hdr .art.topo{background:#0B1A2B url(topo_header.jpg?v=1) center 80%/cover no-repeat}
 .hdr::after{content:'';position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--red) 0 33.33%,var(--gold) 33.33% 66.66%,var(--indigo) 66.66%)}
 .hdr .seal{position:relative;width:62px;height:62px;margin:0 14px 0 14px;flex:none;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
 .hdr .lock{position:relative;line-height:1.08;cursor:pointer;user-select:none}

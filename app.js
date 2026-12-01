@@ -18,15 +18,10 @@
 
   // ---------- shell ----------
   function headerArt() {
-    var g = ''; for (var x = 0; x <= 2000; x += 40) g += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="120"/>'; for (var y = 0; y <= 120; y += 40) g += '<line x1="0" y1="' + y + '" x2="2000" y2="' + y + '"/>';
-    return '<div class="art"><svg viewBox="0 0 2000 120" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#08131F"/><stop offset=".55" stop-color="#0d2238"/><stop offset="1" stop-color="#16365c"/></linearGradient><radialGradient id="hr" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#FDB833" stop-opacity=".22"/><stop offset="1" stop-color="#FDB833" stop-opacity="0"/></radialGradient></defs>' +
-      '<rect width="2000" height="120" fill="url(#hg)"/><g stroke="#ffffff" stroke-opacity=".035" stroke-width="1">' + g + '</g>' +
-      '<g transform="translate(1250 58)"><circle r="120" fill="url(#hr)"/><g fill="none" stroke="#FDB833" stroke-opacity=".22"><circle r="26"/><circle r="52"/><circle r="80" stroke-opacity=".14"/><circle r="110" stroke-opacity=".08"/></g>' +
-      '<g stroke="#FDB833" stroke-opacity=".35"><line x1="-130" y1="0" x2="-30" y2="0"/><line x1="30" y1="0" x2="130" y2="0"/><line x1="0" y1="-70" x2="0" y2="-30"/><line x1="0" y1="30" x2="0" y2="70"/></g>' +
-      '<path d="M-6 16 V-18 H14 L9 -11 L14 -4 H-6" fill="#FDB833" stroke="#FDB833" stroke-width="2" stroke-linejoin="round"/><circle cx="-6" cy="16" r="2.5" fill="#FDB833"/>' +
-      '</g>' +
-      '<g stroke="#3D7BFF" stroke-opacity=".18" fill="none"><path d="M1500 120 L1640 0"/><path d="M1560 120 L1700 0"/><path d="M1620 120 L1760 0"/></g></svg></div>';
+    // The EOP cover art: drone shot of the ridges with topo lines (topo_header.jpg); the tri-color band is .hdr::after.
+    return '<div class="art topo" aria-hidden="true"></div>';
   }
+
   app.mount = function () {
     document.getElementById('app').innerHTML =
       '<header class="hdr">' + headerArt() + '<button class="ibtn mnav" data-act="menu" style="position:relative;margin-left:8px;color:#fff">' + I('menu') + '</button><img class="seal" src="seal.png" alt="Botetourt County Emergency Management seal"><div class="lock" data-act="home" title="All incidents"><img class="lockimg" src="cp_lockup.png?v=1" alt="Botetourt County Emergency Management. Command Post, Incident Management."></div>' + CP.beaconMark() +
