@@ -2119,6 +2119,45 @@ body.pbfit .cbmaphost{min-height:0}
 .pbframed .pbhead .cbbadge,.pbframed .pbhead .cblock{display:none}
 .pbframed .pbhead{min-height:0;padding-top:6px;padding-bottom:6px}
 </style>
+<style>/* hy.css */
+/* BEACON — Hydrants screen inside the Preplan Builder (hy.js). Map left, big-button panel right; stacked on a phone. */
+.hyx{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:10px}
+body.pbfit .hyx{height:100%}
+.hymaph{position:relative;min-height:320px;border-radius:14px;overflow:hidden;border:1px solid var(--line,rgba(255,255,255,.1))}
+.hyside{display:flex;flex-direction:column;min-height:0;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.1));background:var(--panel,#0e1a2b)}
+.hyscroll{overflow:auto;min-height:0;flex:1;padding:12px 14px 30px;-webkit-overflow-scrolling:touch}
+.hyhead h2{margin:0;font:800 24px var(--cond);letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.hyhead p{margin:4px 0 12px;color:#9fb2c9;font-size:14px}
+.hybig{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.hybig .btn{min-height:56px;font-size:16px;border-radius:12px}
+.hyq{width:100%;min-height:48px;font-size:16px;margin-bottom:10px}
+.hylist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.hylist .pbrow{flex-direction:column;align-items:flex-start;gap:3px;width:100%}
+.hyh{font:800 15px var(--cond);letter-spacing:1.4px;text-transform:uppercase;color:#9fb2c9;margin:16px 0 8px;display:flex;gap:8px;align-items:center}
+.hyh span{font:700 12px var(--cond);padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:#e8eef6}
+.hychip{display:inline-block;font:700 12.5px var(--cond);letter-spacing:.5px;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c9d6e6}
+.hychip.ok{background:rgba(47,191,113,.18);color:#7fe0a9}.hychip.warn{background:rgba(255,159,28,.2);color:#ffc067}.hychip.bad{background:#C8102E;color:#fff}
+.hyleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#9fb2c9;margin:6px 0 4px}
+.hyleg .d{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid #fff}
+.hyleg .d.ok{background:#2FBF71}.hyleg .d.warn{background:#ff9f1c}.hyleg .d.bad{background:#C8102E}.hyleg .d.blue{background:#3fa9ff}.hyleg .d.cty{background:#fff;border-color:#C8102E}
+.hyback{margin-bottom:8px}
+.hycard{border:1px solid var(--line2,rgba(255,255,255,.14));border-radius:14px;padding:12px;background:rgba(255,255,255,.03);margin-bottom:10px}
+.hyt{display:flex;flex-direction:column;gap:6px}.hyt b{font:800 22px var(--cond);letter-spacing:.3px}
+.hycard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}.hycard dt{color:#8296ad}.hycard dd{margin:0}
+.hyacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hyact{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:104px;padding:12px;border-radius:14px;border:1px solid var(--line2,rgba(255,255,255,.14));background:rgba(255,255,255,.04);color:#e8eef6;font:inherit;cursor:pointer}
+.hyact .ic{width:26px;height:26px;color:#FDB833}.hyact b{font:800 19px var(--cond);letter-spacing:.4px;text-transform:uppercase}.hyact span{font-size:13px;color:#9fb2c9}
+.hyact:active{transform:scale(.98)}
+.hychips{display:flex;flex-wrap:wrap;gap:6px}
+.hychips button{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line2,rgba(255,255,255,.14));background:rgba(255,255,255,.04);color:#c9d6e6;font:600 14px var(--sans,Arial);cursor:pointer}
+.hychips button.on{background:#C8102E;border-color:#C8102E;color:#fff}
+.hycalc{grid-column:1/-1;padding:12px;border-radius:12px;background:rgba(253,184,51,.12);border:1px solid rgba(253,184,51,.5);font-size:15px}.hycalc b{font:800 20px var(--cond)}
+.hyside .pbform{grid-template-columns:1fr 1fr}.hyside .pbform .f>span{display:block;font:700 12px var(--cond);letter-spacing:1.2px;text-transform:uppercase;color:#a9b8ca;margin:0 0 5px}
+.hyside .pbform .in{width:100%;min-height:46px;font-size:16px}
+.hyside .pbseg button{min-height:44px;padding:0 10px;font-size:14px}
+.hyside .pbphotos{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.hyside .pbphotos img{height:90px}
+.hyx-oos{display:inline-block;transform:translate(-50%,-30px);background:#C8102E;color:#fff;font:800 11px var(--cond);padding:1px 5px;border-radius:5px;white-space:nowrap}
+@media (max-width:900px){.hyx{grid-template-columns:1fr;grid-template-rows:minmax(0,40%) minmax(0,60%)}.hyside .pbform{grid-template-columns:1fr}}
+</style>
 <style>/* pp_symbols.css */
 /* BEACON preplan symbols on maps: small badges, labels only when zoomed in close (or on hover/tap) */
 .ppmkw{background:none!important;border:0!important}
@@ -3802,7 +3841,7 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
   function remoteCard(a, sub) { return '<button class="pbcard' + (a._old ? ' warn' : '') + '" data-pb="ropen" data-a="' + E(a.GlobalID) + '"><b>' + E(a.site_name || 'Unnamed building') + '</b><span>' + E(a.address || '') + '</span><em>' + chip(a.status, a.status === 'Approved' ? 'ok' : 'gold') + ' <i>' + E([a.site_id, sub].filter(Boolean).join(' · ')) + '</i></em>' + ((a._flags || []).length ? '<u>' + a._flags.map(E).join('<br>') + '</u>' : '') + (a._old ? '<u>Older version still approved. Use Fix now above, or open it and retire it.</u>' : '') + (a._due ? '<u>' + E(a._due) + '</u>' : '') + '</button>'; }
   function home() {
     var mine = PB.drafts.filter(function (d) { return d.state !== 'remote'; }).sort(function (a, b) { return a.u < b.u ? 1 : -1; });
-    var h = '<div class="pbhome"><div class="pbhero"><div><div class="pbkick">Botetourt County Fire &amp; EMS</div><h1>Know the building <i>before the call</i></h1><p>Walk it, tap the map to place what crews need to find, add photos, send it. An approver checks it before it reaches the Command Board.</p></div><div class="pbherob"><button class="btn pri pbbig" data-pb="new">' + I('plus') + 'New preplan</button><button class="btn pbbig" data-pb="newupd">' + I('copy') + 'Update a preplan</button></div></div>';
+    var h = '<div class="pbhome"><div class="pbhero"><div><div class="pbkick">Botetourt County Fire &amp; EMS</div><h1>Know the building <i>before the call</i></h1><p>Walk it, tap the map to place what crews need to find, add photos, send it. An approver checks it before it reaches the Command Board.</p></div><div class="pbherob"><button class="btn pri pbbig" data-pb="new">' + I('plus') + 'New preplan</button><button class="btn pbbig" data-pb="newupd">' + I('copy') + 'Update a preplan</button>' + (CP.hy ? '<button class="btn pbbig" data-pb="hy">' + I('target') + 'Hydrants</button>' : '') + '</div></div>';
     h += '<section class="pbsec"><h2>On this iPad <span>' + mine.length + '</span></h2>' + (mine.length ? '<div class="pbcards">' + mine.map(draftCard).join('') + '</div>' : '<div class="empty">Nothing here yet. Tap <b>New preplan</b> to start one. It saves on this iPad as you go, with or without a connection.</div>') + '</section>';
     h += '<section class="pbsec"><h2>Also</h2><div class="pbways">' +
       '<a class="pbway" target="_top" href="' + APP + '"><b>' + I('home') + 'Fire Preplans home</b><span>Field guide, approved preplans, approvers</span></a>' +
@@ -4093,14 +4132,15 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
   act.signin = function () { A.signIn(); };
   act.seg = function (a) { if (PB.ro && !/^row\|/.test(a)) return; var p = a.split('|'), obj = p[0] === 'row' ? PB.rowTmp : PB.d.site; obj[p[1]] = obj[p[1]] === p[2] && !(S.site[p[1]] || {}).req ? '' : p[2]; if (p[0] === 'row') return PB.rowPaint && PB.rowPaint(); touch(true); render(); };
   act.newupd = function () { return act.new('update'); };
-  act.new = function (mode) {
-    var upd = mode === 'update';
+  act.new = function (mode, pre) {
+    var upd = mode === 'update'; pre = pre || {};
     U.modal(upd ? 'Update a preplan' : 'New preplan', (upd ? '<label class="f"><span>Preplan ID being updated</span><input class="in big" id="pbNewId" maxlength="20" placeholder="PP-2611-a3f9" autocapitalize="characters"><small>Top right of the printed preplan. You walk the building again; the approver retires the old version when this one is approved.</small></label>' : '') + '<label class="f"><span>Building or business name</span><input class="in big" id="pbNewN" maxlength="120" placeholder="e.g. Daleville Hardware"></label><label class="f"><span>Street address, as dispatch would say it</span><input class="in big" id="pbNewA" maxlength="160" placeholder="e.g. 123 Roanoke Rd, Daleville"></label><p class="dim" style="font-size:13px">The app looks the address up to start the map there. You set the exact spot on the front door, and the county address, size and hydrants fill in from it.</p>',
       [{ label: 'Cancel', cls: 'ghost' }, { label: 'Start', cls: 'pri', fn: function (bg) {
         var n = bg.querySelector('#pbNewN').value.trim(), a = bg.querySelector('#pbNewA').value.trim(), idEl = bg.querySelector('#pbNewId'), rid = idEl ? idEl.value.trim() : ''; if (!n) { U.toast('Give the building a name', 'err'); return false; }
         if (idEl && !PB.idOk(rid)) { U.toast('Enter the preplan ID like PP-2611-a3f9', 'err'); return false; }
         var d = PB.blank(n, a); if (idEl) { d.site.submit_type = 'Update'; d.site.replaces_site_id = rid.replace(/^pp/i, 'PP'); d.site.site_id = d.site.replaces_site_id; } PB.store.put(d).then(function () { PB.drafts.push(d); openDraft(d); PB.tab = 'map'; render(); if (a && navigator.onLine) geocode(a).then(function (g) { if (g && PB.d === d && PB.map && !d.ll) { PB.map.setView(g, 19); U.toast('Map moved to the address. Tap the front door to set the pin.', 'ok', 6000); } }).catch(function () {}); });
       } }]);
+    setTimeout(function () { var f = function (id, v) { var el = document.getElementById(id); if (el && v) el.value = v; }; f('pbNewId', String(pre.id || '').slice(0, 20)); f('pbNewN', String(pre.n || '').slice(0, 120)); f('pbNewA', String(pre.a || '').slice(0, 160)); }, 0);
   };
   function geocode(text) { return fetch(GEO + '/findAddressCandidates?' + new URLSearchParams({ f: 'json', countryCode: 'USA', location: GEO_NEAR, SingleLine: text, maxLocations: 1, outFields: 'Match_addr' })).then(function (r) { return r.json(); }).then(function (g) { var c = (g.candidates || [])[0]; return c && c.score >= 80 ? [+c.location.y.toFixed(6), +c.location.x.toFixed(6)] : null; }); }
   // open something that lives in ArcGIS: a reviewer edits it, anyone else with access reads it
@@ -4131,11 +4171,12 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
 
   function render() {
     var m = document.getElementById('pbmain'); if (!m) return;
-    try { m.innerHTML = PB.view === 'edit' && PB.d ? editor() : home(); } catch (e) { console.error(e); m.innerHTML = '<div class="pbhome"><div class="empty"><b>The app hit a display problem.</b><br>Nothing is lost: your work is saved on this iPad.<br><span class="mono dim">' + E(e && e.message) + '</span><div style="margin-top:10px"><button class="btn pri" onclick="location.reload()">Reload</button></div></div></div>'; return; }
-    document.body.classList.toggle('pbfit', PB.view === 'edit' && PB.tab === 'map');
+    try { m.innerHTML = PB.view === 'hy' && CP.hy ? CP.hy.html() : PB.view === 'edit' && PB.d ? editor() : home(); } catch (e) { console.error(e); m.innerHTML = '<div class="pbhome"><div class="empty"><b>The app hit a display problem.</b><br>Nothing is lost: your work is saved on this iPad.<br><span class="mono dim">' + E(e && e.message) + '</span><div style="margin-top:10px"><button class="btn pri" onclick="location.reload()">Reload</button></div></div></div>'; return; }
+    document.body.classList.toggle('pbfit', (PB.view === 'edit' && PB.tab === 'map') || PB.view === 'hy');
+    if (PB.view === 'hy' && CP.hy) CP.hy.mount();
     if (PB.view === 'edit' && PB.tab === 'map') { mapMount(); if (PB.d.ll && !PB.d.county && !PB.coBusy && !PB.ro && navigator.onLine) PB.lookup(PB.d); }
     paintSave();
-    var hb = document.getElementById('pbHome'); if (hb) hb.style.visibility = PB.view === 'edit' ? 'visible' : 'hidden';
+    var hb = document.getElementById('pbHome'); if (hb) hb.style.visibility = PB.view !== 'home' ? 'visible' : 'hidden';
   }
   PB.render = render; PB.act = act;
 
@@ -4172,7 +4213,8 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     await loadDrafts(); render();
     var qs = new URLSearchParams(location.search), want = qs.get('review') || qs.get('open'), upd = qs.get('update'), start = qs.get('start');
-    if (start === 'new' || start === 'update') { history.replaceState(null, '', location.pathname); act.new(start); }
+    if (start === 'new' || start === 'update') { var pre = { id: qs.get('id') || '', n: qs.get('name') || '', a: qs.get('addr') || '' }; history.replaceState(null, '', location.pathname); act.new(start, pre); }
+    if (start === 'hydrants' && act.hy) { history.replaceState(null, '', location.pathname); act.hy(); }
     if (A.signedIn()) { await A.connect(); await access(); render(); refresh(); }
     if (want || upd) {
       if (!A.signedIn()) return U.confirm('Sign in to open it', 'That preplan is in ArcGIS. Sign in with your county ArcGIS account to open it.', 'Sign in', function () { A.signIn(); });
@@ -4182,6 +4224,396 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
     // photos that did not get through last time go again quietly when there is a connection
     if (navigator.onLine) PB.drafts.filter(function (d) { return d.state === 'submitted' && d.sub && d.sub.pending; }).forEach(function (d) { layerIds(URLS.intake).then(function (ids) { return PB.sendPhotos(d, URLS.intake, ids); }).then(function () { if (PB.view === 'home') render(); }).catch(function () {}); });
   };
+})(window.CP);
+</script>
+<script>/* hy.data.js */
+/* BEACON — Hydrants: the one schema (Dec 2, 2026).
+   Used by the crew side (hy.js, inside the Preplan Builder and the Preplans app), the approver side (Hydrants tab in
+   Preplan Review, hyr.js) and the EM Ops step that builds the ArcGIS side (ops/hydrants.js). Change it here only.
+   Data: BOCO_Hydrants (one point layer, photos as attachments) and three views:
+   - BOCO_Hydrants_Intake  public, add-only: crews send reports with no sign-in
+   - BOCO_Hydrants_Review  BOCO Role – Preplans (Review): the same approvers as preplans review, approve, send back
+   - BOCO_Hydrants_Status  public, read-only: approved reports plus out-of-service reports not yet confirmed
+   The county Hydrants layer (owned by county GIS, webgis_botetourt) is never edited: reports point at its Location_ID. */
+(function () {
+  var B = 'https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/';
+  var D = {
+    report_type: ['Inspection', 'Flow test', 'Problem', 'New hydrant', 'Correction'],
+    hyd_kind: ['Municipal', 'Private', 'Dry hydrant', 'Draft site', 'Cistern / tank'],
+    in_service: ['In service', 'Limited use', 'Out of service'],
+    yn: ['Yes', 'No'],
+    cap_color: ['Light blue (AA)', 'Green (A)', 'Orange (B)', 'Red (C)', 'Not painted / other'],
+    nfpa_class: ['AA', 'A', 'B', 'C'],
+    status: ['Submitted', 'In Review', 'Needs Changes', 'Approved', 'Rejected', 'Superseded', 'Retired']
+  };
+  // [name, type (S text, I whole number, D number, T date), label, length or null, pick list]
+  var F = [
+    ['report_id', 'S', 'Report ID', 20],
+    ['report_type', 'S', 'Report type', 20, 'report_type'],
+    ['hyd_key', 'S', 'Hydrant key', 30],
+    ['county_id', 'I', 'County hydrant (Location_ID)'],
+    ['county_name', 'S', 'County name / number', 80],
+    ['hyd_kind', 'S', 'Kind of water source', 20, 'hyd_kind'],
+    ['water_system', 'S', 'Water system / owner', 60],
+    ['location_desc', 'S', 'Where it is', 200],
+    ['in_service', 'S', 'Found it', 20, 'in_service'],
+    ['problems', 'S', 'Problems found', 300],
+    ['opened_ok', 'S', 'Opened and flowed', 3, 'yn'],
+    ['drains_ok', 'S', 'Drained after closing', 3, 'yn'],
+    ['caps_ok', 'S', 'Caps and threads good', 3, 'yn'],
+    ['clear_ok', 'S', '3 ft clear all round', 3, 'yn'],
+    ['outlets', 'S', 'Outlets', 80],
+    ['steamer', 'S', 'Steamer (4½ in or larger) outlet', 3, 'yn'],
+    ['cap_color', 'S', 'Bonnet / cap color', 24, 'cap_color'],
+    ['static_psi', 'D', 'Static pressure (psi)'],
+    ['residual_psi', 'D', 'Residual pressure (psi)'],
+    ['pitot_psi', 'D', 'Pitot pressure (psi)'],
+    ['outlet_in', 'D', 'Flowing outlet size (in)'],
+    ['outlet_coef', 'D', 'Outlet coefficient'],
+    ['flow_gpm', 'I', 'Flow during test (gpm)'],
+    ['avail_20_gpm', 'I', 'Available at 20 psi (gpm)'],
+    ['nfpa_class', 'S', 'NFPA 291 class', 2, 'nfpa_class'],
+    ['flow_hyd', 'S', 'Flowing hydrant (if not this one)', 60],
+    ['capacity_gal', 'I', 'Water available (gallons)'],
+    ['lift_ft', 'D', 'Draft lift (ft)'],
+    ['supply_notes', 'S', 'Draft / tank notes', 300],
+    ['fix_what', 'S', 'What is wrong on the county map', 120],
+    ['fix_detail', 'S', 'What it should be', 300],
+    ['notes', 'S', 'Notes', 500],
+    ['found_date', 'T', 'Date checked'],
+    ['crew_name', 'S', 'Checked by', 80],
+    ['crew_unit', 'S', 'Unit / station', 40],
+    ['status', 'S', 'Status', 20, 'status'],
+    ['reviewer', 'S', 'Reviewed by', 80],
+    ['reviewed_date', 'T', 'Reviewed / approved'],
+    ['review_notes', 'S', 'Reviewer notes', 500],
+    ['last_flow_date', 'T', 'Last flow test'],
+    ['county_sent', 'S', 'Sent to county GIS / water system', 3, 'yn']
+  ];
+  var REVIEW = ['status', 'reviewer', 'reviewed_date', 'review_notes', 'last_flow_date', 'county_sent'];
+  window.HY_SCHEMA = {
+    base: B,
+    names: { service: 'BOCO_Hydrants', intake: 'BOCO_Hydrants_Intake', review: 'BOCO_Hydrants_Review', status: 'BOCO_Hydrants_Status' },
+    county: B + 'Hydrants/FeatureServer/0',
+    countyFields: 'OBJECTID,Location_ID,Location_Name,Location,Authority,Operational_Status,Static_Pressure,Hydrant_Type,Icon_Color,JurisdictionOwner,Manufacturer,CastDate,Comments',
+    domains: D, fields: F, review: REVIEW,
+    intakeHide: REVIEW,
+    statusHide: ['crew_name', 'review_notes', 'county_sent'],
+    statusWhere: "status = 'Approved' OR (status IN ('Submitted', 'In Review') AND in_service = 'Out of service')",
+    groups: { review: '13941a93179a46f79a17e80a1258d3e2', protected: '2f9104b725d344aeae24479c64a7a9b9' },
+    problems: ['Damaged / hit', 'Leaking', 'Hard to open', 'Will not open', 'Will not drain', 'Caps seized / missing', 'Threads damaged', 'Blocked (brush, snow, fence, parking)', 'Hard to find / no marker', 'Low pressure', 'Needs paint'],
+    // NFPA 291: available flow at 20 psi from one test; flow from pitot: Q = 29.84 c d² √p
+    flowFromPitot: function (pitot, d, c) { return pitot > 0 && d > 0 ? Math.round(29.84 * (c || 0.9) * d * d * Math.sqrt(pitot)) : null; },
+    at20: function (stat, resid, q) { if (!(stat > 20 && resid > 0 && resid < stat && q > 0)) return null; return Math.round(q * Math.pow((stat - 20) / (stat - resid), 0.54)); },
+    classOf: function (gpm) { return gpm == null ? null : gpm >= 1500 ? 'AA' : gpm >= 1000 ? 'A' : gpm >= 500 ? 'B' : 'C'; },
+    colorOf: function (cls) { return { AA: 'Light blue (AA)', A: 'Green (A)', B: 'Orange (B)', C: 'Red (C)' }[cls] || null; },
+    keyOfCounty: function (id, oid) { return id != null ? 'C' + id : 'CO' + oid; }
+  };
+})();
+</script>
+<script>/* hy.js */
+/* BEACON — Hydrants (inside the Preplan Builder and the Preplans app). Dec 2, 2026.
+   Crews, no sign-in: tap a county hydrant on the map and Inspect it, Flow test it, Report a problem, or say the county map is
+   wrong; or Add a missing hydrant / draft site. Reports go to the public add-only BOCO_Hydrants_Intake view, photos as
+   attachments, and wait for the same approvers as preplans (Preplan Review → Hydrants). Out-of-service reports show on the
+   field map at once, marked not yet confirmed. Works with no signal: reports wait on this iPad and go when there is one.
+   The county Hydrants layer (county GIS) is only read, and cached on this iPad for no-signal use. Schema: hy.data.js. */
+(function (CP) {
+  'use strict';
+  var A = CP.arc, U = CP.ui, E = CP.esc, I = U.icon, S = window.HY_SCHEMA, PB = CP.pb;
+  var HY = CP.hy = { pane: 'home', sel: null, r: null, q: '', county: [], status: [], placing: false };
+  var INTAKE = S.base + S.names.intake + '/FeatureServer/0', STATUS = S.base + S.names.status + '/FeatureServer/0';
+  var QK = 'bcem.hy.reports.v1', CK = 'bcem.hy.county.v1', SK = 'bcem.hy.status.v1';
+  var TYPES = [['Inspection', 'Inspect', 'check', 'Open it, check it, note what you find'], ['Flow test', 'Flow test', 'target', 'Static, residual and pitot: the app works out the flow'], ['Problem', 'Report a problem', 'warn', 'Out of service, damaged, blocked, leaking'], ['Correction', 'County map is wrong', 'pin', 'Wrong spot, wrong number, removed, wrong owner']];
+  var FIXES = ['Location is wrong', 'Number / ID is wrong', 'Not there / removed', 'Owner / water system is wrong', 'Status is wrong', 'Other'];
+  var DRAFT = ['Dry hydrant', 'Draft site', 'Cistern / tank'];
+
+  // ---------- helpers ----------
+  function guid() { var u = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); return '{' + u.toUpperCase() + '}'; }
+  function newId() { var d = new Date(), h = ''; for (var k = 0; k < 4; k++) h += (Math.random() * 16 | 0).toString(16); return 'HY-' + String(d.getFullYear()).slice(2) + CP.pad(d.getMonth() + 1) + '-' + h; }
+  function meters(a, b) { if (!a || !b) return 1e12; var r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos((a[0] + b[0]) / 2 * r), y = (b[0] - a[0]) * r; return 6371000 * Math.hypot(x, y); }
+  function ft(m) { return m < 1000 ? Math.round(m * 3.281) + ' ft' : (m / 1609).toFixed(1) + ' mi'; }
+  function day(ms) { return ms ? new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''; }
+  function num(v) { if (v === '' || v == null) return null; var n = parseFloat(String(v).replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; }
+  function lget(k, d) { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } }
+  function lput(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function queue() { return lget(QK, []); }
+  function saveQ(q) { if (!lput(QK, q)) U.toast('This iPad is out of room: send what is waiting', 'err', 6000); }
+  function render() { PB.render(); }
+  function hydName(h) { var n = String(h.name || '').trim(); return n ? (/^\d/.test(n) ? 'Hydrant ' + n : n) : h.id != null ? 'Hydrant ' + h.id : 'Hydrant'; }
+
+  // ---------- county hydrants and BEACON status (cached for no-signal use) ----------
+  async function all(url, where, fields) { var out = [], off = 0; for (;;) { var r = await fetch(url + '/query?' + new URLSearchParams({ f: 'json', where: where, outFields: fields, returnGeometry: 'true', outSR: '4326', resultOffset: off, resultRecordCount: 1000 })).then(function (x) { return x.json(); }); if (r.error) throw new Error(r.error.message || 'not answering'); out = out.concat(r.features || []); if (!r.exceededTransferLimit || !(r.features || []).length) return out; off += r.features.length; } }
+  HY.loadCounty = async function (force) {
+    var c = lget(CK, null); if (c && c.rows) HY.county = c.rows;
+    if (!force && c && Date.now() - c.t < 7 * 864e5) return;
+    if (!navigator.onLine) return;
+    try {
+      var f = await all(S.county, '1=1', S.countyFields);
+      HY.county = f.filter(function (x) { return x.geometry; }).map(function (x) { var a = x.attributes; return { oid: a.OBJECTID, id: a.Location_ID, name: a.Location_Name || '', loc: a.Location || '', auth: a.Authority || a.JurisdictionOwner || '', st: a.Operational_Status || '', psi: a.Static_Pressure, type: a.Hydrant_Type || '', color: a.Icon_Color || '', make: [a.Manufacturer, a.CastDate].filter(Boolean).join(' '), note: a.Comments || '', ll: [+x.geometry.y.toFixed(6), +x.geometry.x.toFixed(6)] }; });
+      HY.county.forEach(function (h) { h.key = S.keyOfCounty(h.id, h.oid); });
+      lput(CK, { t: Date.now(), rows: HY.county });
+    } catch (e) { console.warn('county hydrants', e); }
+  };
+  HY.loadStatus = async function () {
+    var c = lget(SK, null); if (c && c.rows) HY.status = c.rows;
+    if (!navigator.onLine) return;
+    try {
+      var f = await all(STATUS, '1=1', 'OBJECTID,report_id,report_type,hyd_key,county_id,county_name,hyd_kind,water_system,in_service,problems,status,static_psi,avail_20_gpm,nfpa_class,found_date,reviewed_date,last_flow_date,location_desc,CreationDate');
+      HY.status = f.map(function (x) { var a = x.attributes; a.ll = x.geometry ? [+x.geometry.y.toFixed(6), +x.geometry.x.toFixed(6)] : null; return a; });
+      lput(SK, { t: Date.now(), rows: HY.status });
+    } catch (e) { HY.statusErr = 1; }
+  };
+  // what BEACON knows now about one hydrant: an unconfirmed OOS beats the newest approved report
+  HY.stateOf = function (key) {
+    var rows = HY.status.filter(function (a) { return a.hyd_key === key; }); if (!rows.length) return null;
+    var oos = rows.filter(function (a) { return a.status !== 'Approved' && a.in_service === 'Out of service'; }).sort(function (a, b) { return (b.CreationDate || 0) - (a.CreationDate || 0); })[0];
+    var appr = rows.filter(function (a) { return a.status === 'Approved'; }).sort(function (a, b) { return (b.reviewed_date || 0) - (a.reviewed_date || 0); })[0];
+    return { cur: oos || appr, unconfirmed: !!oos, appr: appr, flow: rows.filter(function (a) { return a.status === 'Approved' && a.avail_20_gpm; }).sort(function (a, b) { return (b.found_date || 0) - (a.found_date || 0); })[0] };
+  };
+  function stateChip(st) {
+    if (!st || !st.cur) return '<span class="hychip">Not checked in BEACON yet</span>';
+    var a = st.cur, cls = a.in_service === 'Out of service' ? 'bad' : a.in_service === 'Limited use' ? 'warn' : 'ok';
+    return '<span class="hychip ' + cls + '">' + E(a.in_service || 'Checked') + (st.unconfirmed ? ' · reported, not yet confirmed' : ' · ' + day(a.reviewed_date || a.found_date)) + '</span>';
+  }
+
+  // ---------- the screen ----------
+  HY.html = function () {
+    return '<div class="hyx"><section class="hymaph" id="hyMapHost"></section><section class="hyside"><div class="hyscroll">' + side() + '</div></section></div>';
+  };
+  function side() {
+    if (HY.pane === 'form' && HY.r) return form();
+    if (HY.pane === 'hyd' && HY.sel) return hydCard();
+    return homePane();
+  }
+  function homePane() {
+    var q = queue(), wait = q.filter(function (r) { return !r.sent; }), sent = q.filter(function (r) { return r.sent; }).slice(-8).reverse();
+    var hits = HY.q ? HY.county.filter(function (h) { var t = (h.id + ' ' + h.name + ' ' + h.loc + ' ' + h.auth).toLowerCase(); return HY.q.toLowerCase().split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; }); }).slice(0, 12) : HY.near || [];
+    var h = '<div class="hyhead"><h2>' + I('target') + 'Hydrants</h2><p>Tap a hydrant on the map, or find the ones near you. Anything you send goes to the preplan approver; an <b>out of service</b> report shows on the field map right away.</p></div>';
+    if (HY.placing) return h + '<div class="cbpick"><div><b>Tap the map</b> where the missing hydrant or water source is</div><button class="btn ghost" data-pb="hyaddx">Cancel</button></div><div class="row"><button class="btn" data-pb="hygpsadd">' + I('pin') + 'It is where I am standing</button></div>';
+    h += '<div class="hybig"><button class="btn pri" data-pb="hynear">' + I('pin') + 'Hydrants near me</button><button class="btn" data-pb="hyadd">' + I('plus') + 'Add a missing hydrant</button></div>';
+    h += '<input class="in hyq" id="hyQ" type="search" placeholder="Find by number, name or street" value="' + E(HY.q) + '" autocomplete="off">';
+    if (!HY.county.length) h += '<div class="warnbox">' + (navigator.onLine ? 'Loading the county hydrants…' : 'The county hydrants load the first time there is a connection. You can still add a hydrant from where you stand.') + '</div>';
+    if (hits.length) h += '<div class="hylist">' + hits.map(function (x) { var st = HY.stateOf(x.key); return '<button class="pbrow" data-pb="hysel" data-a="' + E(x.key) + '"><b>' + E(hydName(x)) + '</b><span>' + E([x.loc, x.auth, x._m != null ? ft(x._m) + ' away' : ''].filter(Boolean).join(' · ')) + '</span>' + stateChip(st) + '</button>'; }).join('') + '</div>';
+    else if (HY.q) h += '<p class="dim">No county hydrant matches. If it is not on the map, add it.</p>';
+    h += '<div class="hyleg"><span><i class="d ok"></i>In service</span><span><i class="d warn"></i>Limited</span><span><i class="d bad"></i>Out of service</span><span><i class="d blue"></i>Draft / dry / tank</span><span><i class="d cty"></i>County, not checked yet</span></div>';
+    if (wait.length) h += '<h3 class="hyh">Waiting to send <span>' + wait.length + '</span></h3><div class="hylist">' + wait.map(qRow).join('') + '</div><div class="row"><button class="btn pri" data-pb="hysend"' + (navigator.onLine ? '' : ' disabled') + '>' + I('up') + (navigator.onLine ? 'Send now' : 'Sends when there is a connection') + '</button></div>';
+    if (sent.length) h += '<h3 class="hyh">Sent from this iPad</h3><div class="hylist">' + sent.map(qRow).join('') + '</div>';
+    return h;
+  }
+  function qRow(r) { return '<div class="pbrow sm"><b>' + E(r.a.report_type + ' · ' + (r.a.county_name || r.a.location_desc || r.a.report_id)) + '</b><span>' + E((r.sent ? 'Sent ' + day(r.sent) : r.err ? 'Not sent yet: ' + r.err : 'Saved ' + day(r.t)) + (r.ph && r.ph.length ? ' · ' + r.ph.length + ' photo' + (r.ph.length > 1 ? 's' : '') : '')) + '</span></div>'; }
+  function hydCard() {
+    var x = HY.sel, st = HY.stateOf(x.key), fl = st && st.flow;
+    var h = '<button class="btn ghost hyback" data-pb="hyhome">' + I('home') + 'All hydrants</button>';
+    h += '<div class="hycard"><div class="hyt"><b>' + E(hydName(x)) + '</b>' + stateChip(st) + '</div>' +
+      '<dl>' + [['Where', x.loc], ['Water system', x.auth], ['County status', { INUSE: 'In use', PR: 'Private', OS: 'Out of service' }[x.st] || x.st], ['Static pressure (county)', x.psi ? x.psi + ' psi' : ''], ['Type', x.type], ['Make', x.make], ['County note', x.note], ['Last BEACON flow test', fl ? fl.avail_20_gpm + ' gpm at 20 psi (class ' + (fl.nfpa_class || S.classOf(fl.avail_20_gpm)) + '), ' + day(fl.found_date) : ''], ['Location ID', x.id]].filter(function (p) { return p[1] != null && p[1] !== ''; }).map(function (p) { return '<dt>' + E(p[0]) + '</dt><dd>' + E(String(p[1])) + '</dd>'; }).join('') + '</dl></div>';
+    if (st && st.cur && st.cur.problems) h += '<div class="warnbox">' + E((st.unconfirmed ? 'Reported: ' : 'Last approved report: ') + st.cur.problems) + '</div>';
+    h += '<div class="hyacts">' + TYPES.map(function (t) { return '<button class="hyact" data-pb="hystart" data-a="' + E(t[0]) + '">' + I(t[2]) + '<b>' + E(t[1]) + '</b><span>' + E(t[3]) + '</span></button>'; }).join('') + '</div>';
+    return h;
+  }
+
+  // ---------- a report ----------
+  function blank(type, x, ll) {
+    var me = CP.store.prefs().hyMe || CP.store.prefs().pbMe || {};
+    var a = { report_id: newId(), report_type: type, found_date: Date.now(), crew_name: me.name || me.by || '', crew_unit: me.unit || '', in_service: type === 'Problem' ? 'Out of service' : 'In service', outlet_in: 2.5, outlet_coef: 0.9 };
+    if (x) { a.hyd_key = x.key; a.county_id = x.id; a.county_name = hydName(x); a.water_system = x.auth; a.location_desc = x.loc; a.hyd_kind = x.st === 'PR' ? 'Private' : x.type === 'Dry Hydrant' ? 'Dry hydrant' : 'Municipal'; }
+    else { a.hyd_key = a.report_id; a.hyd_kind = 'Municipal'; a.county_name = null; }
+    return { gid: guid(), a: a, ll: ll || (x && x.ll), ph: [], fix: [], probs: [], t: Date.now() };
+  }
+  function seg(k, opts, cur) { return '<div class="pbseg">' + opts.map(function (o) { return '<button type="button" class="' + (cur === o ? 'on' : '') + '" data-pb="hyseg" data-a="' + E(k + '|' + o) + '">' + E(o) + '</button>'; }).join('') + '</div>'; }
+  function fld(k, label, o) { o = o || {}; var v = HY.r.a[k]; return '<label class="f' + (o.wide ? ' wide' : '') + '"><span>' + E(label) + '</span>' + (o.area ? '<textarea class="in" data-hy="' + k + '" rows="3">' + E(v || '') + '</textarea>' : '<input class="in" data-hy="' + k + '"' + (o.n ? ' inputmode="decimal"' : '') + ' value="' + E(v == null ? '' : v) + '" placeholder="' + E(o.ph || '') + '">') + '</label>'; }
+  function row(label, inner, wide) { return '<div class="f' + (wide ? ' wide' : '') + '"><span>' + E(label) + '</span>' + inner + '</div>'; }
+  function chips(list, on, act) { return '<div class="hychips">' + list.map(function (p) { return '<button type="button" class="' + (on.indexOf(p) >= 0 ? 'on' : '') + '" data-pb="' + act + '" data-a="' + E(p) + '">' + E(p) + '</button>'; }).join('') + '</div>'; }
+  function flowCalc() {
+    var a = HY.r.a, q = S.flowFromPitot(num(a.pitot_psi), num(a.outlet_in), num(a.outlet_coef));
+    if (q) a.flow_gpm = q;
+    var g = S.at20(num(a.static_psi), num(a.residual_psi), num(a.flow_gpm)); a.avail_20_gpm = g; a.nfpa_class = S.classOf(g);
+    return g;
+  }
+  function form() {
+    var r = HY.r, a = r.a, t = a.report_type, isNew = t === 'New hydrant', draft = DRAFT.indexOf(a.hyd_kind) >= 0;
+    var h = '<button class="btn ghost hyback" data-pb="hyback">' + I('x') + 'Cancel</button>';
+    h += '<div class="hyhead"><h2>' + E(t === 'Correction' ? 'County map is wrong' : t) + '</h2><p>' + E(isNew ? 'A hydrant or water source the county map does not show.' : a.county_name + (a.location_desc ? ' · ' + a.location_desc : '')) + '</p></div><div class="pbform">';
+    if (isNew) {
+      h += row('Kind of water source', seg('hyd_kind', S.domains.hyd_kind, a.hyd_kind), true) + fld('water_system', draft ? 'Owner / property' : 'Water system / owner', { ph: draft ? 'Property owner' : 'WVWA, Town of Fincastle, private…' }) + fld('location_desc', 'Where it is', { ph: 'Across from 105 Main St, behind the shed…' });
+      h += '<div class="f wide"><span>Location</span><div class="row"><span class="dim">' + (r.ll ? 'Placed on the map. Drag the marker if it is off.' : 'Not placed yet.') + '</span><button type="button" class="btn" data-pb="hymove">' + I('pin') + 'Place on the map</button></div></div>';
+    }
+    if (t === 'Correction') {
+      h += row('What is wrong', chips(FIXES, r.fix, 'hyfix'), true) + fld('fix_detail', 'What it should be', { wide: true, area: true, ph: 'The right number, owner or status; or "removed during the 2025 road work"' });
+      h += '<div class="f wide"><span>Right location</span><div class="row"><span class="dim">' + (r.moved ? 'Moved to where it really is.' : 'If the spot is wrong, drag the gold marker on the map to where the hydrant really is.') + '</span></div></div>';
+    }
+    if (t !== 'Correction') h += row('Found it', seg('in_service', S.domains.in_service, a.in_service), true);
+    if (t === 'Problem' || t === 'Inspection' || (isNew && !draft)) h += row(t === 'Problem' ? 'What is wrong' : 'Problems found (if any)', chips(S.problems, r.probs, 'hyprob'), true);
+    if (t === 'Inspection' || (isNew && !draft)) {
+      h += row('Opened and flowed', seg('opened_ok', S.domains.yn, a.opened_ok)) + row('Drained after closing', seg('drains_ok', S.domains.yn, a.drains_ok)) + row('Caps and threads good', seg('caps_ok', S.domains.yn, a.caps_ok)) + row('3 ft clear all round', seg('clear_ok', S.domains.yn, a.clear_ok));
+      h += fld('outlets', 'Outlets', { ph: '2 × 2½ in + 4½ in steamer' }) + row('Steamer outlet', seg('steamer', S.domains.yn, a.steamer)) + row('Bonnet / cap color', seg('cap_color', S.domains.cap_color, a.cap_color), true) + fld('static_psi', 'Static pressure (psi), if you read it', { n: 1 });
+    }
+    if (isNew && draft) h += fld('capacity_gal', 'Water available (gallons)', { n: 1, ph: 'Pond: leave blank; tank: size' }) + fld('lift_ft', 'Draft lift (ft)', { n: 1 }) + fld('supply_notes', 'Access and draft notes', { wide: true, area: true, ph: 'All-weather access? Turnaround? Freezes? Pipe size…' });
+    if (t === 'Flow test') {
+      var g = flowCalc();
+      h += '<p class="dim wide" style="grid-column:1/-1;margin:0">Read static with nothing flowing, then open the flow hydrant and read residual here and pitot at the flowing outlet.</p>';
+      h += fld('static_psi', 'Static (psi)', { n: 1 }) + fld('residual_psi', 'Residual (psi)', { n: 1 }) + fld('pitot_psi', 'Pitot (psi)', { n: 1 }) + row('Flowing outlet (in)', seg('outlet_in', ['2.5', '4.5'], String(a.outlet_in))) + row('Outlet coefficient', seg('outlet_coef', ['0.9', '0.8', '0.7'], String(a.outlet_coef)) + '<small class="dim">0.9 smooth and rounded, 0.8 square, 0.7 square and projecting</small>') + fld('flow_gpm', 'Flow during test (gpm)', { n: 1, ph: 'Worked out from pitot' }) + fld('flow_hyd', 'Flowing hydrant (if not this one)', { ph: 'Number of the hydrant you opened' });
+      h += '<div class="hycalc wide">' + (g ? '<b>' + g.toLocaleString() + ' gpm</b> available at 20 psi · NFPA class <b>' + a.nfpa_class + '</b> · paint: ' + E(S.colorOf(a.nfpa_class)) : 'Enter static, residual and pitot (or flow) to work out the flow at 20 psi.') + '</div>';
+      h += row('Bonnet / cap color now', seg('cap_color', S.domains.cap_color, a.cap_color), true);
+    }
+    h += fld('notes', 'Notes', { wide: true, area: true }) + '</div>';
+    h += '<h3 class="hyh">Photos <span>' + r.ph.length + '</span></h3><div class="row"><button type="button" class="btn" data-pb="hycam">' + I('plus') + 'Take a photo</button><button type="button" class="btn" data-pb="hylib">' + I('up') + 'Choose photos</button></div>' +
+      (r.ph.length ? '<div class="pbphotos">' + r.ph.map(function (p, i) { return '<button type="button" data-pb="hyphdel" data-a="' + i + '"><img src="' + E(p.th) + '" alt=""><span>Remove</span></button>'; }).join('') + '</div>' : '');
+    h += '<div class="pbform" style="margin-top:12px">' + '<label class="f"><span>Date checked</span><input class="in" type="date" data-hy="found_date_txt" value="' + new Date(a.found_date - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '"></label>' + fld('crew_name', 'Your name') + fld('crew_unit', 'Unit / station', { ph: 'E1, Station 3…' }) + '</div>';
+    var miss = missing(); h += (miss.length ? '<div class="warnbox">Still needed: ' + E(miss.join(', ')) + '</div>' : '');
+    h += '<div class="row pbact"><button class="btn pri pbbig" data-pb="hysave"' + (miss.length ? ' disabled' : '') + '>' + I('up') + 'Send to the approver</button></div><p class="dim">' + (navigator.onLine ? 'It goes now.' : 'No connection: it waits on this iPad and goes when there is one.') + '</p>';
+    return h;
+  }
+  function missing() {
+    var r = HY.r, a = r.a, m = [];
+    if (!r.ll) m.push('location on the map');
+    if (!a.crew_name) m.push('your name');
+    if (a.report_type === 'Problem' && !r.probs.length && !a.notes) m.push('what is wrong');
+    if (a.report_type === 'Correction' && !r.fix.length) m.push('what is wrong on the map');
+    if (a.report_type === 'Correction' && !a.fix_detail && !r.moved) m.push('what it should be (or move the marker)');
+    if (a.report_type === 'Flow test' && !(num(a.static_psi) && num(a.residual_psi) && (num(a.pitot_psi) || num(a.flow_gpm)))) m.push('static, residual and pitot');
+    if (a.report_type === 'New hydrant' && !a.location_desc) m.push('where it is');
+    return m;
+  }
+
+  // ---------- map ----------
+  HY.mount = function () {
+    var host = document.getElementById('hyMapHost'); if (!host) return;
+    if (!window.L || !CP.map) { host.innerHTML = '<div class="empty" style="margin:30px">The map needs a connection the first time it opens.</div>'; return; }
+    if (!HY.mapEl) {
+      HY.mapEl = document.createElement('div'); HY.mapEl.className = 'cbmapel'; host.appendChild(HY.mapEl);
+      var m = HY.map = CP.map.create(HY.mapEl, { center: [37.53, -79.85], zoom: 12 });
+      try { var bm = m._cpBase; Object.keys(bm).forEach(function (k) { if (m.hasLayer(bm[k])) m.removeLayer(bm[k]); }); bm.Imagery.addTo(m); } catch (e) {}
+      HY.lyr = window.L.layerGroup().addTo(m);
+      m.on('click', function (e) { if (HY.placing) place([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); });
+      m.on('moveend', draw);
+    } else host.appendChild(HY.mapEl);
+    HY.mapEl.classList.toggle('placing', !!HY.placing);
+    // keep the panel's scroll place while a report is being filled in; start at the top on a new screen
+    var sc = document.querySelector('.hyscroll'), key = HY.pane + '|' + (HY.r ? HY.r.gid : HY.sel ? HY.sel.key : '');
+    if (sc) { if (key === HY._sk) sc.scrollTop = HY._st || 0; else HY._st = 0; HY._sk = key; sc.addEventListener('scroll', function () { HY._st = sc.scrollTop; }, { passive: true }); }
+    setTimeout(function () { HY.map.invalidateSize(); draw(); }, 60);
+  };
+  function colorOf(st) { if (!st || !st.cur) return null; var a = st.cur; return a.in_service === 'Out of service' ? '#C8102E' : a.in_service === 'Limited use' ? '#ff9f1c' : DRAFT.indexOf(a.hyd_kind) >= 0 ? '#3fa9ff' : '#2FBF71'; }
+  function draw() {
+    var Lf = window.L, G = HY.lyr, m = HY.map; if (!G || !m) return; G.clearLayers();
+    var b = m.getBounds().pad(0.2), z = m.getZoom(), sel = HY.sel && HY.sel.key;
+    if (z >= 13) HY.county.forEach(function (x) {
+      if (!b.contains(x.ll) && x.key !== sel) return;
+      var st = HY.stateOf(x.key), c = colorOf(st), on = x.key === sel;
+      var mk = Lf.circleMarker(x.ll, { radius: on ? 12 : z >= 17 ? 9 : 7, color: on ? '#FDB833' : c || '#C8102E', weight: on ? 4 : 3, fillColor: c ? c : '#fff', fillOpacity: 0.9 });
+      mk.bindTooltip(E(hydName(x)) + (st && st.cur ? '<br>' + E(st.cur.in_service + (st.unconfirmed ? ' (reported)' : '')) : ''), { direction: 'top' });
+      mk.on('click', function (e) { Lf.DomEvent.stopPropagation(e); if (HY.placing) return; act.hysel(x.key); }); G.addLayer(mk);
+      if (st && st.unconfirmed) G.addLayer(Lf.marker(x.ll, { interactive: false, icon: Lf.divIcon({ className: '', iconSize: [0, 0], html: '<b class="hyx-oos">OOS?</b>' }) }));
+    });
+    // hydrants BEACON crews added (approved), and the one being placed or moved
+    var seen = {}; HY.status.filter(function (a) { return a.ll && /^HY-/.test(a.hyd_key || '') && !seen[a.hyd_key] && (seen[a.hyd_key] = 1); }).forEach(function (a) {
+      var st = HY.stateOf(a.hyd_key), c = colorOf(st) || '#3fa9ff'; if (st && st.cur && st.cur.ll) a = Object.assign({}, a, { ll: st.cur.ll });
+      var mk = Lf.circleMarker(a.ll, { radius: 9, color: '#fff', weight: 2, fillColor: c, fillOpacity: 1 }).bindTooltip(E(a.county_name || a.location_desc || a.hyd_kind));
+      mk.on('click', function (e) { Lf.DomEvent.stopPropagation(e); act.hysel(a.hyd_key); }); G.addLayer(mk);
+    });
+    if (HY.pane === 'form' && HY.r && HY.r.ll) {
+      var pin = Lf.marker(HY.r.ll, { draggable: true, zIndexOffset: 900, icon: CP.map.pinIcon('#FDB833', 'H', 30) });
+      pin.on('dragend', function (ev) { var p = ev.target.getLatLng(); HY.r.ll = [+p.lat.toFixed(6), +p.lng.toFixed(6)]; HY.r.moved = HY.r.a.report_type === 'Correction' && meters(HY.r.ll, HY.r.ll0) > 2; render(); });
+      G.addLayer(pin);
+    }
+    if (z < 13) { if (!HY._zt) { HY._zt = 1; U.toast('Zoom in to see hydrants', 'ok', 2500); } }
+  }
+  function place(p) { HY.placing = false; if (HY.r) { HY.r.ll = p; HY.pane = 'form'; } else { HY.r = blank('New hydrant', null, p); HY.pane = 'form'; } render(); }
+  function locate() { return new Promise(function (ok, no) { if (!navigator.geolocation) return no(new Error('This iPad is not sharing its location.')); navigator.geolocation.getCurrentPosition(function (g) { ok([+g.coords.latitude.toFixed(6), +g.coords.longitude.toFixed(6), g.coords.accuracy]); }, function () { no(new Error('Location is off for this app. Allow it in Settings, or tap the map instead.')); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }); }); }
+
+  // ---------- photos ----------
+  function shrink(file, max, q) { return new Promise(function (ok, no) { var u = URL.createObjectURL(file), im = new Image(); im.onload = function () { var s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', q)); }; im.onerror = function () { no(new Error('That file is not a picture')); }; im.src = u; }); }
+  function pick(cam) {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (cam) i.setAttribute('capture', 'environment'); else i.multiple = true;
+    i.onchange = async function () { for (var f of Array.from(i.files || [])) { try { var full = await shrink(f, 1600, 0.82), th = await shrink(f, 240, 0.6), k = 'hy:' + CP.uid(); await PB.store.blobPut(k, full); HY.r.ph.push({ k: k, th: th }); } catch (e) { U.toast(E(e.message), 'err'); } } render(); };
+    i.click();
+  }
+
+  // ---------- sending ----------
+  function attrs(r) {
+    var a = JSON.parse(JSON.stringify(r.a)), out = {};
+    a.problems = r.probs.join(', ') || null; a.fix_what = r.fix.join(', ') || null;
+    if (a.report_type === 'New hydrant' && !a.county_name) a.county_name = ((a.hyd_kind || 'Hydrant') + (a.location_desc ? ' · ' + a.location_desc : '')).slice(0, 80);
+    S.fields.forEach(function (f) { if (S.intakeHide.indexOf(f[0]) >= 0) return; var v = a[f[0]]; if (v === '' || v === undefined) v = null; if (v != null && (f[1] === 'I' || f[1] === 'D')) { v = num(v); if (v != null && f[1] === 'I') v = Math.round(v); } if (v != null && f[1] === 'S' && f[3]) v = String(v).slice(0, f[3]); out[f[0]] = v; });
+    out.GlobalID = r.gid; return out;
+  }
+  async function edits(body) {
+    var res = await A.req(S.base + S.names.intake + '/FeatureServer/applyEdits', { edits: body, useGlobalIds: true, rollbackOnFailure: true }, true), bad = [];
+    (Array.isArray(res) ? res : []).forEach(function (l) { (l.addResults || []).concat((l.attachments || {}).addResults || []).forEach(function (x) { if (x && x.success === false) bad.push(x.error || {}); }); });
+    if (bad.length && !bad.every(function (e) { return /duplicate|unique|already exists|violation/i.test((e.description || '') + (e.message || '')); })) throw new Error(bad[0].description || bad[0].message || 'ArcGIS did not accept it');
+  }
+  HY.sendOne = async function (r) {
+    if (!r.added) { await edits([{ id: 0, adds: [{ attributes: attrs(r), geometry: { x: r.ll[1], y: r.ll[0], spatialReference: { wkid: 4326 } } }] }]); r.added = Date.now(); }
+    for (var p of r.ph) {
+      if (p.sent) continue; var data = await PB.store.blobGet(p.k); if (!data) { p.sent = 1; continue; }
+      await edits([{ id: 0, attachments: { adds: [{ globalId: guid(), parentGlobalId: r.gid, contentType: 'image/jpeg', name: r.a.report_id + '-' + Date.now() + '.jpg', data: String(data).replace(/^data:[^,]*,/, '') }] } }]);
+      p.sent = 1; PB.store.blobDel(p.k).catch(function () {});
+    }
+    r.sent = Date.now(); delete r.err;
+  };
+  HY.sendAll = async function () {
+    if (HY._busy || !navigator.onLine) return; HY._busy = true; var q = queue(), n = 0, bad = 0;
+    try { for (var r of q) { if (r.sent) continue; try { await HY.sendOne(r); n++; } catch (e) { r.err = e.offline ? 'no connection' : e.message; bad++; } saveQ(q); } }
+    finally { HY._busy = false; }
+    saveQ(q.filter(function (r) { return !r.sent || Date.now() - r.sent < 30 * 864e5; }));
+    if (n) { U.toast(n + ' hydrant report' + (n > 1 ? 's' : '') + ' sent to the approver', 'ok', 5000); HY.loadStatus().then(function () { if (PB.view === 'hy') render(); }); }
+    if (bad) U.toast(bad + ' not sent yet. They wait on this iPad.', 'err', 6000);
+    if (PB.view === 'hy') render();
+  };
+
+  // ---------- actions (through the Builder's data-pb clicks) ----------
+  var act = PB.act;
+  act.hy = async function () {
+    PB.view = 'hy'; HY.pane = HY.pane === 'form' && HY.r ? 'form' : HY.sel ? 'hyd' : 'home'; render();
+    if (!HY.county.length || !HY._loaded) { HY._loaded = 1; await Promise.all([HY.loadCounty(), HY.loadStatus()]); render(); }
+    HY.sendAll();
+  };
+  act.hyhome = function () { HY.pane = 'home'; HY.sel = null; HY.r = null; HY.placing = false; render(); };
+  act.hysel = function (key) {
+    var x = HY.county.find(function (h) { return h.key === key; });
+    if (!x) { var st = HY.stateOf(key), a = (st && st.cur) || HY.status.find(function (s) { return s.hyd_key === key; }); if (a) x = { key: key, id: null, name: a.county_name || a.location_desc || a.hyd_kind || 'Added hydrant', loc: a.location_desc || '', auth: a.water_system || '', st: '', ll: a.ll, type: a.hyd_kind }; }
+    if (!x) return; HY.sel = x; HY.pane = 'hyd'; HY.r = null; render(); if (HY.map) HY.map.setView(x.ll, Math.max(HY.map.getZoom(), 18));
+  };
+  act.hystart = function (type) { var x = HY.sel; if (!x) return; HY.r = blank(type, x); HY.r.ll0 = x.ll.slice(); if (x.id == null && x.key) { HY.r.a.county_id = null; HY.r.a.hyd_key = x.key; } HY.pane = 'form'; render(); };
+  act.hyback = function () { if (HY.r && (HY.r.ph.length || HY.r.a.notes)) return U.confirm('Throw this report away?', 'Nothing has been sent.', 'Throw away', function () { HY.r.ph.forEach(function (p) { PB.store.blobDel(p.k).catch(function () {}); }); HY.r = null; HY.pane = HY.sel ? 'hyd' : 'home'; render(); }); HY.r = null; HY.pane = HY.sel ? 'hyd' : 'home'; render(); };
+  act.hyseg = function (v) { var i = v.indexOf('|'), k = v.slice(0, i), val = v.slice(i + 1); HY.r.a[k] = HY.r.a[k] === val && k !== 'outlet_in' && k !== 'outlet_coef' && k !== 'hyd_kind' && k !== 'in_service' ? null : (k === 'outlet_in' || k === 'outlet_coef' ? +val : val); render(); };
+  act.hyprob = function (p) { var l = HY.r.probs, i = l.indexOf(p); if (i >= 0) l.splice(i, 1); else l.push(p); render(); };
+  act.hyfix = function (p) { var l = HY.r.fix, i = l.indexOf(p); if (i >= 0) l.splice(i, 1); else l.push(p); render(); };
+  act.hycam = function () { pick(true); }; act.hylib = function () { pick(false); };
+  act.hyphdel = function (i) { var p = HY.r.ph.splice(+i, 1)[0]; if (p) PB.store.blobDel(p.k).catch(function () {}); render(); };
+  act.hyadd = function () { HY.sel = null; HY.r = null; HY.placing = true; HY.pane = 'home'; render(); };
+  act.hyaddx = function () { HY.placing = false; render(); };
+  act.hymove = function () { HY.placing = true; HY.pane = 'home'; render(); };
+  act.hygpsadd = function () { return locate().then(function (p) { if (HY.map) HY.map.setView(p, 19); place(p.slice(0, 2)); }); };
+  act.hynear = function () {
+    return locate().then(function (p) { HY.q = ''; HY.near = HY.county.map(function (x) { x._m = meters(p, x.ll); return x; }).sort(function (a, b) { return a._m - b._m; }).slice(0, 8); HY.pane = 'home'; render(); if (HY.map) HY.map.setView(p, 18); if (!HY.near.length) U.toast('The county hydrants have not loaded yet', 'err'); });
+  };
+  act.hysave = async function () {
+    var r = HY.r; if (!r || missing().length) return;
+    CP.store.setPref('hyMe', { name: r.a.crew_name, unit: r.a.crew_unit });
+    var q = queue(); r.t = Date.now(); q.push(r); saveQ(q);
+    var typ = r.a.report_type; HY.r = null; HY.pane = HY.sel ? 'hyd' : 'home'; render();
+    U.toast(typ + ' saved' + (navigator.onLine ? ', sending…' : '. It goes when there is a connection.'), 'ok', 4000);
+    // an out-of-service report shows on this iPad's map right away too
+    if (r.a.in_service === 'Out of service') { HY.status.push({ hyd_key: r.a.hyd_key, report_type: typ, in_service: 'Out of service', status: 'Submitted', problems: r.probs.join(', '), CreationDate: Date.now(), ll: r.ll }); draw(); }
+    HY.sendAll();
+  };
+  act.hysend = function () { HY.sendAll(); };
+
+  // typing in the report and the search box
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.id === 'hyQ') { HY.q = el.value; clearTimeout(HY._qt); HY._qt = setTimeout(function () { render(); var q = document.getElementById('hyQ'); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }, 250); return; }
+    if (!el.dataset || !el.dataset.hy || !HY.r) return;
+    var k = el.dataset.hy; if (k === 'found_date_txt') { HY.r.a.found_date = el.value ? new Date(el.value + 'T12:00:00').getTime() : Date.now(); return; }
+    HY.r.a[k] = el.value;
+  });
+  document.addEventListener('change', function (e) { var el = e.target; if (el.dataset && el.dataset.hy && HY.r) { if (el.dataset.hy === 'flow_gpm') HY.r.a.pitot_psi = null; if (/psi|flow_gpm|crew_name|location_desc|fix_detail|notes/.test(el.dataset.hy)) { clearTimeout(HY._rt); HY._rt = setTimeout(function () { var f = document.activeElement, k = f && f.dataset && f.dataset.hy; render(); if (k) { var n = document.querySelector('[data-hy="' + k + '"]'); if (n) n.focus(); } }, 0); } } });
+  window.addEventListener('online', function () { HY.sendAll(); });
+  window.addEventListener('resize', function () { if (HY.map) setTimeout(function () { HY.map.invalidateSize(); }, 80); });
+  // waiting reports go quietly whenever the Builder opens with a connection
+  setTimeout(function () { if (queue().some(function (r) { return !r.sent; })) HY.sendAll(); }, 4000);
 })(window.CP);
 </script>
 <script>CP.pb.boot(); if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>

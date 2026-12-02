@@ -19,6 +19,8 @@ on:
       - 'forms.js'
       - 'map.js'
       - 'preplan.js'
+      - 'pp_symbols.js'
+      - 'pp_symbols.css'
       - 'sync.js'
       - 'ui.js'
       - 'gate.js'

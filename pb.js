@@ -589,14 +589,15 @@
   act.signin = function () { A.signIn(); };
   act.seg = function (a) { if (PB.ro && !/^row\|/.test(a)) return; var p = a.split('|'), obj = p[0] === 'row' ? PB.rowTmp : PB.d.site; obj[p[1]] = obj[p[1]] === p[2] && !(S.site[p[1]] || {}).req ? '' : p[2]; if (p[0] === 'row') return PB.rowPaint && PB.rowPaint(); touch(true); render(); };
   act.newupd = function () { return act.new('update'); };
-  act.new = function (mode) {
-    var upd = mode === 'update';
+  act.new = function (mode, pre) {
+    var upd = mode === 'update'; pre = pre || {};
     U.modal(upd ? 'Update a preplan' : 'New preplan', (upd ? '<label class="f"><span>Preplan ID being updated</span><input class="in big" id="pbNewId" maxlength="20" placeholder="PP-2611-a3f9" autocapitalize="characters"><small>Top right of the printed preplan. You walk the building again; the approver retires the old version when this one is approved.</small></label>' : '') + '<label class="f"><span>Building or business name</span><input class="in big" id="pbNewN" maxlength="120" placeholder="e.g. Daleville Hardware"></label><label class="f"><span>Street address, as dispatch would say it</span><input class="in big" id="pbNewA" maxlength="160" placeholder="e.g. 123 Roanoke Rd, Daleville"></label><p class="dim" style="font-size:13px">The app looks the address up to start the map there. You set the exact spot on the front door, and the county address, size and hydrants fill in from it.</p>',
       [{ label: 'Cancel', cls: 'ghost' }, { label: 'Start', cls: 'pri', fn: function (bg) {
         var n = bg.querySelector('#pbNewN').value.trim(), a = bg.querySelector('#pbNewA').value.trim(), idEl = bg.querySelector('#pbNewId'), rid = idEl ? idEl.value.trim() : ''; if (!n) { U.toast('Give the building a name', 'err'); return false; }
         if (idEl && !PB.idOk(rid)) { U.toast('Enter the preplan ID like PP-2611-a3f9', 'err'); return false; }
         var d = PB.blank(n, a); if (idEl) { d.site.submit_type = 'Update'; d.site.replaces_site_id = rid.replace(/^pp/i, 'PP'); d.site.site_id = d.site.replaces_site_id; } PB.store.put(d).then(function () { PB.drafts.push(d); openDraft(d); PB.tab = 'map'; render(); if (a && navigator.onLine) geocode(a).then(function (g) { if (g && PB.d === d && PB.map && !d.ll) { PB.map.setView(g, 19); U.toast('Map moved to the address. Tap the front door to set the pin.', 'ok', 6000); } }).catch(function () {}); });
       } }]);
+    setTimeout(function () { var f = function (id, v) { var el = document.getElementById(id); if (el && v) el.value = v; }; f('pbNewId', String(pre.id || '').slice(0, 20)); f('pbNewN', String(pre.n || '').slice(0, 120)); f('pbNewA', String(pre.a || '').slice(0, 160)); }, 0);
   };
   function geocode(text) { return fetch(GEO + '/findAddressCandidates?' + new URLSearchParams({ f: 'json', countryCode: 'USA', location: GEO_NEAR, SingleLine: text, maxLocations: 1, outFields: 'Match_addr' })).then(function (r) { return r.json(); }).then(function (g) { var c = (g.candidates || [])[0]; return c && c.score >= 80 ? [+c.location.y.toFixed(6), +c.location.x.toFixed(6)] : null; }); }
   // open something that lives in ArcGIS: a reviewer edits it, anyone else with access reads it
@@ -669,7 +670,7 @@
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     await loadDrafts(); render();
     var qs = new URLSearchParams(location.search), want = qs.get('review') || qs.get('open'), upd = qs.get('update'), start = qs.get('start');
-    if (start === 'new' || start === 'update') { history.replaceState(null, '', location.pathname); act.new(start); }
+    if (start === 'new' || start === 'update') { var pre = { id: qs.get('id') || '', n: qs.get('name') || '', a: qs.get('addr') || '' }; history.replaceState(null, '', location.pathname); act.new(start, pre); }
     if (start === 'hydrants' && act.hy) { history.replaceState(null, '', location.pathname); act.hy(); }
     if (A.signedIn()) { await A.connect(); await access(); render(); refresh(); }
     if (want || upd) {
