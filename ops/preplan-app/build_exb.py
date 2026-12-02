@@ -4,22 +4,25 @@ B='https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/'
 WM='ccdd14fa866e4b7883f714b817407c55'
 CREW='392daad970a74319a4114381d717d0bb'
 c={k:copy.deepcopy(sw[k]) for k in ['exbVersion','mainSizeMode','theme','customTheme','customThemeOptions','savedThemes','savedThemeSelectedId','sharedThemeVariables','forBuilderAttributes','template','mainLocale','footer','header','widgetsManifest'] if k in sw}
-c['attributes']={'portalUrl':'https://botetourt.maps.arcgis.com','title':'BEACON Fire Preplans'}
+c['attributes']={'portalUrl':'https://botetourt.maps.arcgis.com','title':'Fire Preplans - Botetourt County Fire & EMS'}
 c['dialogs']={};c['messageConfigs']={};c['views']={};c['sections']={};c['historyLabels']={}
 W={}
 for k in ['widget_1','widget_3','widget_24','widget_25']: W[k]=copy.deepcopy(sw['widgets'][k])
-W['widget_1']['config']['functionConfig']['linkParam']={'linkType':'PAGE','value':'page_build'}
+fc1=W['widget_1']['config']['functionConfig']; fc1['linkParam']={'linkType':'PAGE','value':'page_build'}; fc1['altText']='Botetourt County Fire & EMS patch'
+fc1['imageParam']={'url':'${appResourceUrl}/images/header/fe_patch.png','originalUrl':'${appResourceUrl}/images/header/fe_patch.png','fileName':'fe_patch.png','originalName':'fe_patch.png','imgSourceType':'BY_UPLOAD','fileFormat':'image/png','originalId':'fe_patch','originalWidth':480,'originalHeight':540}
 w2=copy.deepcopy(sw['widgets']['widget_2']); fc=w2['config']['functionConfig']
-fc['altText']='Fire Preplans. Botetourt County BEACON'; fc['linkParam']={'linkType':'PAGE','value':'page_build'}
-fc['imageParam']={'url':'${appResourceUrl}/images/header/pp_lockup.png','originalUrl':'${appResourceUrl}/images/header/pp_lockup.png','fileName':'pp_lockup.png','originalName':'pp_lockup.png','imgSourceType':'BY_UPLOAD','fileFormat':'image/png','originalId':'pp_lockup','originalWidth':627,'originalHeight':150}
+fc['altText']='Fire Preplans. Botetourt County Fire and EMS'; fc['linkParam']={'linkType':'PAGE','value':'page_build'}
+fc['imageParam']={'url':'${appResourceUrl}/images/header/fe_lockup.png','originalUrl':'${appResourceUrl}/images/header/fe_lockup.png','fileName':'fe_lockup.png','originalName':'fe_lockup.png','imgSourceType':'BY_UPLOAD','fileFormat':'image/png','originalId':'fe_lockup','originalWidth':627,'originalHeight':150}
 W['widget_2']=w2
-for k,f in [('widget_24','banner_desktop.jpg'),('widget_25','banner_phone.jpg')]:
+for k,f in [('widget_24','fe_banner_desktop.jpg'),('widget_25','fe_banner_phone.jpg')]:
     p=W[k]['config']['functionConfig']['imageParam']; u='${appResourceUrl}/images/header/'+f
     p.update({'url':u,'originalUrl':u,'fileName':f,'originalName':f,'originalId':f.split('.')[0]})
 # header layouts: copy, fix lockup size ratio 627x150
 L={}
 for lk in ['layout_1','layout_2']: L[lk]=copy.deepcopy(sw['layouts'][lk])
-L['layout_1']['content']['1']['bbox'].update({'width':'251px','height':'60px'})
+L['layout_1']['content']['0']['bbox'].update({'left':'16px','top':'8px','width':'64px','height':'72px'})
+L['layout_1']['content']['1']['bbox'].update({'left':'92px','width':'251px','height':'60px'})
+L['layout_2']['content']['0']['bbox'].update({'left':'8px','top':'5px','width':'45px','height':'50px'})
 L['layout_2']['content']['1']['bbox'].update({'width':'176px','height':'42px'})
 # data source
 c['dataSources']={'dataSource_1':{'id':'dataSource_1','type':'WEB_MAP','sourceLabel':'BEACON Preplans - Crew Builder Map','itemId':WM,'portalUrl':'https://botetourt.maps.arcgis.com','childDataSourceJsons':{
