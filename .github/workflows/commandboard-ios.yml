@@ -64,7 +64,8 @@ jobs:
           fi
           FILES=$(git diff --name-only "$BEFORE" "${{ github.sha }}")
           echo "$FILES"
-          if echo "$FILES" | grep -E '^ios/CommandBoard/' | grep -vqE '^ios/CommandBoard/CommandBoard/board\.html$'; then
+          APPFILES=$(echo "$FILES" | grep -E '^ios/CommandBoard/' | grep -vE '^ios/CommandBoard/CommandBoard/board\.html$' || true)
+          if [ -n "$APPFILES" ]; then
             echo "native=true" >> "$GITHUB_OUTPUT"
           else
             echo "native=false" >> "$GITHUB_OUTPUT"
