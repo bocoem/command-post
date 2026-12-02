@@ -363,8 +363,9 @@
       } catch (e) { skipped.push(m[1] + ' (' + OPS.errText(e) + ')'); }
     }
     // everyone who can open those maps can also see the layers (staff groups only, never public or SYSTEM groups)
-    var gids = Object.keys(audience), map = await find(UT.MAP, 'Web Map');
-    for (var x of [it, map]) if (x && gids.length) await A.req(P('/content/users/' + x.owner + '/items/' + x.id + '/share'), { everyone: false, org: false, groups: gids.join(',') }, true).catch(function () {});
+    // only the data layers widen; the staff map itself stays with BOCO Access 1–4 (as listed in ops/catalog.js)
+    var gids = Object.keys(audience);
+    if (gids.length) await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/share'), { everyone: false, org: false, groups: gids.join(',') }, true).catch(function () {});
     var rec = CP.store.prefs().utilityLayers || {}; rec.maps = done; rec.mapsAt = Date.now(); rec.skipped = skipped; rec.audience = gids.map(function (k) { return audience[k]; }); CP.store.setPref('utilityLayers', rec);
     return rec;
   };
