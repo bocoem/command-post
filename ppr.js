@@ -229,7 +229,7 @@
   function fieldRows(d, keys, o) {
     o = o || {}; var s = d.site, old = d.old && d.old.site;
     return keys.filter(function (k) { if (o.field && SENS_SITE.indexOf(k) >= 0) return false; var sh = S.site[k] && S.site[k].show; return !sh || sh[1].indexOf(s[sh[0]]) >= 0 || has(s[k]); }).map(function (k) {
-      var v = val(k, s[k]), ch = old && String(old[k] == null ? '' : old[k]) !== String(s[k] == null ? '' : s[k]);
+      var v = val(k, s[k]), ch = old && String(val(k, old[k]) || '') !== String(v || ''); // compare what's shown: two times on the same day aren't a change
       return '<div class="pprf' + (v ? '' : ' empty') + (ch ? ' ch' : '') + '"><span>' + E(lbl(k)) + (S.site[k] && S.site[k].sens && !o.print ? ' <i class="pprlock" title="Kept off the field view">🔒</i>' : '') + '</span><b>' + (v ? E(v) : '—') + '</b>' + (ch ? '<em>was ' + (val(k, old[k]) ? E(val(k, old[k])) : 'blank') + '</em>' : '') + '</div>';
     }).join('');
   }
