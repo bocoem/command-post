@@ -111,8 +111,8 @@
 
     // ---------- Situational Awareness & Maps ----------
     { k: 'ow', g: 'sa', n: 'Overwatch', ty: 'Web app', acc: 'group', who: ['em', 'so', 'disp'], in: ['em', 'so', 'disp'], tag: HOME, items: ['299778f2f57a472eb478ac1bf21bb424'], b: [['Open Overwatch', EXB + '299778f2f57a472eb478ac1bf21bb424']], d: 'The countywide CAD screen: every call (Sheriff\'s Office included), VDOT, outages, weather and flood maps on one tactical display, with storm reports from the public, responders and dispatch.' },
-    { k: 'emim', g: 'sa', n: 'EM Internal Map', ty: 'Map', acc: 'group', who: ['em', 'so', 'disp'], in: ['em', 'so', 'disp'], items: ['2b46d8c792444b139b40c4ab97f48c60', 'e54a8b90191947ad938ba6ece3d7a696'], b: [['Open map', inst('media', '2b46d8c792444b139b40c4ab97f48c60')]], d: 'All operational layers: CAD calls, VDOT, outages, warnings, gauges, storm reports and DA.' },
-    { k: 'fem', g: 'sa', n: 'Fire & EMS Map', ty: 'Map', acc: 'group', who: ['em', 'fire'], in: ['fire'], items: ['c52f211def554d27aff2348a9bf6da52'], b: [['Open map', mapv('c52f211def554d27aff2348a9bf6da52')]], d: 'Operational map with Fire and EMS calls and units only, plus VDOT, weather and hydrology layers.' },
+    { k: 'emim', g: 'sa', n: 'EM Internal Map', ty: 'Map', acc: 'group', who: ['em', 'so', 'disp', 'lead'], in: ['em', 'so', 'disp'], items: ['2b46d8c792444b139b40c4ab97f48c60', 'e54a8b90191947ad938ba6ece3d7a696'], b: [['Open map', inst('media', '2b46d8c792444b139b40c4ab97f48c60')]], d: 'All operational layers: CAD calls, VDOT, outages, warnings, gauges, storm reports and DA.' },
+    { k: 'fem', g: 'sa', n: 'Fire & EMS Map', ty: 'Map', acc: 'group', who: ['em', 'fire', 'so', 'disp'], in: ['fire'], items: ['c52f211def554d27aff2348a9bf6da52'], b: [['Open map', mapv('c52f211def554d27aff2348a9bf6da52')]], d: 'Operational map with Fire and EMS calls and units only, plus VDOT, weather and hydrology layers.' },
     { k: 'ct', g: 'sa', n: 'CalTopo Live Tracking', ty: 'Map', acc: 'group', who: R4, in: ['so', 'fire', 'disp'], items: ['9e13c2e804e6497ca6caecfc790bb7dd'], b: [['Open map', mapv('9e13c2e804e6497ca6caecfc790bb7dd')]], d: 'Live unit positions from CalTopo team tracking, updating every few seconds.' },
     { k: 'util', g: 'sa', n: 'Utility Infrastructure Map', ty: 'Map', acc: 'group', who: R4, in: ['em', 'fire'], items: ['f412563f0a2d4702950999d1f6480fed'], b: [['Open map', mapv('f412563f0a2d4702950999d1f6480fed')]], d: 'Power lines, substations, gas pipelines, towers and water facilities by sector, with the county\'s water, sewer, hydrant and fiber layers. For reference only, not for locating: call 811.' },
     { k: 'cinf', g: 'sa', n: 'Critical Infrastructure', ty: 'Dashboard', acc: 'group', who: R4, in: ['em'], items: ['5c60c136ec7443edaaa39695d7ffbec1', '9de8488e071444a4b400c3dd77238bc2'], b: [['Open', dash('5c60c136ec7443edaaa39695d7ffbec1')], ['Staff map', mapv('9de8488e071444a4b400c3dd77238bc2')]], d: 'Facility status reports, power and generator fuel at critical facilities.' },
@@ -142,12 +142,12 @@
     { k: 'hcd', g: 'storm', n: 'House Checks (staff)', ty: 'Dashboard', acc: 'group', who: ['em', 'hcr'], in: ['em'], items: ['ef9a579655aa4e839df5a1688e340185', 'e220f9f0652844ceaf2f46d9d0ef44b0'], b: [['Open', dash('ef9a579655aa4e839df5a1688e340185')]], d: 'Review house check results and follow-ups. Contains personal information.' },
 
     // ---------- Damage Assessment ----------
-    { k: 'dafc', g: 'da', n: 'DA Field Collection', ty: 'Field Maps', acc: 'group', who: ['em', 'daf', 'dac'], in: ['da'], tag: 'Needs ArcGIS Field Maps', items: ['4027d85fb4654658ac569f5418cbfd5e'], b: [['Open in Field Maps', 'https://fieldmaps.arcgis.app/?referenceContext=open&itemID=4027d85fb4654658ac569f5418cbfd5e']], d: 'Drop a point on a structure: address, parcel and values fill in, and damage scores to FEMA levels. Assigned zones appear as a to-do list.' },
+    { k: 'dafc', g: 'da', n: 'DA Field Collection', ty: 'Field Maps', acc: 'group', who: ['em', 'daf', 'dac', 'lead'], in: ['da'], tag: 'Needs ArcGIS Field Maps', items: ['4027d85fb4654658ac569f5418cbfd5e'], b: [['Open in Field Maps', 'https://fieldmaps.arcgis.app/?referenceContext=open&itemID=4027d85fb4654658ac569f5418cbfd5e']], d: 'Drop a point on a structure: address, parcel and values fill in, and damage scores to FEMA levels. Assigned zones appear as a to-do list.' },
     { k: 'daws', g: 'da', n: 'DA Windshield Survey', ty: 'QuickCapture', acc: 'group', who: ['em', 'daf', 'dac'], in: ['da'], tag: 'Needs ArcGIS QuickCapture', items: ['2e3ea2ae8f004c95aca68c8844906749'], b: [['Open in QuickCapture', 'https://quickcapture.arcgis.app/?itemId=2e3ea2ae8f004c95aca68c8844906749']], d: 'Big-button damage capture from a vehicle. Each tap records a point.' },
     { k: 'dasf', g: 'da', n: 'DA Survey Forms', ty: 'Survey123 forms', acc: 'group', who: ['em', 'daf', 'dac'], in: ['da'], tag: S1, items: ['6f946bf6e8c54635acd3058f4565743b', '9b7d424f0af14567b52bd586de2f2420', '799199cc50f243538e9622eb5e13453c'], b: [['IA survey', S123 + '6f946bf6e8c54635acd3058f4565743b'], ['PA survey', S123 + '9b7d424f0af14567b52bd586de2f2420'], ['PA inventory', S123 + '799199cc50f243538e9622eb5e13453c']], d: 'Stand-alone Individual Assistance, Public Assistance and PA inventory forms.' },
     { k: 'dacmd', g: 'da', n: 'DA Command', ty: 'Dashboard', acc: 'group', who: ['em', 'dac', 'lead'], in: ['da', 'em', 'lead'], items: ['27c215c4c62b45698ca7a9c1e11bde86'], b: [['Open', dash('27c215c4c62b45698ca7a9c1e11bde86')]], d: 'FEMA IA summary by damage level and PA cost against the county and state thresholds.' },
     { k: 'ida', g: 'da', n: 'VDEM 72-Hour IDA Report', ty: 'Dashboard', acc: 'group', who: ['em', 'dac', 'lead'], in: ['da', 'lead'], items: ['0a099702212a479ea445f2c8d8370468'], b: [['Open', dash('0a099702212a479ea445f2c8d8370468')]], d: 'Printable IA/PA roll-up for VDEM, with Crisis Track CSV export.' },
-    { k: 'dazt', g: 'da', n: 'DA Zone Tasking', ty: 'Map app', acc: 'group', who: ['em', 'dac'], in: ['da'], items: ['a3a1e3ca87024f37beb721b7fe451363'], b: [['Open', inst('manager', 'a3a1e3ca87024f37beb721b7fe451363')]], d: 'Draw assessment zones and assign them to teams.' },
+    { k: 'dazt', g: 'da', n: 'DA Zone Tasking', ty: 'Map app', acc: 'group', who: ['em', 'dac', 'lead'], in: ['da'], items: ['a3a1e3ca87024f37beb721b7fe451363'], b: [['Open', inst('manager', 'a3a1e3ca87024f37beb721b7fe451363')]], d: 'Draw assessment zones and assign them to teams.' },
     { k: 'daops', g: 'da', n: 'DA Operations', ty: 'Web app', acc: 'group', who: ['em', 'dac'], in: ['da'], items: ['4191928dcb0448ed85a379a69a1ef304'], b: [['Open', EXB + '4191928dcb0448ed85a379a69a1ef304']], d: 'Manage and monitor assessments across teams and incidents.' },
     { k: 'iapa', g: 'da', n: 'IA & PA Dashboards', ty: 'Dashboards', acc: 'group', who: ['em', 'dac'], in: ['da'], items: ['e071d37a4fea47c9b28ca0d6350f1b17', 'b02bfe0fed584e2e9d7bffd279d7e6db', '5edbc6f6d8614f879541618c9ee0b13e'], b: [['Both', EXB + 'e071d37a4fea47c9b28ca0d6350f1b17'], ['IA', dash('b02bfe0fed584e2e9d7bffd279d7e6db')], ['PA', dash('5edbc6f6d8614f879541618c9ee0b13e')]], d: 'Individual and Public Assistance dashboards.' },
     { k: 'daph', g: 'da', n: 'DA Photo Viewer', ty: 'Map app', acc: 'group', who: ['em', 'dac'], in: ['da'], items: ['b1a867ffd5a74b0f9801f9900c149a1b'], b: [['Open', inst('attachmentviewer', 'b1a867ffd5a74b0f9801f9900c149a1b')]], d: 'Browse damage photos one record at a time.' },
@@ -207,6 +207,7 @@
     'a15306f28560414bbbb4f48c93b9f4f6': 'this directory page'
   };
 
+  var APP_TYPES = ['Dashboard', 'Web Experience', 'Web Mapping Application', 'Form', 'Web Map', 'Hub Page', 'QuickCapture Project', 'StoryMap'];
   var BADGE = { open: ['rz-pub', 'NO SIGN-IN'], group: ['rz-grp', 'GROUP ACCESS'], county: ['rz-org', 'COUNTY LOGIN'], own: ['rz-ext', 'OWN LOGIN'], code: ['rz-grp', 'SETUP CODE'], pilot: ['rz-ext', 'TESTFLIGHT PILOT'] };
 
   // ---------- rendering (pure: markdown in, markdown out) ----------
@@ -324,7 +325,7 @@
     });
     (owned || []).forEach(function (o) {
       if (listed[o.id] || NOT_LISTED[o.id]) return;
-      if (/^BEACON\b/i.test(o.title) && o.access !== 'private') out.push('? ' + o.title + ' (' + o.type + ', ' + o.access + ') is a BEACON item but is not on the directory');
+      if (/^BEACON\b/i.test(o.title) && o.access !== 'private' && APP_TYPES.indexOf(o.type) >= 0) out.push('? ' + o.title + ' (' + o.type + ', ' + o.access + ') is a BEACON item but is not on the directory');
     });
     return out;
   }
