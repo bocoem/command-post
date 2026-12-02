@@ -301,7 +301,7 @@
     var h = '<div class="pbhome"><div class="pbhero"><div><div class="pbkick">Botetourt County Fire &amp; EMS</div><h1>Know the building <i>before the call</i></h1><p>Walk it, tap the map to place what crews need to find, add photos, send it. An approver checks it before it reaches the Command Board.</p></div><div class="pbherob"><button class="btn pri pbbig" data-pb="new">' + I('plus') + 'New preplan</button><button class="btn pbbig" data-pb="newupd">' + I('copy') + 'Update a preplan</button></div></div>';
     h += '<section class="pbsec"><h2>On this iPad <span>' + mine.length + '</span></h2>' + (mine.length ? '<div class="pbcards">' + mine.map(draftCard).join('') + '</div>' : '<div class="empty">Nothing here yet. Tap <b>New preplan</b> to start one. It saves on this iPad as you go, with or without a connection.</div>') + '</section>';
     h += '<section class="pbsec"><h2>Also</h2><div class="pbways">' +
-      '<a class="pbway" href="' + APP + '"><b>' + I('home') + 'Fire Preplans home</b><span>Field guide, approved preplans, approvers</span></a>' +
+      '<a class="pbway" target="_top" href="' + APP + '"><b>' + I('home') + 'Fire Preplans home</b><span>Field guide, approved preplans, approvers</span></a>' +
       '<a class="pbway" href="https://survey123.arcgis.com/share/' + CREW + '?open=native" target="_blank" rel="noopener"><b>' + I('up') + 'Survey123 form</b><span>The same preplan in the Survey123 app, for a site with no signal at all</span></a>' +
       '</div><p class="dim pbhelp">Preplans you send go to an approver. Nothing shows on the Field map or the Command Board until it is approved.</p></section>';
     return h + '<p class="pbfoot">' + (navigator.onLine ? '' : 'No connection: building still works; submit when you are back in range. · ') + (window.BEACON_APP ? 'BEACON Preplans app' + (window.BEACON_APP.ver ? ' · ' + window.BEACON_APP.ver : '') : 'Add this app to the iPad home screen: Share → Add to Home Screen.') + '</p></div>';
@@ -659,8 +659,9 @@
   var APP = 'https://experience.arcgis.com/experience/4c30bafd19354e7a99a58dc330dd39ea', CREW = '392daad970a74319a4114381d717d0bb';
   PB.boot = async function () {
     CP.me = CP.store.prefs().me || {};
-    document.getElementById('app').innerHTML = '<header class="cbfire cbh2 pbhead"><div class="cbbadge"><img class="cbpatch" src="' + PATCH + '" alt="Botetourt County Fire &amp; EMS patch" onerror="this.onerror=null;this.src=\'seal.png\'"></div><div class="cblock"><div class="k">Botetourt County Fire <i>&amp;</i> EMS</div><div class="t">Fire <i>Preplans</i></div></div><span class="sp" style="flex:1"></span><button class="btn cbhome" id="pbHome" data-pb="home" style="visibility:hidden">' + I('home') + '<span>My preplans</span></button><a class="btn cbhome" href="' + APP + '">' + I('map') + '<span>Guide</span></a></header><main id="pbmain" class="cbwrap"></main>';
+    document.getElementById('app').innerHTML = '<header class="cbfire cbh2 pbhead"><div class="cbbadge"><img class="cbpatch" src="' + PATCH + '" alt="Botetourt County Fire &amp; EMS patch" onerror="this.onerror=null;this.src=\'seal.png\'"></div><div class="cblock"><div class="k">Botetourt County Fire <i>&amp;</i> EMS</div><div class="t">Fire <i>Preplans</i></div></div><span class="sp" style="flex:1"></span><button class="btn cbhome" id="pbHome" data-pb="home" style="visibility:hidden">' + I('home') + '<span>My preplans</span></button><a class="btn cbhome" target="_top" href="' + APP + '">' + I('map') + '<span>Guide</span></a></header><main id="pbmain" class="cbwrap"></main>';
     PB.wire();
+    try { if (window.top !== window.self) document.body.classList.add('pbframed'); } catch (e) { document.body.classList.add('pbframed'); }
     try { if (await A.handleRedirect() === 'away') return; } catch (e) {}
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     await loadDrafts(); render();

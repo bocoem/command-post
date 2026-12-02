@@ -74,3 +74,6 @@ body.pbfit .cbmaphost{min-height:0}
 .pbco b{font:800 13px var(--cond);letter-spacing:1.5px;text-transform:uppercase;color:#FDB833}.pbco span{font-size:14px;color:#dbe3ee}
 .pbco .cbbtns{margin-top:6px}
 @media (max-width:700px){.pbhero h1{font-size:30px}.pbherob{width:100%}}
+/* inside the Fire Preplans Experience Builder app: its header carries the branding */
+.pbframed .pbhead .cbbadge,.pbframed .pbhead .cblock{display:none}
+.pbframed .pbhead{min-height:0;padding-top:6px;padding-bottom:6px}
