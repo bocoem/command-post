@@ -17,6 +17,52 @@ struct ReportsTab: View {
         return newestFirst ? all : all.reversed()
     }
 
+    /// What the list says when it has nothing to show: loading, no match, couldn't load, or a quiet day.
+    @ViewBuilder private var emptyState: some View {
+        let q = search.trimmingCharacters(in: .whitespaces)
+        let none = (feed.reports[source] ?? []).isEmpty
+        VStack(spacing: 10) {
+            if feed.updated == nil && feed.loading {
+                ProgressView().tint(Theme.gold)
+                Text("Loading reports…").font(.headline).foregroundStyle(.white)
+            } else if !q.isEmpty && !none {
+                Image(systemName: "magnifyingglass").font(.system(size: 30)).foregroundStyle(Theme.gold)
+                Text("Nothing matches \u{201C}\(q)\u{201D}").font(.headline).foregroundStyle(.white)
+                Text("Try a street, a road name or a word from the report.").font(.subheadline).foregroundStyle(Theme.soft)
+                Button("Clear search") { search = "" }.font(.subheadline.weight(.semibold)).tint(Theme.gold).padding(.top, 2)
+            } else if feed.error != nil && feed.updated == nil {
+                Image(systemName: "wifi.exclamationmark").font(.system(size: 30)).foregroundStyle(Theme.gold)
+                Text("Couldn\u{2019}t load reports").font(.headline).foregroundStyle(.white)
+                Text("Check your connection, then tap refresh.").font(.subheadline).foregroundStyle(Theme.soft)
+            } else {
+                Image(systemName: "checkmark.seal").font(.system(size: 30)).foregroundStyle(Theme.gold)
+                Text(emptyTitle).font(.headline).foregroundStyle(.white)
+                Text(emptyDetail).font(.subheadline).foregroundStyle(Theme.soft)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 28).padding(.horizontal, 20)
+        .background(Color(red: 0x15 / 255, green: 0x30 / 255, blue: 0x4A / 255).opacity(0.6), in: RoundedRectangle(cornerRadius: 14))
+        .padding(.top, 6)
+    }
+
+    private var emptyTitle: String {
+        switch source {
+        case .responders: return "No responder reports right now"
+        case .residents: return "No resident reports right now"
+        case .dispatch: return "No 911 Dispatch reports right now"
+        }
+    }
+
+    private var emptyDetail: String {
+        switch source {
+        case .responders: return "When county crews file a report on the Submit tab, it shows up here."
+        case .residents: return "Reports from the public Stormwatch form show up here."
+        case .dispatch: return "Storm calls that 911 Dispatch logs show up here."
+        }
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
@@ -59,15 +105,12 @@ struct ReportsTab: View {
                 }
                 .padding(.horizontal, 4)
 
-                if list.isEmpty {
-                    Text(search.isEmpty ? "No reports yet." : "No reports match.")
-                        .foregroundStyle(.secondary).padding(.vertical, 24).frame(maxWidth: .infinity)
-                }
+                if list.isEmpty { emptyState }
                 ForEach(list) { r in
                     ReportCard(report: r).onTapGesture { selected = r }
                 }
                 HStack {
-                    Text("Total: \(list.count)")
+                    if !list.isEmpty { Text("Total: \(list.count)") }
                     Spacer()
                     if let u = feed.updated { Text("Updated " + u.formatted(date: .omitted, time: .shortened)) }
                 }
