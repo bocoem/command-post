@@ -10,6 +10,7 @@
   'use strict';
   var A = CP.arc, U = CP.ui, E = CP.esc, I = U.icon, S = window.PB_SCHEMA;
   var R = CP.ppr = { mode: null, list: [], cur: null };
+  try { R.framed = window.top !== window.self; } catch (e) { R.framed = true; }
   var SVC = { review: S.base + S.names.review + '/FeatureServer', prot: S.base + S.names.protected + '/FeatureServer' };
   var TABLES = ['Preplan_Features', 'Preplan_Footprints', 'Preplan_Hazmat', 'Preplan_Contacts', 'Preplan_Photos'];
   var REVIEW_FORM = 'f0568d791f9241ed805bb126fc41107a', DASH = '4f1d541ca2e54d4dad313641f252f459';
@@ -47,6 +48,15 @@
     document.addEventListener('click', onClick); document.addEventListener('change', onChange); document.addEventListener('input', onInput);
     window.addEventListener('hashchange', route);
     try { if (await A.handleRedirect() === 'away') return; } catch (e) {}
+    var qs = new URLSearchParams(location.search);
+    // inside the Experience Builder app: ArcGIS sign-in won't load in a frame, so it runs in a pop-up (this page with ?bridge=1),
+    // which hands the sign-in back to the framed page and closes
+    if (qs.get('bridge')) {
+      if (!A.signedIn()) return A.signIn();
+      try { if (window.opener) { window.opener.postMessage({ pprAuth: A.auth() }, location.origin); return msgCard('Signed in', 'You can close this window and go back to Preplan Review.', false, '<button class="pprbtn pri" onclick="window.close()">Close</button>'); } } catch (e) {}
+      return msgCard('Signed in', 'Go back to the Fire Preplans app and tap <b>Sign in</b> again, or use Preplan Review in this window.', false, '<a class="pprbtn pri" href="preplan-review.html">Open Preplan Review here</a>');
+    }
+    window.addEventListener('message', function (e) { if (e.origin === location.origin && e.data && e.data.pprAuth && e.data.pprAuth.token) { try { localStorage.setItem('bcem.cp.auth.v1', JSON.stringify(e.data.pprAuth)); } catch (x) {} location.reload(); } });
     if (!A.signedIn()) return signInCard();
     wait('Opening preplans…');
     try {
@@ -61,7 +71,7 @@
     document.getElementById('pprNav').innerHTML = (R.mode === 'review' ? '<a class="pprbtn ghost" href="https://botetourt.maps.arcgis.com/apps/dashboards/' + DASH + '" target="_blank" rel="noopener">' + I('dash') + '<span>Dashboard</span></a>' : '') +
       '<a class="pprbtn ghost" href="#">' + I('list') + '<span>' + (R.mode === 'review' ? 'Queue' : 'Preplans') + '</span></a><a class="pprbtn ghost" href="' + APP + '">' + I('home') + '<span>Preplans home</span></a><button class="pprbtn ghost" data-a="signout" title="Signed in as ' + E(me()) + '">' + I('users') + '<span>Sign out</span></button>';
   }
-  function signInCard() { msgCard('Sign in to review preplans', 'Use your county ArcGIS account. Approvers review and approve here; chiefs and ICs can open and print approved preplans.', false, '<button class="pprbtn pri big" data-a="signin">' + I('check') + 'Sign in with ArcGIS</button>'); }
+  function signInCard() { msgCard('Sign in to review preplans', 'Use your county ArcGIS account. Approvers review and approve here; chiefs and ICs can open and print approved preplans.' + (R.framed ? ' Sign-in opens in a small window.' : ''), false, '<button class="pprbtn pri big" data-a="signin">' + I('check') + 'Sign in with ArcGIS</button>' + (R.framed ? '<p><a class="pprbtn ghost" href="' + E(location.href.split('#')[0]) + '" target="_blank" rel="noopener">Open in its own tab</a></p>' : '')); }
   function msgCard(t, body, out, extra) { document.getElementById('pprMain').innerHTML = '<div class="pprcard pprmsg"><h2>' + E(t) + '</h2><p>' + body + '</p>' + (extra || '') + (out ? '<p><button class="pprbtn ghost" data-a="signout">Sign in as someone else</button></p>' : '') + '</div>'; }
 
   // ---------- the list ----------
@@ -324,7 +334,7 @@
   function openItems(d) { var st = ckGet(d); return checks(d).filter(function (c) { return c.st !== 'na' && c.st !== 'ok' && !st[c.k]; }); }
   async function act(a, el) {
     var d = R.cur;
-    if (a === 'signin') return A.signIn();
+    if (a === 'signin') { if (R.framed) { var w = window.open('preplan-review.html?bridge=1', 'pprsignin', 'width=520,height=720'); if (!w) location.href = 'preplan-review.html'; return; } return A.signIn(); }
     if (a === 'signout') { A.signOut(); location.hash = ''; return signInCard(); }
     if (a === 'tab') { R.tab = el.dataset.v; return listView(); }
     if (a === 'reload') { wait('Refreshing…'); try { await load(); } finally { done(); } return listView(); }
