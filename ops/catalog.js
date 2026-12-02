@@ -252,7 +252,7 @@
   function catalog() {
     return AREAS.map(function (a, i) {
       var list = TOOLS.filter(function (t) { return t.g === a[0]; }); if (!list.length) return '';
-      return '<details class="rz-det"' + (i === 0 ? ' open' : '') + '><summary><span class="rz-arr">▸</span> ' + esc(a[1]) + ' <span class="rz-cnt">' + list.length + '</span></summary><div class="rz-detb"><div class="rz-grid">' + list.map(card).join('') + '</div></div></details>';
+      return '<details class="rz-det"' + (i === 0 ? ' open' : '') + '><summary><span class="rz-arr">▸</span> <h3 class="rz-sumh" style="display:inline;font:inherit;margin:0;color:inherit;text-transform:inherit;letter-spacing:inherit">' + esc(a[1]) + ' <span class="rz-cnt">' + list.length + '</span></h3></summary><div class="rz-detb"><div class="rz-grid">' + list.map(card).join('') + '</div></div></details>';
     }).join('');
   }
   function gtab() {

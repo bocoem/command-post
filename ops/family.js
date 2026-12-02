@@ -19,7 +19,7 @@
   }
   function paint() {
     var app = document.getElementById('app'), h;
-    if (!SVC) h = '<div class="warnbox">This check-in link is missing its setup. Please ask a staff member.</div>';
+    if (!SVC) h = '<h1 class="pg" style="font-size:28px">' + esc(t('t')) + '</h1><p style="font-size:18px">' + (lang === 'es' ? 'Esta pantalla la prepara el personal en un centro de reunificación. Para registrarse desde su propio teléfono, use el formulario de registro de familias.' : 'This tablet check-in is set up by staff at a reunification site. To check in from your own phone, use the Family Check-In form.') + '</p><a class="btn big" style="margin-top:12px;display:inline-block" href="https://survey123.arcgis.com/share/beb3f36b58c14c24a2c80813b341055e">' + (lang === 'es' ? 'Abrir el formulario' : 'Open the Family Check-In form') + '</a>';
     else if (st.step === 'reason') h = '<h1 class="pg" style="font-size:28px">' + esc(t('q')) + '</h1><div class="famgrid">' + ['look', 'safe', 'pick', 'other'].map(function (k) { return '<button class="fambtn ' + k + '" data-reason="' + k + '">' + esc(t(k)) + '</button>'; }).join('') + '</div><p class="dim" style="margin-top:18px">' + esc(t('priv')) + '</p>';
     else if (st.step === 'form') {
       var who = st.reason === 'look' ? t('who_look') : st.reason === 'pick' ? t('who_pick') : t('who_safe');
