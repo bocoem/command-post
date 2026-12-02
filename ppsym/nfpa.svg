@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+    <g transform="translate(60 60) rotate(45)"><rect x="-40" y="-40" width="40" height="40" fill="#C8102E"/><rect x="0" y="-40" width="40" height="40" fill="#FDB833"/><rect x="-40" y="0" width="40" height="40" fill="#3D7BFF"/><rect x="0" y="0" width="40" height="40" fill="#fff"/></g>
+    <g font-family="Arial" font-weight="800" font-size="16" text-anchor="middle"><text x="60" y="40" fill="#fff">3</text><text x="38" y="66" fill="#fff">2</text><text x="82" y="66" fill="#0b1320">1</text><text x="60" y="92" fill="#C8102E">W</text></g>
+   </svg>

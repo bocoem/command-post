@@ -3500,11 +3500,11 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
     ue: ['circle', ORG, '#fff', '<path ' + F + ' d="M13.5 3 6.5 13.5h5L10.5 21l7-10.5h-5Z"/>'],
     uw: ['circle', BLU, '#fff', '<path ' + F + ' d="M12 4.5s-5 5.6-5 9a5 5 0 0 0 10 0c0-3.4-5-9-5-9Z"/><path stroke="' + BLU + '" stroke-width="2" stroke-linecap="round" fill="none" d="M10 14.5h4"/>'],
     gen: ['circle', ORG, '#fff', '<circle cx="12" cy="12" r="6.5" ' + S + '/><path ' + S + ' d="M8.5 12c1-2 2.3-2 3.5 0s2.5 2 3.5 0"/>'],
-    solar: ['tri', YEL, '#111', '<path ' + S + ' stroke-width="1.8" d="M7 18.5 9 12.5h8l-2 6ZM12.3 12.5l-1.7 6M8 15.5h8"/>'],
-    ess: ['tri', YEL, '#111', '<rect x="7.5" y="12" width="9" height="6.5" rx="1" ' + S + ' stroke-width="1.8"/><path ' + S + ' stroke-width="1.8" d="M16.5 14.3h1.2M12.6 13.3l-1.5 2.4h2l-1.5 2.4"/>'],
+    solar: ['tri', YEL, '#111', '<path ' + S.replace('stroke-width="2.2"', 'stroke-width="1.8"') + ' d="M7 18.5 9 12.5h8l-2 6ZM12.3 12.5l-1.7 6M8 15.5h8"/>'],
+    ess: ['tri', YEL, '#111', '<rect x="7.5" y="12" width="9" height="6.5" rx="1" ' + S.replace('stroke-width="2.2"', 'stroke-width="1.8"') + '/><path ' + S.replace('stroke-width="2.2"', 'stroke-width="1.8"') + ' d="M16.5 14.3h1.2M12.6 13.3l-1.5 2.4h2l-1.5 2.4"/>'],
     o2: ['tri', YEL, '#111', '<text x="12" y="18.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="7.4" ' + F + '>O2</text>'],
     haz: ['tri', YEL, '#111', '<path ' + S + ' d="M12 10v4.2"/><circle cx="12" cy="17.3" r="1.25" ' + F + '/>'],
-    exp: ['tri', YEL, '#111', '<path ' + S + ' stroke-width="1.8" d="M8 18.5v-5l3-2.3 3 2.3v5ZM15 12.5l2.3 2.3M17.3 12.5 15 14.8"/>'],
+    exp: ['tri', YEL, '#111', '<path ' + S.replace('stroke-width="2.2"', 'stroke-width="1.8"') + ' d="M8 18.5v-5l3-2.3 3 2.3v5ZM15 12.5l2.3 2.3M17.3 12.5 15 14.8"/>'],
     hazstore: ['diamond', '#fff', '#111', '<path fill="#E8342A" d="M12 4.6 15.7 8.3 12 12 8.3 8.3Z"/><path fill="#1F5FBF" d="M8.3 8.3 12 12 8.3 15.7 4.6 12Z"/><path fill="#F2D21B" d="M15.7 8.3 19.4 12 15.7 15.7 12 12Z"/><path fill="#fff" stroke="#111" stroke-width=".6" d="M12 12 15.7 15.7 12 19.4 8.3 15.7Z"/>'],
     water: ['circle', NAVY, '#fff', '<path ' + F + ' d="M9.2 9.2a2.8 2.8 0 0 1 5.6 0h1v1.6h-.6v6.6h1.2v1.8H7.6v-1.8h1.2v-6.6h-.6V9.2Z"/><path ' + F + ' d="M6 12.2h2.2v2.2H6zM15.8 12.2H18v2.2h-2.2z"/>'],
     dump: ['circle', NAVY, '#fff', '<path ' + S + ' d="M5.5 9v7.5h13V9"/><path ' + S + ' d="M7.5 12.3c1.1-1 2.2-1 3.3 0s2.2 1 3.3 0 2.2-1 3.3 0"/>'],
@@ -4553,13 +4553,16 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
     r.sent = Date.now(); delete r.err;
   };
   HY.sendAll = async function () {
-    if (HY._busy || !navigator.onLine) return; HY._busy = true; var q = queue(), n = 0, bad = 0;
-    try { for (var r of q) { if (r.sent) continue; try { await HY.sendOne(r); n++; } catch (e) { r.err = e.offline ? 'no connection' : e.message; bad++; } saveQ(q); } }
+    if (HY._busy || !navigator.onLine) { if (navigator.onLine) HY._again = true; return; } HY._busy = true; var n = 0, bad = 0, tried = {};
+    // write back one report at a time over the queue as it is now, so a report saved while this runs is never lost
+    var put = function (r) { var cur = queue(), i = cur.findIndex(function (x) { return x.gid === r.gid; }); if (i >= 0) cur[i] = r; else cur.push(r); saveQ(cur); };
+    try { for (;;) { var r = queue().find(function (x) { return !x.sent && !tried[x.gid]; }); if (!r) break; tried[r.gid] = 1; try { await HY.sendOne(r); n++; } catch (e) { r.err = e.offline ? 'no connection' : e.message; bad++; } put(r); } }
     finally { HY._busy = false; }
-    saveQ(q.filter(function (r) { return !r.sent || Date.now() - r.sent < 30 * 864e5; }));
+    saveQ(queue().filter(function (r) { return !r.sent || Date.now() - r.sent < 30 * 864e5; }));
     if (n) { U.toast(n + ' hydrant report' + (n > 1 ? 's' : '') + ' sent to the approver', 'ok', 5000); HY.loadStatus().then(function () { if (PB.view === 'hy') render(); }); }
     if (bad) U.toast(bad + ' not sent yet. They wait on this iPad.', 'err', 6000);
     if (PB.view === 'hy') render();
+    if (HY._again) { HY._again = false; HY.sendAll(); }
   };
 
   // ---------- actions (through the Builder's data-pb clicks) ----------
