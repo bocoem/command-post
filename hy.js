@@ -239,13 +239,16 @@
     r.sent = Date.now(); delete r.err;
   };
   HY.sendAll = async function () {
-    if (HY._busy || !navigator.onLine) return; HY._busy = true; var q = queue(), n = 0, bad = 0;
-    try { for (var r of q) { if (r.sent) continue; try { await HY.sendOne(r); n++; } catch (e) { r.err = e.offline ? 'no connection' : e.message; bad++; } saveQ(q); } }
+    if (HY._busy || !navigator.onLine) { if (navigator.onLine) HY._again = true; return; } HY._busy = true; var n = 0, bad = 0, tried = {};
+    // write back one report at a time over the queue as it is now, so a report saved while this runs is never lost
+    var put = function (r) { var cur = queue(), i = cur.findIndex(function (x) { return x.gid === r.gid; }); if (i >= 0) cur[i] = r; else cur.push(r); saveQ(cur); };
+    try { for (;;) { var r = queue().find(function (x) { return !x.sent && !tried[x.gid]; }); if (!r) break; tried[r.gid] = 1; try { await HY.sendOne(r); n++; } catch (e) { r.err = e.offline ? 'no connection' : e.message; bad++; } put(r); } }
     finally { HY._busy = false; }
-    saveQ(q.filter(function (r) { return !r.sent || Date.now() - r.sent < 30 * 864e5; }));
+    saveQ(queue().filter(function (r) { return !r.sent || Date.now() - r.sent < 30 * 864e5; }));
     if (n) { U.toast(n + ' hydrant report' + (n > 1 ? 's' : '') + ' sent to the approver', 'ok', 5000); HY.loadStatus().then(function () { if (PB.view === 'hy') render(); }); }
     if (bad) U.toast(bad + ' not sent yet. They wait on this iPad.', 'err', 6000);
     if (PB.view === 'hy') render();
+    if (HY._again) { HY._again = false; HY.sendAll(); }
   };
 
   // ---------- actions (through the Builder's data-pb clicks) ----------
