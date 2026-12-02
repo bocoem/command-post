@@ -82,7 +82,7 @@ svg{display:block}
   var A = CP.arc, qs = new URLSearchParams(location.search);
   var S = { rows: [], staff: null, staffMsg: '', q: '', cat: '', when: null, offline: false };
   var framed = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
-  if (framed || qs.get('embed')) document.body.classList.add('framed');
+  if (qs.get('embed')) document.body.classList.add('framed'); // ?embed=1 hides this page's own header (for a host app that has its own)
 
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function digits(p) { return String(p || '').replace(/[^0-9]/g, ''); }
