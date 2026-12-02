@@ -275,7 +275,7 @@
   function drawMap(d) {
     var el = document.getElementById('pprMap'); if (!el || !window.L) return;
     if (R.map) { try { R.map.remove(); } catch (e) {} }
-    var m = R.map = window.L.map(el, { zoomControl: true, attributionControl: true, maxZoom: 21 });
+    var m = R.map = window.L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: true, maxZoom: 21 });
     window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }).addTo(m);
     window.L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, opacity: 0.7 }).addTo(m);
     var pts = [];
@@ -398,7 +398,7 @@
     var W = 1600, H = 1000, siteMap = '', vic = '';
     if (pts.length) {
       var ext = extentOf(pts, 70, W / H), ext2 = extentOf([pts[0]], 1300, 1.6);
-      siteMap = '<div class="pmap"><img src="' + exportUrl('World_Imagery', ext, W, H) + '" alt="Site map"><img class="pov" src="' + exportUrl('Reference/World_Transportation', ext, W, H).replace('format=jpg&transparent=false', 'format=png32&transparent=true') + '" alt="">' + mapSvg(d, ext, W, H, o) + '</div>';
+      siteMap = '<div class="pmap"><img src="' + exportUrl('World_Imagery', ext, W, H) + '" alt="Site map">' + mapSvg(d, ext, W, H, o) + '</div>';
       vic = '<div class="pmap vic"><img src="' + exportUrl('World_Street_Map', ext2, 1000, 625) + '" alt="Vicinity map"><svg class="pprsvg" viewBox="0 0 1000 625"><circle cx="500" cy="312" r="26" fill="none" stroke="#C8102E" stroke-width="7"/><circle cx="500" cy="312" r="7" fill="#C8102E"/></svg></div>';
     }
     var due = s.reviewed_date ? (function () { var x = new Date(s.reviewed_date); x.setMonth(x.getMonth() + (+s.review_months || 12)); return day(x.getTime()); })() : '';
