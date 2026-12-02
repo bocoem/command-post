@@ -28,6 +28,7 @@ on:
       - 'ios/CommandBoard/**'
       - 'ios/shared/**'
       - '.github/workflows/commandboard-ios.yml'
+      - '.github/scripts/needs-compile.sh'
   workflow_dispatch:
     inputs:
       compile:
@@ -54,23 +55,11 @@ jobs:
           fi
       - name: Do the app's own files need a compile?
         id: changed
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "native=${{ inputs.compile }}" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          BEFORE="${{ github.event.before }}"
-          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "native=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          FILES=$(git diff --name-only "$BEFORE" "${{ github.sha }}")
-          echo "$FILES"
-          APPFILES=$(echo "$FILES" | grep -E '^ios/CommandBoard/' | grep -vE '^ios/CommandBoard/CommandBoard/board\.html$' || true)
-          if [ -n "$APPFILES" ]; then
-            echo "native=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "native=false" >> "$GITHUB_OUTPUT"
-            echo "Web-only change: board.html checked; no Mac compile needed."
-          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "native=${{ inputs.compile }}" >> "$GITHUB_OUTPUT"; exit 0; fi
+          .github/scripts/needs-compile.sh ios/CommandBoard '^ios/CommandBoard/CommandBoard/board\.html$'
 
   build:
     needs: page

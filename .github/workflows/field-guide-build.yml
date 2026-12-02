@@ -1,3 +1,6 @@
+# Mac compile runs only when the app's own code changes (not notes, the upload helper or a build-number bump):
+# a Linux job decides first (.github/scripts/needs-compile.sh). GitHub's Mac runners are often short on capacity;
+# a run that fails after exactly 15 minutes with "job was not acquired by Runner" never built anything: rerun it.
 # Builds the EOP Field Guide iPhone app whenever its code changes, so a change that
 # would not compile is caught before anyone archives it for TestFlight.
 # Simulator build, no signing; uploads still happen from Xcode on Daniel's Mac.
@@ -18,7 +21,24 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      native: ${{ steps.changed.outputs.native }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - name: Does this change need a compile?
+        id: changed
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: .github/scripts/needs-compile.sh ios/FieldGuide '^ios/FieldGuide/(health/|\.gitignore$)'
+
   build:
+    needs: changes
+    if: needs.changes.outputs.native == 'true'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
