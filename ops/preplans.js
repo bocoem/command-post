@@ -7,8 +7,9 @@
    - the two Survey123 forms, once they are published from Survey123 Connect: found, shared and linked from the dashboard
    Day to day it is all Survey123: the crew form and the review form, entirely in ArcGIS. The Preplan Builder and the Preplans app
    were retired Dec 1, 2026.
-   NOTE (Dec 1, 2026): the live field views are now joined approved-only views (BOCO_Preplans_Tac_* / BOCO_Preplans_Prot_*, built
-   by hand Nov 30). The view step below still describes the older stamp-filtered views: do not rerun it until it is updated.
+   Since Nov 30, 2026 the field side is approval-only: the Protected sites view shows Approved only, and each related layer has its
+   own joined view (BOCO_Preplans_Tac_* / BOCO_Preplans_Prot_*, built by hand) filtered on its preplan's status. This step checks
+   those views, and leaves the live web maps and dashboard as they are (it only creates one if it is missing), so it is safe to rerun.
    The definitions come from ops/preplans.data.js (generated from the preplan schema; loaded only when this runs). */
 (function (CP) {
   'use strict';
@@ -22,10 +23,24 @@
   function admin(url) { return url.replace('/rest/services/', '/rest/admin/services/'); }
   function me() { return A.user.username; }
   function capsSame(a, b) { var n = function (x) { return String(x || '').split(',').map(function (y) { return y.trim(); }).filter(Boolean).sort().join(','); }; return n(a) === n(b); }
+  // Nov 30 approval-only design: the Protected sites view shows approved preplans only (Pending stays in Review)
+  function approvedOnly(spec) { var pv = spec.views.find(function (v) { return v.name === spec.names.protected; }), l0 = pv && pv.layers.find(function (l) { return l.id === 0; }); if (l0 && !l0.where) l0.where = "status = 'Approved'"; return spec; }
   PP.loadSpec = function () {
-    if (OPS.PREPLAN_SPEC) return Promise.resolve(S = OPS.PREPLAN_SPEC);
-    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=5'; s.onload = function () { S = OPS.PREPLAN_SPEC; S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
+    if (OPS.PREPLAN_SPEC) return Promise.resolve(S = approvedOnly(OPS.PREPLAN_SPEC));
+    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=5'; s.onload = function () { S = OPS.PREPLAN_SPEC && approvedOnly(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
   };
+  // the joined approved-only views (built by hand Nov 30; ArcGIS allows one joined layer per view). Checked, never rebuilt here.
+  var RESTRICTED = "site_occupancy NOT IN ('Ambulatory health care', 'Critical infrastructure / utility', 'Day care', 'Detention / correctional', 'Educational (school)', 'Government', 'Health care (hospital, nursing home)', 'Residential board and care')";
+  var TAC = "site_status = 'Approved' AND site_restricted = 'No' AND " + RESTRICTED;
+  PP.JOINED = [
+    { name: 'BOCO_Preplans_Tac_Features', id: '8ca6e2d5dfe74f7da8028a174ae7d39c', where: TAC + " AND feat_sensitive = 'No' AND feature_type <> 'knox'" },
+    { name: 'BOCO_Preplans_Tac_Footprints', id: '041206fcde854c528a01cf3c747f8704', where: TAC },
+    { name: 'BOCO_Preplans_Tac_Hazmat', id: '44b4ca1b3e76487ebfdd084a40034e2c', where: TAC },
+    { name: 'BOCO_Preplans_Prot_Features', id: 'cf8973dcb99f4c45bd36612bfddd1ecb', where: "site_status = 'Approved'" },
+    { name: 'BOCO_Preplans_Prot_Footprints', id: '08e8c1b060bf4befbf09127874b8b5ca', where: "site_status = 'Approved'" },
+    { name: 'BOCO_Preplans_Prot_Hazmat', id: '0bfcb4e271d34929800e70b8ca08ee8e', where: "site_status = 'Approved'" },
+    { name: 'BOCO_Preplans_Prot_Contacts', id: '6430a34efb0b4e1397a087cd2ca00b19', where: "site_status = 'Approved'" }
+  ];
 
   // ---------- small ArcGIS helpers ----------
   async function find(title, type) {
@@ -205,8 +220,8 @@
   // ---------- 6. web maps and dashboard ----------
   async function put(type, title, text, snippet, extra, knownId) {
     var it = await findKnown(knownId, title, type);
-    if (!it) { var r = await A.req((await base()) + '/addItem', Object.assign({ type: type, title: title, tags: S.tags, snippet: snippet, text: text }, extra || {}), true); if (!r.success) throw new Error('could not create ' + title); return item(r.id); }
-    await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/update'), { text: text }, true); return it;
+    if (!it) { var r = await A.req((await base()) + '/addItem', Object.assign({ type: type, title: title, tags: S.tags, snippet: snippet, text: text }, extra || {}), true); if (!r.success) throw new Error('could not create ' + title); var nu = await item(r.id); nu._made = true; return nu; }
+    return it; // existing maps and the dashboard were hand-tuned for the joined views (Nov 30 / Dec 1): leave them as they are
   }
   async function maps(st) {
     // one preplan's links: Survey123 first (once the review form is published), 
@@ -217,12 +232,12 @@
       var v = st.views[N[m.view]];
       var text = JSON.stringify(m.json).split('__URL__').join(v.url).split('__ITEM__').join(v.id).split('__LINK__').join(links('map'));
       var it = await put('Web Map', m.title, text, m.snippet, { extent: '-80.2,37.3,-79.4,37.85', typeKeywords: 'ArcGIS Online,Explorer Web Map,Map,Online Map,Web Map' }, (old.maps || {})[m.key]);
-      await share(it, plan[N[m.view]]); await protect(it); st.maps[m.key] = it.id; out.push(m.key);
+      await share(it, plan[N[m.view]]); await protect(it); st.maps[m.key] = it.id; out.push(m.key + (it._made ? ' (made new from the old template: point its related layers at the joined views)' : ''));
     }
     var d = JSON.stringify(S.dash.json).split('__ITEM__').join(st.views[N.protected].id).split('__MAP__').join(st.maps.protected).split('__DLINK__').join(links('dash'));
     var dash = await put('Dashboard', S.dash.title, d, S.dash.snippet, { typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' }, old.dash);
     await share(dash, { groups: [st.groups.protected, st.groups.review] }); await protect(dash); st.dash = dash.id;
-    return out.length + ' maps and the dashboard, linked to ' + (s123 ? 'the Survey123 review form' : 'no review link yet (added once the review form is published)');
+    return out.join(', ') + ' and the dashboard' + (dash._made ? ' (made new)' : '') + ': checked, left as they are';
   }
 
   // ---------- 7. health check: what can someone with no sign-in actually do? ----------
@@ -243,6 +258,30 @@
     ok((t0.viewDefinitionQuery || '') === want.where, 'Field view shows approved, non-restricted preplans only');
     ok(!want.hide.some(function (n) { return (t0.fields || []).some(function (f) { return f.name === n; }); }), 'Field view hides Knox location, gate codes, occupant notes and reviewer notes');
     for (var k of ['intake', 'review', 'protected', 'tactical']) { var exp = 'https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/' + N[k] + '/FeatureServer'; if (V[N[k]].url !== exp) ok(false, 'The ' + k + ' view was given a different address than expected: ' + V[N[k]].url + '. Put it in config.js under preplans.' + k + 'Url' + (k === 'intake' || k === 'review' ? ', and in the ' + (k === 'intake' ? 'crew' : 'review') + ' XLSForm settings sheet as submission_url, then publish that form again.' : '.')); }
+    // approval is the only switch: the Protected sites view and every joined view show approved preplans only
+    var p0 = await A.req(V[N.protected].url + '/0', { _: Date.now() });
+    ok((p0.viewDefinitionQuery || '') === "status = 'Approved'", 'Protected view shows approved preplans only (Pending stays in Review)');
+    var jbad = [], jurls = {};
+    for (var jv of PP.JOINED) {
+      try {
+        var ji = await item(jv.id), jl = await A.req(ji.url.replace(/\/$/, '') + '/0', { _: Date.now() }); jurls[jv.name] = ji.url.replace(/\/$/, '');
+        if ((jl.viewDefinitionQuery || '') !== jv.where) jbad.push(jv.name + ': filter changed');
+        if (!capsSame(jl.capabilities || (await A.req(ji.url, {})).capabilities, 'Query')) jbad.push(jv.name + ': can be edited');
+        if (ji.access === 'public' || ji.access === 'org') jbad.push(jv.name + ': shared wider than the Preplans groups');
+        try { await anon(ji.url.replace(/\/$/, '') + '/0/query', { where: '1=1', returnCountOnly: true }); jbad.push(jv.name + ': readable with no sign-in'); } catch (e) {}
+        await A.req(ji.url.replace(/\/$/, '') + '/0/query', { where: '1=1', returnCountOnly: true });
+      } catch (e) { jbad.push(jv.name + ': missing or not answering (' + (e.message || 'error') + ')'); }
+    }
+    ok(!jbad.length, jbad.length ? 'Approved-only views: ' + jbad.join('; ') : 'Approved-only views (7): filters, read-only, groups only, all answering');
+    var mapBad = [];
+    for (var mk of ['field', 'protected']) {
+      try {
+        var md = await A.req(P('/content/items/' + st.maps[mk] + '/data'), {}), urls = (md.operationalLayers || []).concat(md.tables || []).map(function (l) { return l.url || ''; });
+        var pre = mk === 'field' ? 'BOCO_Preplans_Tac_' : 'BOCO_Preplans_Prot_';
+        urls.forEach(function (u) { var m = u.match(/services\/(BOCO_Preplans[^/]*)\/FeatureServer\/(\d+)/); if (!m) return; if (m[1].indexOf(pre) !== 0 && !(m[2] === '0' && (m[1] === N.tactical || m[1] === N.protected))) mapBad.push(mk + ' map reads ' + m[1] + '/' + m[2]); });
+      } catch (e) { mapBad.push(mk + ' map could not be read'); }
+    }
+    ok(!mapBad.length, mapBad.length ? 'Web maps not on the approved-only views: ' + mapBad.join('; ') : 'Field and Protected maps read the approved-only views');
     // the Survey123 forms (the backbone): published, and reachable by the right people
     var F = st.forms || {};
     if (!F.crew) todo('Survey123 crew form not published yet (Survey123 Connect: ' + S.formFiles.crew + '), then press this button again');
