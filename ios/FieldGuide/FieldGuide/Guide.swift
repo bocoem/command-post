@@ -41,7 +41,18 @@ enum GuideError: LocalizedError {
 enum GuideParser {
     typealias JSON = [String: Any]
 
-    static func parse(_ data: Data) throws -> Guide {
+    /// `styleSource` is the item's draft config. ArcGIS's published copy has been coming back with every
+    /// inline style and link address blanked (style='' href=''), which ran the pages together and broke their
+    /// buttons. When a published page has the same tags in the same order as the draft, the draft's tag
+    /// attributes (look and links) are put back; the words always come from the published copy.
+    static func parse(_ data: Data, styleSource: Data? = nil) throws -> Guide {
+        var draftCode: [String: String] = [:]
+        if let styleSource, let d = try? JSONSerialization.jsonObject(with: styleSource) as? JSON,
+           let dw = d["widgets"] as? [String: JSON] {
+            for (k, w) in dw {
+                if let c = (w["config"] as? JSON)?["embedCode"] as? String { draftCode[k] = c }
+            }
+        }
         guard let root = try JSONSerialization.jsonObject(with: data) as? JSON,
               let pages = root["pages"] as? [String: JSON],
               let views = root["views"] as? [String: JSON],
@@ -64,7 +75,10 @@ enum GuideParser {
             for lid in layoutIDs(layout) {
                 for wid in widgetIDs(inLayout: lid) {
                     guard let w = widgets[wid], (w["uri"] as? String)?.contains("embed") == true,
-                          let cfg = w["config"] as? JSON, (cfg["embedType"] as? String) == type else { continue }
+                          var cfg = w["config"] as? JSON, (cfg["embedType"] as? String) == type else { continue }
+                    if let code = cfg["embedCode"] as? String, let styled = draftCode[wid] {
+                        cfg["embedCode"] = restoreAttributes(code, from: styled)
+                    }
                     return cfg
                 }
             }
@@ -147,6 +161,33 @@ enum GuideParser {
 
         guard !guide.pages.isEmpty else { throw GuideError.noPages }
         return guide
+    }
+
+    /// Puts back tag attributes the published copy lost, taken from the draft, only when both have exactly
+    /// the same tags in the same order. Text between tags always stays as published.
+    static func restoreAttributes(_ published: String, from draft: String) -> String {
+        guard published.contains("=''") || published.contains("=\"\"") else { return published }
+        let tagRx = try! NSRegularExpression(pattern: "<[^>]*>")
+        func tags(_ s: String) -> [NSRange] {
+            tagRx.matches(in: s, range: NSRange(location: 0, length: (s as NSString).length)).map(\.range)
+        }
+        func name(_ t: String) -> String {
+            guard let m = t.range(of: "^<\\s*/?\\s*[A-Za-z0-9!-]+", options: .regularExpression) else { return t }
+            return t[m].lowercased().replacingOccurrences(of: " ", with: "")
+        }
+        let p = published as NSString, d = draft as NSString
+        let pt = tags(published), dt = tags(draft)
+        guard pt.count == dt.count, !pt.isEmpty else { return published }
+        for (a, b) in zip(pt, dt) where name(p.substring(with: a)) != name(d.substring(with: b)) { return published }
+        var out = ""
+        var last = 0
+        for (a, b) in zip(pt, dt) {
+            out += p.substring(with: NSRange(location: last, length: a.location - last))
+            out += d.substring(with: b)
+            last = a.location + a.length
+        }
+        out += p.substring(from: last)
+        return out
     }
 
     /// The embed's address is stored as HTML, e.g. "<p>https://survey123…&amp;embed=fullscreen</p>".

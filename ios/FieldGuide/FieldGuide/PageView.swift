@@ -118,6 +118,15 @@ struct GuideWebView: UIViewRepresentable {
         a{color:#FDB833}
         img{max-width:100%;height:auto}
         table{max-width:100%}
+        body{line-height:1.5;font-size:16px}
+        /* Fallback only for a page whose formatting couldn't be restored (ArcGIS blanked it): keep blocks apart and readable. */
+        div[style=""]{margin:6px 0}
+        div[style=""]>div[style=""]:first-child:not(:only-child){font-weight:700}
+        details[style=""]{background:#16283D;border-radius:10px;padding:10px 12px;margin:10px 0}
+        summary[style=""]{font-weight:700;color:#FDB833;padding:4px 0}
+        ol,ul{padding-left:1.3em}
+        li{margin:4px 0}
+        a[href=""]{pointer-events:none;color:inherit}
         </style></head><body>
         \(body)
         <div style="height:calc(16px + env(safe-area-inset-bottom))"></div>

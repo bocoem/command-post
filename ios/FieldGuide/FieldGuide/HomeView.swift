@@ -15,6 +15,7 @@ struct HomeView: View {
                 searchResults
             } else {
                 formButton
+                contactsButton
                 lifelineSection
                 guideSections
                 footer
@@ -84,6 +85,29 @@ struct HomeView: View {
                 }
                 .listRowBackground(Theme.red)
             }
+        }
+    }
+
+    /// Every phone number in the guide, one tap to call.
+    private var contactsButton: some View {
+        Section {
+            Button { router.push(.contacts) } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "phone.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.navy)
+                        .frame(width: 32, height: 32)
+                        .background(Theme.gold, in: Circle())
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("CONTACTS").font(BrandFont.display(21)).tracking(0.5).foregroundStyle(Theme.text)
+                        Text("Phone numbers · tap to call").font(BrandFont.body(13, relativeTo: .footnote)).foregroundStyle(Theme.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.footnote.weight(.bold)).foregroundStyle(Theme.muted)
+                }
+                .padding(.vertical, 4)
+            }
+            .listRowBackground(Theme.card)
         }
     }
 

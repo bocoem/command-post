@@ -54,6 +54,7 @@ enum WebWarmup {
 enum Route: Hashable {
     case page(String)
     case form
+    case contacts
 }
 
 struct SafariLink: Identifiable {
@@ -112,6 +113,7 @@ struct RootView: View {
                     switch route {
                     case .page(let id): PageView(pageID: id).brandNavBar()
                     case .form: FormView().brandNavBar()
+                    case .contacts: ContactsView().brandNavBar()
                     }
                 }
         }

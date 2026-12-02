@@ -27,6 +27,12 @@ final class GuideStore: ObservableObject {
         return dir.appendingPathComponent("guide-config.json")
     }
 
+    /// The item's draft config, kept only to put back page formatting and link addresses
+    /// that ArcGIS strips from the published copy (see GuideParser.restoreAttributes).
+    private static var styleURL: URL {
+        cacheURL.deletingLastPathComponent().appendingPathComponent("guide-style.json")
+    }
+
     init() {
         lastChecked = defaults.object(forKey: checkedKey) as? Date
     }
@@ -35,10 +41,11 @@ final class GuideStore: ObservableObject {
     func loadSaved() async {
         guard !isLoaded else { return }
         let cache = Self.cacheURL
+        let style = Self.styleURL
         let (loaded, cacheDamaged): (Guide?, Bool) = await Task.detached(priority: .userInitiated) { () -> (Guide?, Bool) in
             var damaged = false
             if let d = try? Data(contentsOf: cache) {
-                if let g = try? GuideParser.parse(d) { return (g, false) }
+                if let g = try? GuideParser.parse(d, styleSource: try? Data(contentsOf: style)) { return (g, false) }
                 damaged = true
             }
             if let u = Bundle.main.url(forResource: "GuideSeed", withExtension: "json"),
@@ -66,10 +73,22 @@ final class GuideStore: ObservableObject {
             let modified = try await itemModified()
             let saved = defaults.object(forKey: modifiedKey) as? Double
             let haveCache = FileManager.default.fileExists(atPath: Self.cacheURL.path)
-            if force || !haveCache || saved != modified {
+            // Installs from before build 5 have no draft copy yet: fetch once so their pages get their look back.
+            let haveStyle = FileManager.default.fileExists(atPath: Self.styleURL.path)
+            if force || !haveCache || !haveStyle || saved != modified {
+                async let draftFetch: (Data, URLResponse)? = try? Config.session.data(from: Config.draftConfig)
                 let (data, response) = try await Config.session.data(from: Config.publishedConfig)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-                let parsed = try await Task.detached(priority: .userInitiated) { try GuideParser.parse(data) }.value
+                var styleData: Data?
+                if let fetched = await draftFetch, (fetched.1 as? HTTPURLResponse)?.statusCode == 200 {
+                    let d = fetched.0
+                    styleData = d
+                    try? d.write(to: Self.styleURL, options: .atomic)
+                } else {
+                    styleData = try? Data(contentsOf: Self.styleURL)
+                }
+                let style = styleData
+                let parsed = try await Task.detached(priority: .userInitiated) { try GuideParser.parse(data, styleSource: style) }.value
                 try data.write(to: Self.cacheURL, options: .atomic)
                 defaults.set(modified, forKey: modifiedKey)
                 guide = parsed
