@@ -34,7 +34,7 @@ const groups = [
   ['Hazards (yellow triangles)', [['haz', 'Hazard'], ['exp', 'Explosion risk'], ['o2', 'Oxygen'], ['hazstore', 'Hazmat storage (NFPA 704)']]],
   ['Water supply', [['water', 'Hydrant'], ['dump', 'Draft or dump site']]],
   ['Incident (ICS shapes)', [['stg', 'Staging'], ['lz', 'Landing zone'], ['icp', 'Command post'], ['note', 'Note']]]];
-let k = '<!--symkey--><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px">';
+let k = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px">';
 for (const [title, items] of groups) {
   k += '<div><div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:#9fb0c6;text-transform:uppercase;margin-bottom:6px">' + title + '</div>';
   for (const [c, n] of items) {
@@ -43,12 +43,19 @@ for (const [title, items] of groups) {
   }
   k += '</div>';
 }
-k += '</div><div style="margin-top:10px;font-size:14px;color:#9fb0c6">On the maps the symbols stay small. Names show when you zoom in close; tap any symbol for its details.</div><!--/symkey-->';
-const a = g.indexOf('<div style="display:grid;grid-template-columns:repeat(auto-fit'), a2 = g.indexOf('<!--symkey-->');
-const start = a2 >= 0 ? a2 : a;
-const endMark = a2 >= 0 ? g.indexOf('<!--/symkey-->') + '<!--/symkey-->'.length : g.indexOf('</div>', g.indexOf('On the maps the symbols stay small')) + 6;
-if (start < 0 || endMark < start) throw new Error('key not found');
-g = g.slice(0, start) + k + g.slice(endMark);
+const TAIL = 'tap any symbol for its details.</div>';
+k += '</div><div style="margin-top:10px;font-size:14px;color:#9fb0c6">On the maps the symbols stay small. Names show when you zoom in close; ' + TAIL;
+// replace either the original two-column chip grid (first run) or the key this script wrote before
+const OLD = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:15px;color:#d3dbe6">';
+const NEW = '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 18px">';
+let start, end;
+if (g.indexOf(TAIL) >= 0) { end = g.indexOf(TAIL) + TAIL.length; start = g.lastIndexOf(NEW, end); }
+else { start = g.indexOf(OLD); if (start < 0) throw new Error('key not found'); // the chip grid: 8 rows of <div>..</div> then its closing </div>
+  let i = start + OLD.length, depth = 1; const re = /<\/?div\b[^>]*>/g; re.lastIndex = i; let m;
+  while ((m = re.exec(g))) { depth += m[0][1] === '/' ? -1 : 1; if (!depth) { end = m.index + m[0].length; break; } } }
+if (!(start >= 0 && end > start)) throw new Error('key bounds');
+if (g.slice(start, end).indexOf('What goes on the map') >= 0 || g.slice(start, end).indexOf('>HAZMAT<') >= 0) throw new Error('would remove other content');
+g = g.slice(0, start) + k + g.slice(end);
 if (/<svg/i.test(g)) throw new Error('inline svg left in guide.html');
 fs.writeFileSync(gp, g);
 console.log('ppsym files:', fs.readdirSync('ppsym').length);
