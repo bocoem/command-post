@@ -31,9 +31,9 @@ html = re.sub(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com[^>]*
 def leaflet_css():
     css = open(os.path.join(V, 'leaflet.css')).read()
     return re.sub(r'url\(images/([\w-]+\.png)\)', lambda m: 'url(data:image/png;base64,%s)' % b64(os.path.join(V, m.group(1))), css)
-html = re.sub(r'<link rel="stylesheet" href="https://unpkg\.com/leaflet[^>]*>', lambda m: '<style>' + leaflet_css() + '</style>', html)
-html = re.sub(r'<script src="https://unpkg\.com/qrcode-generator[^>]*></script>', lambda m: '<script>' + open(os.path.join(V, 'qrcode.js')).read() + '</script>', html)
-html = re.sub(r'<script src="https://unpkg\.com/leaflet[^>]*></script>', lambda m: '<script>' + open(os.path.join(V, 'leaflet.js')).read() + '</script>', html)
+html = re.sub(r'<link rel="stylesheet" href="(?:https://unpkg\.com/leaflet|lib/leaflet/leaflet\.css)[^>]*>', lambda m: '<style>' + leaflet_css() + '</style>', html)
+html = re.sub(r'<script src="(?:https://unpkg\.com/qrcode-generator|lib/qrcode\.js)[^>]*></script>', lambda m: '<script>' + open(os.path.join(V, 'qrcode.js')).read() + '</script>', html)
+html = re.sub(r'<script src="(?:https://unpkg\.com/leaflet|lib/leaflet/leaflet\.js)[^>]*></script>', lambda m: '<script>' + open(os.path.join(V, 'leaflet.js')).read() + '</script>', html)
 html = re.sub(r'<meta name="(apple-mobile-web-app-[^"]*|mobile-web-app-capable)"[^>]*>', '', html)
 
 def css(m):
@@ -49,7 +49,7 @@ def js(m):
     return '<script>/* %s */\n%s%s</script>' % (name, t.replace('</script>', '<\\/script>'), extra.replace('</script>\n<script>/* gate', '</script>\n<script>/* gate'))
 html = re.sub(r'<script src="([a-z0-9_.]+\.js)(?:\?v=\d+)?"></script>', js, html)
 
-assert 'unpkg.com' not in html and 'fonts.googleapis' not in html, 'an outside link is still in the page'
+assert 'unpkg.com' not in html and 'fonts.googleapis' not in html and 'lib/leaflet/' not in html and 'lib/qrcode.js' not in html, 'an outside link is still in the page'
 assert not re.search(r'<script src=|<link rel="stylesheet" href=', html), 'a script or stylesheet was not inlined'
 os.makedirs(os.path.dirname(os.path.join(ROOT, out)), exist_ok=True)
 open(os.path.join(ROOT, out), 'w', encoding='utf-8').write(html)
