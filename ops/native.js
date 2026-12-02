@@ -304,6 +304,34 @@
     return out.join(' · ');
   };
 
+  // ---------- public add-only views for the no-login Survey123 forms ----------
+  // anyone with the link can add a row; nobody can read, change or delete (Create only, shared with Everyone)
+  N.PUBLIC_VIEWS = { checkins: 'BEACON_Public_Checkin', podledger: 'BEACON_Public_POD_Tally', volunteers: 'BEACON_Public_Volunteer_Signup' };
+  N.publicView = async function (lk) {
+    var l = OPS.LAYERS[lk], s = OPS.svc[l.svc], name = N.PUBLIC_VIEWS[lk]; if (!name) throw new Error('no public view for ' + lk);
+    var it = await find(name, 'Feature Service');
+    if (!it) {
+      var r = await A.req(P('/content/users/' + A.user.username + '/createService'), { createParameters: { name: name, isView: true, sourceSchemaChangesAllowed: true, isUpdatableView: true, capabilities: 'Create', spatialReference: { wkid: 4326 } }, outputType: 'featureService', isView: true, tags: 'BEACON,Emergency Management,Public,Survey123', snippet: 'Public add-only view for the ' + l.title + ' Survey123 form. Anyone can add; nobody can read.' }, true);
+      if (!r.success) throw new Error('could not create ' + name);
+      it = { id: r.itemId, url: r.serviceurl || r.encodedServiceURL, owner: A.user.username }; await sleep(1500);
+    }
+    var url = it.url.replace(/\/$/, ''), info = await A.req(url, {}), have = (info.layers || []).concat(info.tables || []);
+    if (!have.length) {
+      var srcName = decodeURIComponent(s.url.match(/services\/([^/]+)\/FeatureServer/)[1]), si = await A.req(s.url + '/' + s.ids[l.name], {});
+      var d = { id: 0, name: l.name, type: si.type, displayField: si.displayField, description: l.title + ' (public, add only)', adminLayerInfo: { viewLayerDefinition: { sourceServiceName: srcName, sourceLayerId: s.ids[l.name], sourceLayerFields: '*' } } };
+      if (si.geometryType) { d.geometryType = si.geometryType; d.drawingInfo = si.drawingInfo; }
+      var a = await A.req(admin(url) + '/addToDefinition', { addToDefinition: si.type === 'Table' ? { tables: [d] } : { layers: [d] } }, true); if (a.success === false) throw new Error('could not add the layer to ' + name);
+    }
+    if ((info.capabilities || '') !== 'Create') await A.req(admin(url) + '/updateDefinition', { updateDefinition: { capabilities: 'Create' } }, true);
+    var full = await A.req(P('/content/items/' + it.id), {});
+    if (full.access !== 'public') await A.req(P('/content/users/' + (full.owner || A.user.username) + '/items/' + it.id + '/share'), { everyone: true, org: true, groups: '' }, true);
+    await protect({ id: it.id }).catch(function () {});
+    // check from outside: an anonymous query must be refused
+    var anon = await fetch(url + '/0/query?where=1%3D1&outFields=*&f=json').then(function (x) { return x.json(); }).catch(function () { return {}; });
+    if (!anon.error) throw new Error(name + ' answered an anonymous query; it must be add-only');
+    return { id: it.id, url: url };
+  };
+
   // ---------- Setup card ----------
   N.panel = function (canPub) {
     var rec = CP.store.prefs().nativeApps || {};
