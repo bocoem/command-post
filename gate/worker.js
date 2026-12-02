@@ -10,7 +10,8 @@
  * The apps reach ArcGIS through /arc/<host>/<path>; only the services in layersFor() are allowed,
  * and what each level may do with each layer is decided here, not in the app.
  *
- * Secrets (wrangler secret put):  ARC_CLIENT_SECRET   (optional: SIGNING_KEY; or ARC_KEY instead of the client credentials)
+ * Secrets (wrangler secret put):  ARC_CLIENT_SECRET, SIGNING_KEY (separate from the ArcGIS secret; old signatures still accepted
+ *   until LEGACY_SIGNING=off; see signingKeys())   (or ARC_KEY instead of the client credentials)
  * Vars (wrangler.toml):           SERVICES (JSON from EM Ops)  USERS_TABLE, USERLOG_TABLE (optional)
  */
 import USERS_PAGE from './users-page.js';
@@ -89,17 +90,29 @@ const enc = new TextEncoder();
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 // Sessions and codes are signed with SIGNING_KEY, or (if that is not set) a key derived from the ArcGIS client secret.
-// Changing either one signs everybody out, which is what you want if a secret is ever exposed.
-async function hmac(env, msg) {
-  const raw = env.SIGNING_KEY || ('beacon-gate.' + (env.ARC_CLIENT_SECRET || env.ARC_KEY || ''));
+// Turning SIGNING_KEY on does NOT sign anyone out: signatures made with the old derived key are still accepted
+// (and sessions are re-signed with the new key the next time they renew), and guest codes made with either key
+// still work. Set LEGACY_SIGNING=off once everyone has renewed, to accept only SIGNING_KEY.
+// To sign everybody out on purpose (a key was exposed), change SIGNING_KEY and set LEGACY_SIGNING=off.
+const legacyRaw = (env) => 'beacon-gate.' + (env.ARC_CLIENT_SECRET || env.ARC_KEY || '');
+function signingKeys(env) {
+  const primary = env.SIGNING_KEY || legacyRaw(env);
+  const keys = [primary];
+  if (env.SIGNING_KEY && String(env.LEGACY_SIGNING || '').toLowerCase() !== 'off' && legacyRaw(env).length >= 20) keys.push(legacyRaw(env));
+  return keys;
+}
+async function hmacWith(raw, msg) {
   if (raw.length < 20) throw new Error('The gate is not set up yet (no ArcGIS client secret).');
   const k = await crypto.subtle.importKey('raw', enc.encode(raw), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
 }
+async function hmac(env, msg) { return hmacWith(signingKeys(env)[0], msg); }
 async function sign(env, obj) { const body = b64u(enc.encode(JSON.stringify(obj))); return body + '.' + b64u(await hmac(env, 'tok.' + body)); }
 async function verify(env, tok) {
   if (!tok || tok.indexOf('.') < 0) return null; const [body, sig] = tok.split('.');
-  const want = b64u(await hmac(env, 'tok.' + body)); if (!timingSafe(want, sig)) return null;
+  let ok = false;
+  for (const raw of signingKeys(env)) { if (timingSafe(b64u(await hmacWith(raw, 'tok.' + body)), sig)) { ok = true; break; } }
+  if (!ok) return null;
   const o = JSON.parse(new TextDecoder().decode(unb64u(body))); return o.exp > Date.now() ? o : null;
 }
 function timingSafe(a, b) { if (!a || !b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
@@ -173,6 +186,8 @@ async function tries(email, add) {
 
 // ---------- guest codes: the IC hands a code to a mutual-aid company for one incident ----------
 async function guestCode(env, incKey) { const h = await hmac(env, 'guest.' + incKey); return 'G' + b64u(h).replace(/[-_]/g, '').slice(0, 7).toUpperCase(); }
+// Every guest code that opens this incident (one per accepted signing key), so turning SIGNING_KEY on keeps printed codes working.
+async function guestCodes(env, incKey) { const out = []; for (const raw of signingKeys(env)) { const h = await hmacWith(raw, 'guest.' + incKey); out.push('G' + b64u(h).replace(/[-_]/g, '').slice(0, 7).toUpperCase()); } return out; }
 
 async function session(env, req) {
   const t = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '') || new URL(req.url).searchParams.get('gt');
@@ -290,7 +305,7 @@ async function findIncidentForGuest(env, code) {
   const cp = services(env).cp;
   const p = new URLSearchParams({ f: 'json', where: "closed_time IS NULL", outFields: 'incident_key', resultRecordCount: '200', orderByFields: 'start_time DESC', token: await arcToken(env) });
   const r = await fetch('https://' + cp + '/0/query?' + p).then((x) => x.json());
-  for (const f of r.features || []) { const k = f.attributes.incident_key; if (k && (await guestCode(env, k)) === code) return { key: k }; }
+  for (const f of r.features || []) { const k = f.attributes.incident_key; if (k && (await guestCodes(env, k)).includes(code)) return { key: k }; }
   return null;
 }
 
