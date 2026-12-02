@@ -36,29 +36,21 @@ if ridge_on:
 cx, cy = 512, 380
 SR = 128  # the EM seal in the centre, in place of the dot
 glow = Image.new('RGBA', (S, S), (0, 0, 0, 0)); G = ImageDraw.Draw(glow)
-def sym(draw, col, extra):
-    draw.ellipse([cx - SR - extra, cy - SR - extra, cx + SR + extra, cy + SR + extra], fill=col)
+def sym(draw, col, extra, disc=True):
+    if disc: draw.ellipse([cx - SR - extra, cy - SR - extra, cx + SR + extra, cy + SR + extra], fill=col)
     for r, w in ((204, 44), (306, 46)):
         for a0, a1 in ((140, 220), (-40, 40)):
             draw.arc([cx - r - extra, cy - r - extra, cx + r + extra, cy + r + extra], a0, a1, fill=col, width=w + 2 * extra)
-sym(G, GOLD + (120,), 14); glow = glow.filter(ImageFilter.GaussianBlur(22)); im.paste(glow, (0, 0), glow)
+# glow on the arcs only: the space around the seal stays dark
+sym(G, GOLD + (120,), 14, disc=False); glow = glow.filter(ImageFilter.GaussianBlur(22)); im.paste(glow, (0, 0), glow)
 d = ImageDraw.Draw(im)
 def caps(col, extra):
     for r, w in ((204, 44), (306, 46)):
         for a in (140, 220, -40, 40):
             t = math.radians(a); rc = r - w / 2; x, y = cx + rc * math.cos(t), cy + rc * math.sin(t); h = w / 2 + extra
             d.ellipse([x - h, y - h, x + h, y + h], fill=col)
-sym(d, (14, 24, 36), 8); caps((14, 24, 36), 8); sym(d, GOLD, 0); caps(GOLD, 0)
+sym(d, (14, 24, 36), 8); caps((14, 24, 36), 8); sym(d, GOLD, 0, disc=False); caps(GOLD, 0)
 seal = Image.open(SEAL).convert('RGBA')
-# dark centre: the seal's red middle disc becomes Blue Ridge Navy (the sheaf, plow and book stay)
-px = seal.load(); W, H = seal.size; c0, rad = W / 2, W * 0.205
-for y in range(H):
-    for x in range(W):
-        if (x - c0) ** 2 + (y - H * 0.5) ** 2 < rad * rad:
-            r_, g_, b_, a_ = px[x, y]
-            if r_ > 120 and g_ < 95 and b_ < 95 and r_ > g_ * 1.8:
-                k = min(1.0, (r_ - 120) / 80)
-                px[x, y] = (int(r_ * (1 - k) + 14 * k), int(g_ * (1 - k) + 32 * k), int(b_ * (1 - k) + 51 * k), a_)
 seal = seal.resize((2 * SR, 2 * SR), Image.LANCZOS)
 m = Image.new('L', seal.size, 0); ImageDraw.Draw(m).ellipse([0, 0, 2 * SR - 1, 2 * SR - 1], fill=255)
 seal.putalpha(ImageChops.multiply(seal.split()[3], m))
