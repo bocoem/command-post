@@ -282,7 +282,7 @@
   // a "working" note that stays until the work is done, then goes away
   function wait(msg) { done(); U.toast(E(msg), 'ok', 90000); var c = document.querySelector('.toasts'); waitEl = c && c.lastChild; }
   function done() { if (waitEl && waitEl.remove) waitEl.remove(); waitEl = null; }
-  function symI(code) { var f = FT[code] || FT.note; if (f.shape === 'side') return '<div class="cbsideA s' + f.short + ' sm">' + f.short + '</div>'; if (f.shape === 'icp') return '<i class="ics icp"></i>'; return '<i class="ics ' + f.shape + '" style="--c:' + f.color + '"><b>' + E(f.short) + '</b></i>'; }
+  function symI(code, px) { if (window.PPSYM) return window.PPSYM.svg(code, px || 26, (FT[code] || FT.note).name); var f = FT[code] || FT.note; if (f.shape === 'side') return '<div class="cbsideA s' + f.short + ' sm">' + f.short + '</div>'; if (f.shape === 'icp') return '<i class="ics icp"></i>'; return '<i class="ics ' + f.shape + '" style="--c:' + f.color + '"><b>' + E(f.short) + '</b></i>'; }
   function chip(t, cls) { return '<span class="chip ' + (cls || '') + '">' + E(t) + '</span>'; }
   function stateChip(d) {
     if (d.state === 'remote') return chip(d.site.status || 'Submitted', d.site.status === 'Approved' ? 'ok' : 'gold');
@@ -422,6 +422,7 @@
     if (!PB.mapEl) {
       PB.mapEl = document.createElement('div'); PB.mapEl.className = 'cbmapel'; host.appendChild(PB.mapEl);
       var m = PB.map = CP.map.create(PB.mapEl, { center: d.ll, zoom: d.ll ? 19 : null });
+      var zcls = function () { PB.mapEl.classList.toggle('ppzhi', m.getZoom() >= 20); }; m.on('zoomend', zcls); setTimeout(zcls, 0);
       try { var bm = m._cpBase; Object.keys(bm).forEach(function (k) { if (m.hasLayer(bm[k])) m.removeLayer(bm[k]); }); bm.Imagery.addTo(m); } catch (e) {}
       PB.lyr = window.L.layerGroup().addTo(m); m.on('click', function (e) { mapTap([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); }); PB.mapFor = d.id;
     } else host.appendChild(PB.mapEl);
@@ -438,7 +439,8 @@
     if (d.ll) { var pin = Lf.marker(d.ll, { draggable: !PB.ro, zIndexOffset: 900, icon: CP.map.pinIcon('#FDB833', '★', 30) }); pin.on('dragend', function (ev) { var p = ev.target.getLatLng(); d.ll = [+p.lat.toFixed(6), +p.lng.toFixed(6)]; touch(); d.county = null; PB.lookup(d); }); G.addLayer(pin); }
     d.feats.forEach(function (f) {
       if (!f.ll) return; var ft = FT[f.feature_type] || FT.note, side = ft.shape === 'side';
-      var mk = Lf.marker(f.ll, { draggable: !PB.ro, zIndexOffset: side ? 850 : 700, icon: Lf.divIcon({ className: '', iconSize: side ? [22, 22] : [0, 0], iconAnchor: side ? [11, 11] : [0, 0], html: side ? symI(f.feature_type) : '<div class="cbsym">' + symI(f.feature_type) + (f.feat_label ? '<b class="lbl" style="--c:' + ft.color + '">' + E(f.feat_label) + '</b>' : '') + '</div>' }) });
+      var mk = Lf.marker(f.ll, { draggable: !PB.ro, zIndexOffset: side ? 850 : 700, icon: window.PPSYM ? Lf.divIcon({ className: 'ppmkw', iconSize: [34, 34], iconAnchor: [17, 17], html: '<div class="ppmk">' + symI(f.feature_type, 24) + (f.feat_label && !side ? '<b class="pplbl">' + E(f.feat_label) + '</b>' : '') + '</div>' }) : Lf.divIcon({ className: '', iconSize: side ? [22, 22] : [0, 0], iconAnchor: side ? [11, 11] : [0, 0], html: side ? symI(f.feature_type) : '<div class="cbsym">' + symI(f.feature_type) + (f.feat_label ? '<b class="lbl" style="--c:' + ft.color + '">' + E(f.feat_label) + '</b>' : '') + '</div>' }) });
+      if (f.feat_label || ft.name) mk.bindTooltip(E(f.feat_label || ft.name) + (f.feat_details ? '<br><span style="opacity:.8">' + E(f.feat_details) + '</span>' : ''), { direction: 'top', offset: [0, -14] });
       mk.on('dragend', function (ev) { var p = ev.target.getLatLng(); f.ll = [+p.lat.toFixed(6), +p.lng.toFixed(6)]; touch(); });
       mk.on('click', function () { act.fedit(f.gid); });
       G.addLayer(mk);

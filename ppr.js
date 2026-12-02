@@ -217,11 +217,8 @@
   function ckPut(d, o) { try { localStorage.setItem(ckKey(d), JSON.stringify(o)); } catch (e) {} }
 
   // ---------- review screen ----------
-  function sym(code, label) {
-    var f = FT[code] || FT.note, m = /^side_(\w)/.exec(code);
-    if (m) { var c = SIDEC[m[1].toUpperCase()]; return '<span class="pprsym side" style="background:' + c[0] + ';color:' + c[1] + '">' + m[1].toUpperCase() + '</span>'; }
-    return '<span class="pprsym ' + f.shape + '" style="--c:' + f.color + '">' + E(f.short) + '</span>';
-  }
+  function sym(code, px) { return window.PPSYM.svg(code, px || 26, (FT[code] || FT.note).name); }
+
   function fieldRows(d, keys, o) {
     o = o || {}; var s = d.site, old = d.old && d.old.site;
     return keys.filter(function (k) { if (o.field && SENS_SITE.indexOf(k) >= 0) return false; var sh = S.site[k] && S.site[k].show; return !sh || sh[1].indexOf(s[sh[0]]) >= 0 || has(s[k]); }).map(function (k) {
@@ -247,7 +244,7 @@
     o = o || {}; var list = d.feats.filter(function (f) { return !o.field || (f.feat_sensitive !== 'Yes' && f.feature_type !== 'knox'); });
     list.sort(function (a, b) { return S.features.findIndex(function (x) { return x[0] === a.feature_type; }) - S.features.findIndex(function (x) { return x[0] === b.feature_type; }); });
     if (!list.length) return '<div class="pprempty sm">Nothing placed on the map.</div>';
-    return '<div class="pprfeats">' + list.map(function (f, i) { return '<div class="pprfeat"' + (o.print ? '' : ' data-a="fly" data-v="' + d.feats.indexOf(f) + '"') + '>' + sym(f.feature_type) + '<div><b>' + E(f.feat_label || (FT[f.feature_type] || FT.note).name) + '</b>' + (f.feat_floor ? ' <span class="dim">· floor ' + E(f.feat_floor) + '</span>' : '') + (f.feat_sensitive === 'Yes' && !o.print ? ' <i class="pprlock">🔒</i>' : '') + (f.feat_details ? '<div class="dim">' + E(f.feat_details) + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
+    return '<div class="pprfeats">' + list.map(function (f, i) { return '<div class="pprfeat"' + (o.print ? '' : ' data-a="fly" data-v="' + d.feats.indexOf(f) + '"') + '>' + sym(f.feature_type, o.print ? 18 : 26) + '<div><b>' + E(f.feat_label || (FT[f.feature_type] || FT.note).name) + '</b>' + (f.feat_floor ? ' <span class="dim">· floor ' + E(f.feat_floor) + '</span>' : '') + (f.feat_sensitive === 'Yes' && !o.print ? ' <i class="pprlock">🔒</i>' : '') + (f.feat_details ? '<div class="dim">' + E(f.feat_details) + '</div>' : '') + '</div></div>'; }).join('') + '</div>';
   }
   function photosHtml(d) {
     var ph = d.pho.filter(function (p) { return (d.att[p.OBJECTID] || []).length; });
@@ -294,7 +291,8 @@
     d.fps.forEach(function (f) { f._rings.forEach(function (r) { pts = pts.concat(r); window.L.polygon(r, { color: '#FDB833', weight: 3, fillColor: '#FDB833', fillOpacity: 0.12 }).bindTooltip(f.fp_label || 'Building outline').addTo(m); }); });
     if (d.ll) { pts.push(d.ll); window.L.marker(d.ll, { icon: window.L.divIcon({ className: 'pprpinw', html: '<div class="pprpin"></div>', iconSize: [22, 30], iconAnchor: [11, 30] }) }).bindTooltip('Front door / preplan pin').addTo(m); }
     R.mk = [];
-    d.feats.forEach(function (f, i) { if (!f._ll) return; pts.push(f._ll); R.mk[i] = window.L.marker(f._ll, { icon: window.L.divIcon({ className: 'pprsymw', html: sym(f.feature_type), iconSize: [30, 30], iconAnchor: [15, 15] }) }).bindTooltip(E(f.feat_label || (FT[f.feature_type] || FT.note).name) + (f.feat_details ? '<br>' + E(f.feat_details) : '')).addTo(m); });
+    d.feats.forEach(function (f, i) { if (!f._ll) return; pts.push(f._ll); R.mk[i] = window.L.marker(f._ll, { icon: window.L.divIcon({ className: 'ppmkw', html: '<div class="ppmk">' + sym(f.feature_type, 24) + (f.feat_label && !/^side_/.test(f.feature_type) ? '<b class="pplbl">' + E(f.feat_label) + '</b>' : '') + '</div>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).bindTooltip(E(f.feat_label || (FT[f.feature_type] || FT.note).name) + (f.feat_details ? '<br>' + E(f.feat_details) : '')).addTo(m); });
+    var zc = function () { el.classList.toggle('ppzhi', m.getZoom() >= 20); }; m.on('zoomend', zc); setTimeout(zc, 0);
     if (pts.length > 1) m.fitBounds(window.L.latLngBounds(pts).pad(0.25), { maxZoom: 20 }); else if (pts.length) m.setView(pts[0], 19); else m.setView([37.55, -79.85], 11);
   }
 
@@ -385,10 +383,8 @@
     if (d.ll) { var p = sx(d.ll); g += '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(1.6)"><path d="M0 0 C-14 -22 -18 -30 -18 -40 A18 18 0 1 1 18 -40 C18 -30 14 -22 0 0Z" fill="#C8102E" stroke="#fff" stroke-width="3"/><circle cy="-40" r="6" fill="#fff"/></g>'; }
     d.feats.forEach(function (f) {
       if (!f._ll || (o.field && (f.feat_sensitive === 'Yes' || f.feature_type === 'knox'))) return;
-      var p = sx(f._ll), ft = FT[f.feature_type] || FT.note, m = /^side_(\w)/.exec(f.feature_type);
-      if (m) { var c = SIDEC[m[1].toUpperCase()]; g += '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(1.6)"><circle r="22" fill="' + c[0] + '" stroke="#111" stroke-width="4"/><text y="9" text-anchor="middle" font-size="26" font-weight="800" fill="' + c[1] + '">' + m[1].toUpperCase() + '</text></g>'; return; }
-      var t = ft.short, w = Math.max(40, 13 * t.length + 18), ring = ft.shape === 'ring', tri = ft.shape === 'tri';
-      g += '<g transform="translate(' + p[0] + ',' + p[1] + ') scale(1.6)">' + (ring ? '<circle r="20" fill="#fff" stroke="' + ft.color + '" stroke-width="6"/>' : tri ? '<path d="M0 -26 L25 18 L-25 18Z" fill="' + ft.color + '" stroke="#111" stroke-width="3"/>' : '<rect x="' + (-w / 2) + '" y="-18" width="' + w + '" height="36" rx="8" fill="' + ft.color + '" stroke="#111" stroke-width="3"/>') + '<text y="' + (tri ? 13 : 8) + '" text-anchor="middle" font-size="' + (tri ? 17 : 21) + '" font-weight="800" fill="' + (ring ? ft.color : '#111') + '">' + E(t) + '</text></g>';
+      var p = sx(f._ll), z = 46;
+      g += '<svg x="' + (p[0] - z / 2) + '" y="' + (p[1] - z / 2) + '" width="' + z + '" height="' + z + '" viewBox="0 0 24 24">' + window.PPSYM.inner(f.feature_type) + '</svg>';
     });
     return '<svg class="pprsvg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" font-family="Barlow Condensed, Arial Narrow, Arial, sans-serif">' + g + '<g transform="translate(' + (W - 70) + ',80)"><circle r="42" fill="rgba(255,255,255,.9)" stroke="#111" stroke-width="3"/><path d="M0 -34 L12 8 L0 0 L-12 8Z" fill="#C8102E"/><text y="30" text-anchor="middle" font-size="22" font-weight="800">N</text></g>' + scaleBar(ext, W, H) + '</svg>';
   }
@@ -399,7 +395,7 @@
   }
   function legend(d, o) {
     var seen = {}; d.feats.forEach(function (f) { if (o.field && (f.feat_sensitive === 'Yes' || f.feature_type === 'knox')) return; seen[f.feature_type] = 1; });
-    return Object.keys(seen).sort(function (a, b) { return S.features.findIndex(function (x) { return x[0] === a; }) - S.features.findIndex(function (x) { return x[0] === b; }); }).map(function (k) { return '<span>' + sym(k) + E((FT[k] || FT.note).name) + '</span>'; }).join('');
+    return Object.keys(seen).sort(function (a, b) { return S.features.findIndex(function (x) { return x[0] === a; }) - S.features.findIndex(function (x) { return x[0] === b; }); }).map(function (k) { return '<span>' + sym(k, 17) + E((FT[k] || FT.note).name) + '</span>'; }).join('');
   }
   function fact(l, v) { return has(v) ? '<div><span>' + E(l) + '</span><b>' + E(v) + '</b></div>' : ''; }
   function printView(copy) {

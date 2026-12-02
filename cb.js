@@ -916,6 +916,7 @@
   }
   // one icon for the palette, the map and the phone legend
   function symI(d) {
+    if (window.PPSYM && !d.zone && window.PPSYM.has(d.k)) return window.PPSYM.svg(d.k, 26, d.n);
     if (d.zone) return '<i class="ics zone" style="--c:' + d.c + '"></i>';
     if (d.sh === 'icp') return '<i class="ics icp" title="Incident Command Post"></i>';
     if (d.sh === 'origin') return '<i class="ics origin" style="--c:' + d.c + '"></i>';
@@ -926,7 +927,7 @@
     syms().forEach(function (o) {
       var d = symDef(o.k), ll = [o.lat, o.lng]; if (o.lat == null) return;
       if (d.zone) Ly.scene.addLayer(L.circle(ll, { radius: (+o.r || d.r) * 0.3048, color: d.c, weight: 2, dashArray: o.k === 'collapse' ? '10 6' : null, fillColor: d.c, fillOpacity: o.k === 'cold' ? 0.04 : 0.1, interactive: false }));
-      var mk = L.marker(ll, { draggable: !CB.ro, zIndexOffset: 700, icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="cbsym' + (d.zone ? ' z' : '') + '">' + symI(d) + (o.lbl || d.zone ? '<b class="lbl" style="--c:' + d.c + '">' + E(o.lbl || d.n + ' ' + (+o.r || d.r) + ' ft') + '</b>' : '') + '</div>' }) });
+      var mk = L.marker(ll, { draggable: !CB.ro, zIndexOffset: 700, icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="cbsym' + (d.zone ? ' z' : '') + (window.PPSYM && window.PPSYM.has(d.k) ? ' pp' : '') + '">' + symI(d) + (o.lbl || d.zone ? '<b class="lbl' + (o.pp ? ' ppl' : '') + '" style="--c:' + d.c + '">' + E(o.lbl || d.n + ' ' + (+o.r || d.r) + ' ft') + '</b>' : '') + '</div>' }) });
       mk.on('dragend', function (ev) { var p = ev.target.getLatLng(); o.lat = +p.lat.toFixed(6); o.lng = +p.lng.toFixed(6); o.u = CP.now(); CP.touch(inc(), 'cbSym'); commit(null, null, true); mapDraw(); });
       mk.on('click', function () { if (CB.ro) { if (o.lbl) U.toast(E(d.n + ': ' + o.lbl), 'ok'); return; } act.symedit(o.id); });
       Ly.scene.addLayer(mk);
@@ -971,6 +972,7 @@
     if (!CB.mapEl) {
       CB.mapEl = document.createElement('div'); CB.mapEl.className = 'cbmapel'; host.appendChild(CB.mapEl);
       var m = CB.map = CP.map.create(CB.mapEl, { center: c, zoom: c ? 18 : null });
+      var zc = function () { CB.mapEl.classList.toggle('ppzhi', m.getZoom() >= 20); }; m.on('zoomend', zc); setTimeout(zc, 0);
       try { var bm = m._cpBase; Object.keys(bm).forEach(function (k) { if (m.hasLayer(bm[k])) m.removeLayer(bm[k]); }); bm.Imagery.addTo(m); } catch (e) {}
       CB.lyr = { hyd: L.layerGroup().addTo(m), avl: L.layerGroup().addTo(m), scene: L.layerGroup().addTo(m), units: L.layerGroup().addTo(m) };
       m.on('click', mapClick); CB.mapInc = i.id; CB.mapC = c ? c.join() : '';
