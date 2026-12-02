@@ -64,5 +64,16 @@ ok(['verified_by_1', 'verified_by_2'].every((n) => rel.find((e) => e.fieldName =
 const reun = N.MODULES.reunify.lists[0];
 ok(reun[3] === 'last_name ASC', 'reunification cases listed by last name');
 ok(N.MODULES.reunify.sync === false && N.MODULES.afn.sync === false, 'personal-information modules are not copied to devices offline');
+// countywide overview
+{
+  const mods = N.ORDER.map((mk) => { const ids = {}; N.MODULES[mk].layers.forEach((lk, i) => { ids[OPS.LAYERS[lk].name] = i; }); return { mk, viewId: 'V_' + mk, ids }; });
+  const d = N.overviewDash(mods, {});
+  const src = d.arcadeDataSourceItems[0].script, w = d.desktopView.widgets;
+  ok(d.arcadeDataSourceItems.length === 1 && w.length >= N.ORDER.length, 'overview: one data source, at least one tile per module');
+  ok(w.every((x) => x.type === 'indicatorWidget'), 'overview: counts only, no lists (no names on the overview)');
+  ok(N.ORDER.every((mk) => src.includes("'V_" + mk + "'")), 'overview: reads every module staff view');
+  ok(d.desktopView.header.title === 'COUNTYWIDE OPERATIONS OVERVIEW' && /BEACON/.test(d.desktopView.header.subtitle), 'overview: BEACON header');
+  ok(!/last_name|first_name/.test(JSON.stringify(w)), 'overview: no personal fields shown');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL NATIVE TESTS PASSED');
 process.exit(fails ? 1 : 0);

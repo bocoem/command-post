@@ -304,6 +304,54 @@
     return out.join(' · ');
   };
 
+  // ---------- countywide overview: one dashboard with the key numbers from every module ----------
+  N.OVERVIEW_TITLE = 'BEACON Countywide Operations Overview';
+  N.overviewDash = function (mods, brand) {
+    // mods: [{mk, viewId, ids}] ; two numbers per module (first counts, then sums)
+    var B = N.BRAND, col = { gold: B.gold, red: '#F0444C', green: B.green, blue: '#3D9BFF' }, W = [], fields = [], lines = [], attrs = [], tiles = [];
+    mods.forEach(function (x) {
+      var m = N.MODULES[x.mk], picks = (m.counts || []).map(function (c) { return { kind: 'c', lk: c[0], label: c[1], where: c[2], color: c[3] }; })
+        .concat((m.sums || []).map(function (s) { return { kind: 's', lk: s[0], label: s[1], field: s[2], where: s[3], color: s[4] }; }))
+        .filter(function (p) { return x.ids[OPS.LAYERS[p.lk].name] != null; }).slice(0, 2);
+      picks.forEach(function (p) {
+        var f = 'v' + fields.length, fs = "FeatureSetByPortalItem(p, '" + x.viewId + "', " + x.ids[OPS.LAYERS[p.lk].name] + ", ['*'], false)";
+        fields.push("{name:'" + f + "',type:'" + (p.kind === 's' ? 'esriFieldTypeDouble' : 'esriFieldTypeInteger') + "'}");
+        lines.push('var ' + f + ' = ' + (p.kind === 's' ? 'DefaultValue(Sum(Filter(' + fs + ', ' + JSON.stringify(p.where) + "), '" + p.field + "'), 0);" : 'Count(Filter(' + fs + ', ' + JSON.stringify(p.where) + '));'));
+        attrs.push(f + ': ' + f); tiles.push({ f: f, top: m.title.toUpperCase(), label: p.label, color: p.color });
+      });
+    });
+    var src = { type: 'arcadeItem', itemId: uid(), name: 'Countywide totals', refreshInterval: 2, script: "var p = Portal('https://www.arcgis.com');\n" + lines.join('\n') + "\nreturn FeatureSet(Text({ fields: [" + fields.join(',') + "], geometryType: '', features: [{ attributes: { " + attrs.join(', ') + ' } }] }));' };
+    var ids = tiles.map(function (t) {
+      var id = uid(); W.push({ id: id, dashboardItemType: 'widget', name: t.top + ' ' + t.label, noDataState: {}, noFilterState: {}, focusModeEnabled: false, type: 'indicatorWidget', valueType: 'statistic', comparison: 'none', verticalAlignment: 'middle', showFeatureMenu: false,
+        datasets: [{ type: 'serviceDataset', name: 'main', dataSource: { type: 'arcadeDataSource', itemId: src.itemId }, groupByFields: [], orderByFields: [], statisticDefinitions: [{ onStatisticField: t.f, statisticType: 'sum', outStatisticFieldName: 'v' }], outFields: [t.f], returnDistinctValues: false, allowSourceDownload: false, allowSummaryDownload: false }],
+        defaultSettings: { topSection: { maxHeight: 16, textInfo: { text: t.top, weight: 'bold', fillColor: B.dim } }, middleSection: { maxHeight: 44, textInfo: { text: '{calculated/value}', weight: 'bold', fillColor: col[t.color] || B.gold } }, bottomSection: { maxHeight: 14, textInfo: { text: t.label, fillColor: B.text } } },
+        valueFormat: { name: 'value', prefix: false, style: 'decimal', useGrouping: true, maximumFractionDigits: 0 }, percentageFormat: { name: 'percentage', prefix: false, style: 'percent', useGrouping: true }, ratioFormat: { name: 'ratio', prefix: false, style: 'decimal', useGrouping: true, maximumFractionDigits: 2 }, noValueState: { textInfo: { text: '0' } } });
+      return id; });
+    var per = 6, rows = []; for (var i = 0; i < ids.length; i += per) rows.push(ids.slice(i, i + per));
+    var layout = { type: 'dockingLayout', rootElement: { type: 'stackLayoutElement', orientation: 'row', id: uid(), width: 1, height: 1, elements: rows.map(function (r) {
+      return { type: 'stackLayoutElement', orientation: 'col', id: uid(), width: 1, height: 1 / rows.length, elements: r.map(function (x) { return { type: 'itemLayoutElement', id: x, width: 1 / per, height: 1 }; }) }; }) } };
+    var header = brand && brand.header ? JSON.parse(JSON.stringify(brand.header)) : { type: 'header', dashboardItemType: 'panel', textColor: '#FFFFFF', titleTextColor: '#FFFFFF', backgroundColor: B.navy, logoImageURL: B.seal, logoSize: 'small', backgroundImageURL: B.headerImage, backgroundImageSizing: 'fit-height', normalBackgroundImagePlacement: 'left', horizontalBackgroundImagePlacement: 'top', showSignOutMenu: false, subtitlePlacement: 'sameLine', showMargin: false, menuContents: [] };
+    header.title = 'COUNTYWIDE OPERATIONS OVERVIEW'; header.subtitle = 'BEACON · Botetourt County Emergency Management';
+    return { version: (brand && brand.version) || '5.1.0', authoringApp: 'ArcGIS Dashboards', authoringAppVersion: (brand && brand.version) || '5.1.0', maxPaginationRecords: 50000, maxChartRecords: 10000, timeZone: 'system',
+      theme: (brand && brand.theme && brand.themeFile) ? brand.theme : { id: 'dark', type: 'builtIn' }, arcadeDataSourceItems: [src], elementMappings: {}, desktopView: { type: 'desktop', settings: { allowElementResizing: false, allowReset: false }, layout: layout, widgets: W, header: header } };
+  };
+  // builds from the staff views the module builds made; shared with the EM group only (it shows restricted counts, never names)
+  N.buildOverview = async function () {
+    var mods = [];
+    for (var mk of N.ORDER) {
+      var it = await find(N.viewName(mk), 'Feature Service'); if (!it) continue;
+      var info = await A.req(it.url.replace(/\/$/, ''), {}), ids = {}; (info.layers || []).concat(info.tables || []).forEach(function (x) { ids[x.name] = x.id; });
+      mods.push({ mk: mk, viewId: it.id, ids: ids });
+    }
+    if (!mods.length) throw new Error('build the module apps first');
+    var brand = await N.brand();
+    var dash = await upsert(N.OVERVIEW_TITLE, 'Dashboard', N.overviewDash(mods, brand), { tags: 'BEACON,Emergency Management,EM Ops,Overview', snippet: 'Key numbers from every BEACON ArcGIS module on one screen (counts only, no names).', typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' });
+    await putTheme(dash, brand);
+    var gs = await myGroups(), want = gs.filter(function (g) { return EM.some(function (re) { return re.test(g.title); }); }).map(function (g) { return g.id; });
+    await share(dash, want); await protect(dash).catch(function () {});
+    return { id: dash.id, modules: mods.length, made: dash.made };
+  };
+
   // ---------- public add-only views for the no-login Survey123 forms ----------
   // anyone with the link can add a row; nobody can read, change or delete (Create only, shared with Everyone)
   N.PUBLIC_VIEWS = { checkins: 'BEACON_Public_Checkin', podledger: 'BEACON_Public_POD_Tally', volunteers: 'BEACON_Public_Volunteer_Signup' };
@@ -342,7 +390,13 @@
     }).join('');
     return '<div class="card" style="margin-top:14px;border-left:4px solid var(--gold)"><h3>' + I('dash') + 'ArcGIS apps (alongside EM Ops)<span class="x"><button class="btn sm pri" data-act="nativeBuild" data-a="all"' + (canPub ? '' : ' disabled') + '>' + I('play') + 'Build all</button></span></h3>'
       + '<p class="dim" style="margin-top:0">Plain ArcGIS versions of each tool on the same layers: drop-down lists, a staff view with no deletes, a staff map with Field Maps forms, and a BEACON-branded dashboard. EM Ops keeps working. Public no-login entry forms are made in Survey123: ' + N.PUBLIC.map(function (x) { return E(x[0]); }).join(', ') + '.</p>'
+      + '<div class="hcrow ' + (rec._overview ? 'ok' : 'mid') + '">' + I(rec._overview ? 'check' : 'clock') + '<div style="flex:1"><div><b>Countywide Operations Overview</b>' + (rec._overview ? ' <a href="' + A.portal + '/apps/dashboards/' + rec._overview + '" target="_blank" rel="noopener">dashboard</a>' : '') + '</div><div class="dim" style="font-size:12.5px">Key numbers from every module on one screen (counts only). EOC wall or Apple TV.</div></div><button class="btn sm" data-act="nativeOverview"' + (canPub ? '' : ' disabled') + '>' + I('build') + (rec._overview ? 'Update' : 'Build') + '</button></div>'
       + '<div id="nativeLog" class="mono" style="font-size:12.5px;white-space:pre-wrap;margin-bottom:8px">' + E(OPS._nativeLog || '') + '</div><div class="hc">' + rows + '</div></div>';
+  };
+  OPS.act.nativeOverview = async function () {
+    try { var r = await N.buildOverview(); var rec = CP.store.prefs().nativeApps || {}; rec._overview = r.id; CP.store.setPref('nativeApps', rec); OPS._nativeLog = '✓ Overview: ' + r.modules + ' modules, dashboard ' + (r.made ? 'created' : 'updated'); U.toast('Overview dashboard ready', 'ok', 5000); }
+    catch (e) { OPS._nativeLog = '✗ Overview: ' + OPS.errText(e); }
+    OPS.repaint();
   };
   OPS.act.nativeBuild = async function (which) {
     var out = [], box = function () { return document.getElementById('nativeLog'); };
