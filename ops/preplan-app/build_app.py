@@ -32,7 +32,8 @@ def img(wid, label, file, w, h, link=None, alt='', scale='Fit'):
         'imageDisplayQualityMode': 'ORIGINAL', 'imgSourceType': '', 'srcExpression': None, 'imageFillMode': 'FIT' if scale == 'Fit' else 'FILL'}, 'styleConfig': {}}}
 
 def page_link(p): return {'linkType': 'PAGE', 'value': p}
-def web_link(u): return {'linkType': 'WEB_ADDRESS', 'value': u, 'openType': 'NEW_WINDOW'}
+def web_link(u, target='_blank'): return {'linkType': 'WEB_ADDRESS', 'value': u, 'openType': target}
+BUILDER = 'https://beacon-web.dmurray-5fa.workers.dev/preplan.html'
 
 def btn(wid, label, text, link, color='#16233a', border='#fdb833', textc='#ffffff'):
     W[wid] = {'uri': 'widgets/common/button/', 'version': '1.22.0', 'label': label, 'id': wid, 'config': {
@@ -59,8 +60,8 @@ for k in [k for k in L if k.startswith(('layout_b', 'layout_h'))]: L.pop(k)
 # ---------- HOME ----------
 img('w_hero', 'Hero', 'fe_hero.jpg', 2400, 640, alt='Know the building before the call. Botetourt County Fire and EMS', scale='Fill')
 img('w_hero_s', 'Hero (phone)', 'fe_hero.jpg', 2400, 640, alt='Know the building before the call', scale='Fit')
-img('w_t_new', 'Tile: New preplan', 'tile_new.png', 900, 460, page_link('page_build'), 'New preplan. Walk a building and build its preplan. No sign-in.')
-img('w_t_upd', 'Tile: Update', 'tile_update.png', 900, 460, page_link('page_update'), 'Update a preplan with its preplan ID. No sign-in.')
+img('w_t_new', 'Tile: New preplan', 'tile_new.png', 900, 460, web_link(BUILDER + '?start=new', '_self'), 'New preplan. Walk a building and build its preplan. No sign-in.')
+img('w_t_upd', 'Tile: Update', 'tile_update.png', 900, 460, web_link(BUILDER + '?start=update', '_self'), 'Update a preplan with its preplan ID. No sign-in.')
 img('w_t_guide', 'Tile: Field guide', 'tile_guide.png', 900, 460, page_link('page_guide'), 'Field guide: what to capture.')
 img('w_t_map', 'Tile: Approved preplans', 'tile_map.png', 900, 460, web_link(FIELD), 'Approved preplans on the Field map. County sign-in.')
 btn('w_b_appr', 'Approvers button', 'Approvers: review queue (county sign-in)', web_link(DASH))
@@ -69,19 +70,19 @@ layout('layout_home_l', [
     box('w_hero', left='1.5%', top='14px', width='97%', height='31%'),
     box('w_t_new', left='1.5%', top='34%', width='48%', height='27%'), box('w_t_upd', left='50.5%', top='34%', width='48%', height='27%'),
     box('w_t_guide', left='1.5%', top='62.5%', width='48%', height='27%'), box('w_t_map', left='50.5%', top='62.5%', width='48%', height='27%'),
-    box('w_b_appr', left='25%', top='auto', bottom='14px', width='50%', height='52px')])
+    box('w_b_appr', left='25%', top='calc(100% - 66px)', width='50%', height='52px')])
 # iPad portrait
 layout('layout_home_m', [
     box('w_hero', left='2%', top='12px', width='96%', height='22%'),
     box('w_t_new', left='2%', top='25%', width='47.5%', height='30%'), box('w_t_upd', left='50.5%', top='25%', width='47.5%', height='30%'),
     box('w_t_guide', left='2%', top='57%', width='47.5%', height='30%'), box('w_t_map', left='50.5%', top='57%', width='47.5%', height='30%'),
-    box('w_b_appr', left='15%', top='auto', bottom='16px', width='70%', height='56px')])
+    box('w_b_appr', left='15%', top='calc(100% - 72px)', width='70%', height='56px')])
 # phone
 layout('layout_home_s', [
     box('w_hero_s', left='2%', top='6px', width='96%', height='14%'),
     box('w_t_new', left='4%', top='15%', width='92%', height='18%'), box('w_t_upd', left='4%', top='34%', width='92%', height='18%'),
     box('w_t_guide', left='4%', top='53%', width='92%', height='18%'), box('w_t_map', left='4%', top='72%', width='92%', height='18%'),
-    box('w_b_appr', left='4%', top='auto', bottom='10px', width='92%', height='48px')])
+    box('w_b_appr', left='4%', top='calc(100% - 58px)', width='92%', height='48px')])
 
 # ---------- NEW + UPDATE (map + form) ----------
 base_map = W['widget_4']
@@ -115,9 +116,11 @@ for k in ['layout_guide_l', 'layout_guide_m', 'layout_guide_s']: layout(k, [box(
 def pg(pid, label, lay, default=False):
     return {'id': pid, 'mode': 'FIT_WINDOW', 'type': 'NORMAL', 'layout': {'LARGE': lay + '_l', 'MEDIUM': lay + '_m', 'SMALL': lay + '_s'},
             'isDefault': default, 'isVisible': True, 'label': label, 'header': True, 'footer': False}
-c['pages'] = {'page_home': pg('page_home', 'Home', 'layout_home', True), 'page_build': pg('page_build', 'New preplan', 'layout_new'),
-              'page_update': pg('page_update', 'Update', 'layout_upd'), 'page_guide': pg('page_guide', 'Field guide', 'layout_guide')}
-c['pageStructure'] = [{'page_home': []}, {'page_build': []}, {'page_update': []}, {'page_guide': []}]
+c['pages'] = {'page_home': pg('page_home', 'Home', 'layout_home', True), 'page_guide': pg('page_guide', 'Field guide', 'layout_guide')}
+c['pageStructure'] = [{'page_home': []}, {'page_guide': []}]
+for k in ['widget_4', 'widget_s123', 'w_map_upd', 'w_form_upd', 'w_tip_new', 'w_tip_upd']: W.pop(k, None)
+for k in [k for k in L if k.startswith(('layout_new', 'layout_upd', 'layout_m'))]: L.pop(k)
+c['dataSources'] = {}
 W['widget_1']['config']['functionConfig']['linkParam'] = page_link('page_home')
 W['widget_2']['config']['functionConfig']['linkParam'] = page_link('page_home')
 # header: menu gets more room on iPad
