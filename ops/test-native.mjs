@@ -33,13 +33,16 @@ for (const mk of N.ORDER) {
   const wm = N.webmap(mk, 'https://x/FeatureServer', 'VIEWID', ids);
   ok(wm.operationalLayers.length + wm.tables.length === m.layers.length, mk + ': map has every layer');
   ok(wm.baseMap.title === 'Dark Gray Canvas', mk + ': dark basemap');
-  const brand = { header: { type: 'header', title: 'OLD', backgroundImageUrl: 'topo', size: 'medium' }, theme: { id: 'dark', type: 'resource' }, version: '5.2.0' };
+  const brand = { header: { type: 'header', title: 'OLD', backgroundImageURL: 'topo', logoImageURL: 'seal' }, theme: { id: 'user', type: 'resource' }, themeFile: { a: 1 }, version: '5.2.0' };
   const d = N.dashboard(mk, 'VIEWID', ids, 'MAPID', brand);
   const arcIds = new Set(d.arcadeDataSourceItems.map((a) => a.itemId));
   ok(d.desktopView.widgets.every((w) => !w.datasets || w.datasets.every((ds) => arcIds.has(ds.dataSource.itemId))), mk + ': every widget reads a defined source');
   const layoutIds = []; (function walk(e) { if (e.type === 'itemLayoutElement') layoutIds.push(e.id); (e.elements || []).forEach(walk); })(d.desktopView.layout.rootElement);
   ok(d.desktopView.widgets.every((w) => layoutIds.includes(w.id)) && layoutIds.length === d.desktopView.widgets.length, mk + ': every widget is placed');
-  ok(d.desktopView.headerElement.backgroundImageUrl === 'topo' && d.desktopView.headerElement.title === m.title.toUpperCase() && /BEACON/.test(d.desktopView.headerElement.subtitle), mk + ': branded header copied, own title');
+  ok(d.desktopView.header.backgroundImageURL === 'topo' && d.desktopView.header.logoImageURL === 'seal' && d.desktopView.header.title === m.title.toUpperCase() && /BEACON/.test(d.desktopView.header.subtitle), mk + ': branded header copied (topo art, seal), own title');
+  ok(d.theme.id === 'user' && d.version === '5.2.0', mk + ': BEACON theme and version copied');
+  const plain = N.dashboard(mk, 'VIEWID', ids, 'MAPID', {});
+  ok(plain.desktopView.header.backgroundImageURL && plain.desktopView.header.logoImageURL && plain.theme.type === 'builtIn', mk + ': falls back to the topo header and seal if the reference is unreadable');
   ok(brand.header.title === 'OLD', mk + ': reference header not modified');
   ok(d.arcadeDataSourceItems.every((a) => /FeatureSetByPortalItem\(p, 'VIEWID', \d+, \['\*'\], false\)/.test(a.script)), mk + ': Arcade reads the staff view');
   for (const L of m.lists) {

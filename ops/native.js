@@ -24,6 +24,7 @@
     // a branded BEACON dashboard whose header (topo art, seal, colors) and theme are copied
     refDashboard: '7dddb021e06f4a52922526bd380a78a7',
     headerImage: 'https://botetourt.maps.arcgis.com/sharing/rest/content/items/84ccebbc68bd4d64b67479d1e6d2fdbd/data',
+    seal: 'https://botetourt.maps.arcgis.com/sharing/rest/content/items/4a92157ef20543ffb1904ffa7591c227/resources/bcem_seal.png',
     basemap: { baseMapLayers: [{ id: 'dark', layerType: 'ArcGISTiledMapServiceLayer', url: 'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer', visibility: true, opacity: 1, title: 'Dark Gray Base' }], title: 'Dark Gray Canvas' }
   };
 
@@ -193,11 +194,12 @@
     var body = mapW ? { type: 'stackLayoutElement', orientation: 'col', id: uid(), width: 1, height: 0.84, elements: [item(mapW, 0.55, 1), listCol] } : Object.assign(listCol, { height: 0.84 });
     var layout = { type: 'dockingLayout', rootElement: { type: 'stackLayoutElement', orientation: 'row', id: uid(), width: 1, height: 1, elements: [
       { type: 'stackLayoutElement', orientation: 'col', id: uid(), width: 1, height: 0.16, elements: inds.map(function (x) { return item(x, 1 / Math.max(1, inds.length), 1); }) }, body] } };
-    var header = brand && brand.header ? JSON.parse(JSON.stringify(brand.header)) : { type: 'header', size: 'medium', showLogo: true, showTitle: true, showSubtitle: true, backgroundColor: B.navy, textColor: '#FFFFFF', backgroundImageUrl: B.headerImage, backgroundImageSizing: 'fit-height' };
+    var header = brand && brand.header ? JSON.parse(JSON.stringify(brand.header)) : { type: 'header', dashboardItemType: 'panel', textColor: '#FFFFFF', titleTextColor: '#FFFFFF', backgroundColor: B.navy,
+      logoImageURL: B.seal, logoSize: 'small', backgroundImageURL: B.headerImage, backgroundImageSizing: 'fit-height', normalBackgroundImagePlacement: 'left', horizontalBackgroundImagePlacement: 'top', showSignOutMenu: false, subtitlePlacement: 'sameLine', showMargin: false, menuContents: [] };
     header.title = N.dashTitle(mk).replace(/^BEACON /, '').toUpperCase(); header.subtitle = 'BEACON · Botetourt County Emergency Management';
-    var view = { type: 'desktop', settings: { allowElementResizing: false, allowReset: false }, layout: layout, widgets: W, headerElement: header };
+    var view = { type: 'desktop', settings: { allowElementResizing: false, allowReset: false }, layout: layout, widgets: W, header: header };
     return { version: (brand && brand.version) || '5.1.0', authoringApp: 'ArcGIS Dashboards', authoringAppVersion: (brand && brand.version) || '5.1.0', maxPaginationRecords: 50000, maxChartRecords: 10000, timeZone: 'system',
-      theme: (brand && brand.theme) || { id: 'dark', type: 'resource' }, arcadeDataSourceItems: arc, elementMappings: {}, desktopView: view };
+      theme: (brand && brand.theme && brand.themeFile) ? brand.theme : { id: 'dark', type: 'builtIn' }, arcadeDataSourceItems: arc, elementMappings: {}, desktopView: view };
   };
 
   // ---------- ArcGIS steps ----------
@@ -252,11 +254,21 @@
     return { id: it.id, url: url, owner: it.owner || A.user.username, ids: have };
   };
 
-  // header + theme of a branded BEACON dashboard, so new dashboards look like the rest of BEACON
+  // header, theme and theme file (themes/user.json) of a branded BEACON dashboard, so new dashboards look like the rest of BEACON
   N.brand = async function () {
-    try { var d = await A.req(P('/content/items/' + N.BRAND.refDashboard + '/data'), {}); var v = d.desktopView || {}; return { header: v.headerElement || null, theme: d.theme || null, version: d.version }; }
-    catch (e) { return {}; }
+    var out = {};
+    try { var d = await A.req(P('/content/items/' + N.BRAND.refDashboard + '/data'), {}); var v = d.desktopView || {}; out = { header: v.header || null, theme: d.theme || null, version: d.version }; } catch (e) { return {}; }
+    if (out.theme && out.theme.type === 'resource') {
+      try { out.themeFile = await A.req(P('/content/items/' + N.BRAND.refDashboard + '/resources/themes/' + out.theme.id + '.json'), {}); } catch (e) { out.theme = null; }
+    }
+    return out;
   };
+  async function putTheme(dash, brand) {
+    if (!brand.themeFile || !brand.theme) return;
+    var args = { resourcesPrefix: 'themes', fileName: brand.theme.id + '.json', text: JSON.stringify(brand.themeFile) };
+    var base = P('/content/users/' + dash.owner + '/items/' + dash.id);
+    try { await A.req(base + '/updateResources', args, true); } catch (e) { await A.req(base + '/addResources', args, true); }
+  }
 
   async function upsert(title, type, text, extra) {
     var it = await find(title, type);
@@ -275,6 +287,7 @@
     say(m.title + ': dashboard…');
     var brand = await N.brand();
     var dash = await upsert(N.dashTitle(mk), 'Dashboard', N.dashboard(mk, v.id, v.ids, map.id, brand), { tags: 'BEACON,Emergency Management,EM Ops', snippet: m.blurb, typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' });
+    await putTheme(dash, brand);
     var gs = await myGroups(), want = gs.filter(function (g) { return m.groups.some(function (re) { return re.test(g.title); }); }).map(function (g) { return g.id; });
     for (var x of [v, map, dash]) { await share(x, want); await protect(x).catch(function () {}); }
     out.push('map ' + (map.made ? 'created' : 'updated'), 'dashboard ' + (dash.made ? 'created' : 'updated'), want.length ? 'shared with ' + want.length + ' group(s)' : 'not shared (no matching group)');
