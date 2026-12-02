@@ -60,11 +60,11 @@ for k in [k for k in L if k.startswith(('layout_b', 'layout_h'))]: L.pop(k)
 # ---------- HOME ----------
 img('w_hero', 'Hero', 'fe_hero.jpg', 2400, 640, alt='Know the building before the call. Botetourt County Fire and EMS', scale='Fill')
 img('w_hero_s', 'Hero (phone)', 'fe_hero.jpg', 2400, 640, alt='Know the building before the call', scale='Fit')
-img('w_t_new', 'Tile: New preplan', 'tile_new.png', 900, 460, web_link(BUILDER + '?start=new', '_self'), 'New preplan. Walk a building and build its preplan. No sign-in.')
-img('w_t_upd', 'Tile: Update', 'tile_update.png', 900, 460, web_link(BUILDER + '?start=update', '_self'), 'Update a preplan with its preplan ID. No sign-in.')
+img('w_t_new', 'Tile: New preplan', 'tile_new.png', 900, 460, page_link('page_build'), 'New preplan. Walk a building and build its preplan. No sign-in.')
+img('w_t_upd', 'Tile: Update', 'tile_update.png', 900, 460, page_link('page_build'), 'Update a preplan with its preplan ID. No sign-in.')
 img('w_t_guide', 'Tile: Field guide', 'tile_guide.png', 900, 460, page_link('page_guide'), 'Field guide: what to capture.')
 img('w_t_map', 'Tile: Approved preplans', 'tile_map.png', 900, 460, web_link(FIELD), 'Approved preplans on the Field map. County sign-in.')
-btn('w_b_appr', 'Approvers button', 'Approvers: review queue (county sign-in)', web_link(DASH))
+btn('w_b_appr', 'Approvers button', 'Approvers: Preplan Review (county sign-in)', page_link('page_review'))
 # iPad landscape
 layout('layout_home_l', [
     box('w_hero', left='1.5%', top='14px', width='97%', height='31%'),
@@ -112,12 +112,22 @@ W['w_guide'] = {'uri': 'widgets/common/embed/', 'version': '1.22.0', 'label': 'F
                 'config': {'embedType': 'code', 'embedCode': open('guide.html').read(), 'expression': '', 'enableLabel': False, 'honorThemeFont': False}}
 for k in ['layout_guide_l', 'layout_guide_m', 'layout_guide_s']: layout(k, [box('w_guide', left='0%', top='0%', width='100%', height='100%')])
 
+# ---------- BUILD + REVIEW (the BEACON pages, embedded) ----------
+REVIEW = 'https://beacon-web.dmurray-5fa.workers.dev/preplan-review.html'
+def embed_url(wid, label, url):
+    W[wid] = {'uri': 'widgets/common/embed/', 'version': '1.22.0', 'label': label, 'id': wid,
+              'config': {'embedType': 'url', 'staticUrl': url, 'expression': '', 'embedCode': '', 'enableLabel': False, 'autoRefresh': False}}
+embed_url('w_build', 'Preplan Builder', BUILDER)
+embed_url('w_review', 'Preplan Review', REVIEW)
+for k in ['layout_build_l', 'layout_build_m', 'layout_build_s']: layout(k, [box('w_build', left='0%', top='0%', width='100%', height='100%')])
+for k in ['layout_review_l', 'layout_review_m', 'layout_review_s']: layout(k, [box('w_review', left='0%', top='0%', width='100%', height='100%')])
+
 # ---------- pages ----------
 def pg(pid, label, lay, default=False):
     return {'id': pid, 'mode': 'FIT_WINDOW', 'type': 'NORMAL', 'layout': {'LARGE': lay + '_l', 'MEDIUM': lay + '_m', 'SMALL': lay + '_s'},
             'isDefault': default, 'isVisible': True, 'label': label, 'header': True, 'footer': False}
-c['pages'] = {'page_home': pg('page_home', 'Home', 'layout_home', True), 'page_guide': pg('page_guide', 'Field guide', 'layout_guide')}
-c['pageStructure'] = [{'page_home': []}, {'page_guide': []}]
+c['pages'] = {'page_home': pg('page_home', 'Home', 'layout_home', True), 'page_build': pg('page_build', 'Build', 'layout_build'), 'page_review': pg('page_review', 'Review', 'layout_review'), 'page_guide': pg('page_guide', 'Field guide', 'layout_guide')}
+c['pageStructure'] = [{'page_home': []}, {'page_build': []}, {'page_review': []}, {'page_guide': []}]
 for k in ['widget_4', 'widget_s123', 'w_map_upd', 'w_form_upd', 'w_tip_new', 'w_tip_upd']: W.pop(k, None)
 for k in [k for k in L if k.startswith(('layout_new', 'layout_upd', 'layout_m'))]: L.pop(k)
 c['dataSources'] = {}
