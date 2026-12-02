@@ -39,7 +39,9 @@
   function done() { var w = document.getElementById('pprWait'); if (w) w.remove(); }
   function base() { return R.mode === 'review' ? SVC.review : SVC.prot; }
   async function ids(url) { if (R.ids && R.ids[url]) return R.ids[url]; var j = await A.req(url, {}); var o = {}; (j.layers || []).concat(j.tables || []).forEach(function (x) { o[x.name] = x.id; }); if (o.Preplan_Sites == null) throw new Error('no Preplan_Sites'); (R.ids = R.ids || {})[url] = o; return o; }
-  function L(name) { return base() + '/' + R.ids[base()][name]; }
+  // chiefs/ICs (library mode): child rows come from the joined approved-only views (the Protected view keeps only sites + photos since Dec 2)
+  var JOIN = { Preplan_Features: 'BOCO_Preplans_Prot_Features', Preplan_Footprints: 'BOCO_Preplans_Prot_Footprints', Preplan_Hazmat: 'BOCO_Preplans_Prot_Hazmat', Preplan_Contacts: 'BOCO_Preplans_Prot_Contacts' };
+  function L(name) { if (R.mode === 'library' && JOIN[name]) return S.base + JOIN[name] + '/FeatureServer/0'; return base() + '/' + R.ids[base()][name]; }
   async function all(layer, where, o) { o = o || {}; var out = [], off = 0; for (;;) { var r = await A.req(layer + '/query', Object.assign({ where: where, outFields: o.fields || '*', returnGeometry: !!o.geom, outSR: 4326, resultOffset: off, resultRecordCount: 1000, orderByFields: o.order || '' }, o.extra || {})); out = out.concat(r.features || []); if (!r.exceededTransferLimit || !(r.features || []).length) return out; off += r.features.length; } }
 
   // ---------- boot and access ----------
@@ -62,7 +64,8 @@
     wait('Opening preplans…');
     try {
       var self = await A.req(A.portal + '/sharing/rest/community/self'); A.user = { username: self.username, name: self.fullName };
-      try { await ids(SVC.review); R.mode = 'review'; } catch (e) { try { await ids(SVC.prot); R.mode = 'library'; } catch (e2) { R.mode = null; } }
+      var asLib = /[?&]view=library\b/.test(location.search);
+      try { if (asLib) throw new Error('library view asked for'); await ids(SVC.review); R.mode = 'review'; } catch (e) { try { await ids(SVC.prot); R.mode = 'library'; } catch (e2) { R.mode = null; } }
     } catch (e) { done(); if (/token|Invalid|expired/i.test(e.message)) { A.signOut(); return signInCard(); } return msgCard('Could not reach ArcGIS', E(e.message), true); }
     done();
     if (!R.mode) return msgCard('No access to preplans yet', 'Signed in as <b>' + E(me()) + '</b>, but this account isn\'t in a preplan group. Approvers need <b>BOCO Role – Preplans (Review)</b> (with a Survey123 user type); chiefs and ICs need <b>BOCO Role – Preplans (Protected)</b>. Ask Emergency Management to add you.', true);
@@ -143,7 +146,8 @@
     var f = (s.features || [])[0]; if (!f) throw new Error('That preplan isn\'t there any more (or this account can\'t see it).');
     out.site = f.attributes; out.ll = ll(f);
     var w = "parentglobalid = '" + gq(f.attributes.GlobalID) + "'";
-    var got = await Promise.all(TABLES.map(function (t) { return id[t] == null ? [] : all(url + '/' + id[t], w, { geom: t === 'Preplan_Features' || t === 'Preplan_Footprints', order: 'OBJECTID' }).catch(function () { return []; }); }));
+    var cu = function (t) { return url === SVC.prot && JOIN[t] ? S.base + JOIN[t] + '/FeatureServer/0' : id[t] == null ? null : url + '/' + id[t]; };
+    var got = await Promise.all(TABLES.map(function (t) { return !cu(t) ? [] : all(cu(t), w, { geom: t === 'Preplan_Features' || t === 'Preplan_Footprints', order: 'OBJECTID' }).catch(function () { return []; }); }));
     out.feats = got[0].map(function (x) { var a = x.attributes; a._ll = ll(x); return a; });
     out.fps = got[1].map(function (x) { var a = x.attributes; a._rings = ((x.geometry && x.geometry.rings) || []).map(function (r) { return r.map(function (p) { return [p[1], p[0]]; }); }); return a; });
     out.haz = got[2].map(function (x) { return x.attributes; }); out.con = got[3].map(function (x) { return x.attributes; }); out.pho = got[4].map(function (x) { return x.attributes; });

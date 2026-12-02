@@ -25,9 +25,15 @@
   function capsSame(a, b) { var n = function (x) { return String(x || '').split(',').map(function (y) { return y.trim(); }).filter(Boolean).sort().join(','); }; return n(a) === n(b); }
   // Nov 30 approval-only design: the Protected sites view shows approved preplans only (Pending stays in Review)
   function approvedOnly(spec) { var pv = spec.views.find(function (v) { return v.name === spec.names.protected; }), l0 = pv && pv.layers.find(function (l) { return l.id === 0; }); if (l0 && !l0.where) l0.where = "status = 'Approved'"; return spec; }
+  // Dec 2: the field views carry only what still reads them. Map features, outlines, hazmat and contacts come from the joined
+  // approved-only views (Tac_* / Prot_*); the Tactical view keeps the sites layer, the Protected view the sites layer and Photos
+  // (attachments can't be joined). Without this, a rerun would add the old child layers back.
+  function slimFieldViews(spec) { var keep = {}; keep[spec.names.tactical] = ['Preplan_Sites']; keep[spec.names.protected] = ['Preplan_Sites', 'Preplan_Photos'];
+    spec.views.forEach(function (v) { var k = keep[v.name]; if (!k) return; v.layers = v.layers.filter(function (lv) { var l = spec.layers.find(function (x) { return x.id === lv.id; }); return l && k.indexOf(l.name) >= 0; }); }); return spec; }
+  function fix(spec) { return slimFieldViews(approvedOnly(spec)); }
   PP.loadSpec = function () {
-    if (OPS.PREPLAN_SPEC) return Promise.resolve(S = approvedOnly(OPS.PREPLAN_SPEC));
-    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=5'; s.onload = function () { S = OPS.PREPLAN_SPEC && approvedOnly(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
+    if (OPS.PREPLAN_SPEC) return Promise.resolve(S = fix(OPS.PREPLAN_SPEC));
+    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=5'; s.onload = function () { S = OPS.PREPLAN_SPEC && fix(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
   };
   // the joined approved-only views (built by hand Nov 30; ArcGIS allows one joined layer per view). Checked, never rebuilt here.
   var RESTRICTED = "site_occupancy NOT IN ('Ambulatory health care', 'Critical infrastructure / utility', 'Day care', 'Detention / correctional', 'Educational (school)', 'Government', 'Health care (hospital, nursing home)', 'Residential board and care')";
@@ -173,7 +179,7 @@
         if (lv.where && (li.viewDefinitionQuery || '') !== lv.where) problems.push(name + ': filter not applied');
         var still = lv.hide.filter(function (n) { return (li.fields || []).some(function (f) { return f.name === n; }); }); if (still.length) problems.push(name + ' still shows ' + still.join(', '));
       }
-      if (lv.id === 0 && v.layers.length > 1 && !(li.relationships || []).length) problems.push('Preplan_Sites lost its links to the related tables in this view (the Survey123 form needs them)');
+      if (lv.id === 0 && (v.name === S.names.intake || v.name === S.names.review) && !(li.relationships || []).length) problems.push('Preplan_Sites lost its links to the related tables in this view (the Survey123 form needs them)');
     }
     if (!capsSame(info.caps, v.caps)) await A.req(admin(url) + '/updateDefinition', { updateDefinition: { capabilities: v.caps } }, true);
     if (v.name === S.names.intake) await A.req(admin(url) + '/updateDefinition', { updateDefinition: { editorTrackingInfo: { enableEditorTracking: true, enableOwnershipAccessControl: true, allowOthersToQuery: false, allowOthersToUpdate: false, allowOthersToDelete: false, allowAnonymousToQuery: false, allowAnonymousToUpdate: false, allowAnonymousToDelete: false } } }, true).catch(function () {});
