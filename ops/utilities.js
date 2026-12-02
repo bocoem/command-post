@@ -201,6 +201,45 @@
     var keep = {}; UT.FIELDS.forEach(function (f) { keep[f[0]] = f; });
     return rows.map(function (r) { var a = {}; Object.keys(r.attributes).forEach(function (k) { var f = keep[k], v = r.attributes[k]; if (!f || v === '' || v == null) return; if (f[1] === 'String') v = String(v).slice(0, f[3]); a[k] = v; }); return { attributes: a, geometry: r.geometry }; });
   };
+  // BEACON maps that get the utility layers as an option (switched off). Public maps are left out on purpose:
+  // the service is staff-only, so a public viewer would get a sign-in prompt.
+  UT.MAPS = [
+    ['e54a8b90191947ad938ba6ece3d7a696', 'Emergency Management-Internal Map (Overwatch, EM Watch)'],
+    ['940cb2e85c464cea9f70940d3d08e922', 'EM Operations Map'],
+    ['c52f211def554d27aff2348a9bf6da52', 'Emergency Management-Internal Map (Fire & EMS Dashboard)'],
+    ['643f5ee7b44c4be0881e0d43d415f2a6', 'EM Leadership Map'],
+    ['b7aca471ede944179e648958835cc187', 'BEACON Countywide Operations Map'],
+    ['9de8488e071444a4b400c3dd77238bc2', 'BEACON Critical Infrastructure (staff map)'],
+    ['362861a31c794c969c8fd942a562a69b', 'BEACON Flood Watch (staff map)'],
+    ['004fb0d02ca54a8db02d49aa4c335748', 'BEACON Resources & Requests (staff map)'],
+    ['2afbd3963e234abc8ea8663a2ec5ad96', 'BEACON Commodity PODs (staff map)'],
+    ['7a34176907524393b83da1131cdd7d81', 'BEACON Access & Functional Needs (staff map)'],
+    ['3968448a8d564a498e2311c3a151a053', 'BOCO Damage Assessment - Command Map'],
+    ['284f9632bc964d419fbc1efb2195edca', 'BOCO Damage Assessment - Tasking'],
+    ['4027d85fb4654658ac569f5418cbfd5e', 'BOCO DA Teams - Field Collection'],
+    ['ccd2285efbac49dfa70f1c2945b060b2', 'Public Assistance Dashboard (DA staff)'],
+    ['ad07532a2ffd47bd91eb0242cb42f8b4', 'BEACON Preplans - Field'],
+    ['a9967586d57141c39049af828979eee6', 'BEACON Preplans - Protected'],
+    ['828e94dd7340451cb4d048d7ff2e9eb0', 'BOCO Evacuation Origins Map (EOC)'],
+    ['9e13c2e804e6497ca6caecfc790bb7dd', 'CalTopo Live Tracking']
+  ];
+  UT.GROUP_ID = 'beacon_utilities';
+  UT.popup = function () { return { title: '{asset_type}: {name}', fieldInfos: UT.FIELDS.map(function (f) { return { fieldName: f[0], label: f[2], visible: !/^(asset_id|source_id|lifeline)$/.test(f[0]) }; }), description: null, showAttachments: false }; };
+  // One switched-off group with the sector groups inside; turning the group on shows lines, substations and sites (towers/poles and federal stay off).
+  UT.group = function (url, ids) {
+    var order = ['Electric', 'Gas and pipelines', 'Communications', 'Water', 'Federal reference'], sub = {};
+    UT.LAYERS.forEach(function (l) { if (ids[l.name] == null) return; (sub[l.grp] = sub[l.grp] || []).push({ id: UT.GROUP_ID + '_' + l.name, title: l.title, url: url + '/' + ids[l.name], layerType: 'ArcGISFeatureLayer', visibility: l.k !== 'eStruct', opacity: 1, popupInfo: UT.popup() }); });
+    return { id: UT.GROUP_ID, title: 'Utility infrastructure (reference, not for locating)', layerType: 'GroupLayer', visibility: false, opacity: 1,
+      layers: order.filter(function (g) { return sub[g]; }).map(function (g) { return { id: UT.GROUP_ID + '_' + g.replace(/\W/g, ''), title: g, layerType: 'GroupLayer', visibility: g !== 'Federal reference', layers: sub[g].slice().reverse() }; }).reverse() };
+  };
+  // put the group on top of a map's layer list, replacing an older copy; nothing else in the map changes
+  UT.addGroup = function (data, url, ids) {
+    var d = JSON.parse(JSON.stringify(data || {}));
+    d.operationalLayers = (d.operationalLayers || []).filter(function (l) { return l.id !== UT.GROUP_ID; });
+    d.operationalLayers.push(UT.group(url, ids));
+    return d;
+  };
+
   UT.webmap = function (url, ids) {
     var grp = {}, order = ['Electric', 'Gas and pipelines', 'Communications', 'Water', 'Federal reference'];
     UT.LAYERS.forEach(function (l) { (grp[l.grp] = grp[l.grp] || []).push({ id: l.name, title: l.title, url: url + '/' + ids[l.name], layerType: 'ArcGISFeatureLayer', visibility: l.grp !== 'Federal reference' && l.k !== 'eStruct', opacity: 1, popupInfo: { title: '{asset_type}: {name}', fieldInfos: UT.FIELDS.map(function (f) { return { fieldName: f[0], label: f[2], visible: !/^(asset_id|source_id|lifeline)$/.test(f[0]) }; }), description: null, showAttachments: false } }); });
@@ -285,7 +324,7 @@
     // editing is on only while loading; everyone else gets read-only layers
     await A.req(admin(s.url) + '/updateDefinition', { updateDefinition: { capabilities: 'Create,Delete,Query,Update,Editing,Extract' } }, true);
     try { for (var l of UT.LAYERS) counts[l.name] = await load(s.url, s.ids[l.name], L[l.k], say, l.name); }
-    finally { await A.req(admin(s.url) + '/updateDefinition', { updateDefinition: { capabilities: 'Query,Extract' } }, true).catch(function (e) { console.warn('could not turn editing off', e); }); }
+    finally { await A.req(admin(s.url) + '/updateDefinition', { updateDefinition: { capabilities: 'Query,Extract,Sync', syncEnabled: true } }, true).catch(function (e) { console.warn('could not turn editing off', e); }); }
     // staff map
     var map = await find(UT.MAP, 'Web Map'), text = JSON.stringify(UT.webmap(s.url, s.ids));
     if (map) await A.req(P('/content/users/' + map.owner + '/items/' + map.id + '/update'), { text: text }, true);
@@ -296,7 +335,37 @@
       if (gids.length) await A.req(P('/content/users/' + x.owner + '/items/' + x.id + '/share'), { everyone: false, org: false, groups: gids.join(',') }, true).catch(function () {});
       await A.req(P('/content/users/' + x.owner + '/items/' + x.id + '/protect'), {}, true).catch(function () {});
     }
-    var rec = { svc: s.item.id, map: map.id, at: today, counts: counts, groups: gids.length }; CP.store.setPref('utilityLayers', rec);
+    var rec = Object.assign(CP.store.prefs().utilityLayers || {}, { svc: s.item.id, map: map.id, at: today, counts: counts, groups: gids.length }); CP.store.setPref('utilityLayers', rec);
+    say('Adding to BEACON maps'); try { await UT.addToMaps(say); } catch (e) { console.warn('maps', e); }
+    return CP.store.prefs().utilityLayers;
+  };
+
+  UT.addToMaps = async function (say) {
+    say = say || function () {};
+    var it = await find(UT.SERVICE, 'Feature Service'); if (!it) throw new Error('Build the utility layers first');
+    var full = await A.req(P('/content/items/' + it.id), {}), info = await A.req(full.url, {}), ids = {}; (info.layers || []).forEach(function (x) { ids[x.name] = x.id; });
+    // offline Field Maps maps need every layer to support sync (download only; editing stays off)
+    if (!/Sync/.test(info.capabilities || '')) { say('Turning on offline download'); await A.req(admin(full.url) + '/updateDefinition', { updateDefinition: { capabilities: 'Query,Extract,Sync', syncEnabled: true } }, true); }
+    var done = [], skipped = [], audience = {};
+    for (var m of UT.MAPS) {
+      try {
+        var item = await A.req(P('/content/items/' + m[0]), {});
+        if (item.access === 'public') { skipped.push(item.title + ' (public)'); continue; }
+        say('Adding to ' + item.title);
+        var data = await A.req(P('/content/items/' + m[0] + '/data'), {});
+        // backup of the map as it was, kept in the map item's own resources
+        await A.req(P('/content/users/' + item.owner + '/items/' + item.id + '/addResources'), { fileName: 'before_utilities_' + new Date().toISOString().slice(0, 10) + '.json', resourcesPrefix: 'claudeBackup', text: JSON.stringify(data) }, true).catch(function () {});
+        var upd = await A.req(P('/content/users/' + item.owner + '/items/' + item.id + '/update'), { text: JSON.stringify(UT.addGroup(data, full.url, ids)) }, true);
+        if (upd.success === false) throw new Error('update refused');
+        var g = await A.req(P('/content/items/' + item.id + '/groups'), {}).catch(function () { return {}; });
+        (g.admin || []).concat(g.member || [], g.other || []).forEach(function (x) { if (/^BOCO (Access|Role|Device) /.test(x.title)) audience[x.id] = x.title; });
+        done.push(item.title);
+      } catch (e) { skipped.push(m[1] + ' (' + OPS.errText(e) + ')'); }
+    }
+    // everyone who can open those maps can also see the layers (staff groups only, never public or SYSTEM groups)
+    var gids = Object.keys(audience), map = await find(UT.MAP, 'Web Map');
+    for (var x of [it, map]) if (x && gids.length) await A.req(P('/content/users/' + x.owner + '/items/' + x.id + '/share'), { everyone: false, org: false, groups: gids.join(',') }, true).catch(function () {});
+    var rec = CP.store.prefs().utilityLayers || {}; rec.maps = done; rec.mapsAt = Date.now(); rec.skipped = skipped; rec.audience = gids.map(function (k) { return audience[k]; }); CP.store.setPref('utilityLayers', rec);
     return rec;
   };
 
@@ -304,9 +373,15 @@
     var r = CP.store.prefs().utilityLayers;
     var links = r ? ' <a href="' + A.portal + '/home/item.html?id=' + r.svc + '" target="_blank" rel="noopener">layers</a> · <a href="' + A.portal + '/apps/mapviewer/index.html?webmap=' + r.map + '" target="_blank" rel="noopener">staff map</a>' : '';
     var cnt = r ? '<div class="dim" style="font-size:12.5px">' + Object.keys(r.counts).map(function (k) { return E(k.replace(/_/g, ' ')) + ' ' + r.counts[k]; }).join(' · ') + ' · refreshed ' + E(OPS.ago(r.at)) + ' ago</div>' : '';
-    return '<div class="card" style="margin-top:14px;border-left:4px solid var(--gold)"><h3>' + I('build') + 'Utility infrastructure<span class="x"><button class="btn sm' + (r ? '' : ' pri') + '" data-act="utilBuild"' + (canPub ? '' : ' disabled') + '>' + I(r ? 'refresh' : 'play') + (r ? 'Refresh' : 'Build') + '</button></span></h3>'
+    return '<div class="card" style="margin-top:14px;border-left:4px solid var(--gold)"><h3>' + I('build') + 'Utility infrastructure<span class="x"><button class="btn sm' + (r ? '' : ' pri') + '" data-act="utilBuild"' + (canPub ? '' : ' disabled') + '>' + I(r ? 'refresh' : 'play') + (r ? 'Refresh' : 'Build') + '</button>' + (r ? ' <button class="btn sm" data-act="utilMaps"' + (canPub ? '' : ' disabled') + '>' + I('map') + 'Add to BEACON maps</button>' : '') + '</span></h3>'
       + '<p class="dim" style="margin-top:0">Power lines, towers and poles, substations, pipelines and markers, communications sites and water facilities for the county, pulled at full detail from OpenStreetMap and the federal archives into <b>' + E(UT.SERVICE) + '</b> (one schema on every layer), with a staff map that adds the county water/sewer layers. Shared to the EM access groups only. Reference data: not for locating.' + links + '</p>' + cnt
-      + '<div id="utilLog" class="mono" style="font-size:12.5px;white-space:pre-wrap">' + E(OPS._utilLog || '') + '</div></div>';
+      + (r && r.maps ? '<div class="dim" style="font-size:12.5px">In ' + r.maps.length + ' maps as a switched-off layer group' + (r.skipped && r.skipped.length ? '; skipped: ' + E(r.skipped.join(', ')) : '') + '</div>' : '') + '<div id="utilLog" class="mono" style="font-size:12.5px;white-space:pre-wrap">' + E(OPS._utilLog || '') + '</div></div>';
+  };
+  OPS.act.utilMaps = async function () {
+    var say = function (t) { OPS._utilLog = '… ' + t; var b = document.getElementById('utilLog'); if (b) b.textContent = OPS._utilLog; };
+    try { var r = await UT.addToMaps(say); OPS._utilLog = '✓ Added to ' + r.maps.length + ' maps (off by default)' + (r.skipped.length ? '; skipped ' + r.skipped.length : '') + '; shared to ' + r.audience.length + ' staff groups'; U.toast('Utility layers added to the BEACON maps', 'ok', 5000); }
+    catch (e) { console.warn(e); OPS._utilLog = '✗ ' + OPS.errText(e); }
+    OPS.repaint();
   };
   OPS.act.utilBuild = async function () {
     var box = function () { return document.getElementById('utilLog'); }, say = function (t) { OPS._utilLog = '… ' + t; var b = box(); if (b) b.textContent = OPS._utilLog; };

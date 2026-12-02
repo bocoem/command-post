@@ -62,4 +62,14 @@ const c = UT.clean([{ attributes: { name: 'x'.repeat(500), bogus: 1, voltage_kv:
 ok(c.name.length === 200 && !('bogus' in c) && !('voltage_kv' in c), 'clean trims strings, drops unknown/empty fields');
 const wm = UT.webmap('https://x/FeatureServer', Object.fromEntries(UT.LAYERS.map((l, i) => [l.name, i])));
 ok(wm.operationalLayers.length === 5 && wm.operationalLayers.every((g) => g.layerType === 'GroupLayer'), 'web map: 5 sector groups');
+const ids = Object.fromEntries(UT.LAYERS.map((l, i) => [l.name, i]));
+const before = { operationalLayers: [{ id: 'cad', title: 'CAD calls', visibility: true }, { id: UT.GROUP_ID, title: 'old copy' }], baseMap: { title: 'keep me' }, applicationProperties: { x: 1 } };
+const after = UT.addGroup(before, 'https://x/FeatureServer', ids);
+const grp = after.operationalLayers[after.operationalLayers.length - 1];
+ok(after.operationalLayers.length === 2 && after.operationalLayers[0].id === 'cad' && after.baseMap.title === 'keep me' && after.applicationProperties.x === 1, 'addGroup keeps the map as it was and replaces an older copy');
+ok(grp.id === UT.GROUP_ID && grp.visibility === false && grp.layerType === 'GroupLayer', 'utility group added on top, switched off');
+const leaves = grp.layers.flatMap((g) => g.layers);
+ok(leaves.length === 11 && leaves.find((l) => /Electric_Structures/.test(l.id)).visibility === false && grp.layers.find((g) => g.title === 'Federal reference').visibility === false, '11 layers inside; towers/poles and federal start off inside the group');
+ok(before.operationalLayers.length === 2 && before.operationalLayers[1].title === 'old copy', 'input map not changed in place');
+ok(UT.MAPS.length === 18 && new Set(UT.MAPS.map((m) => m[0])).size === 18, '18 target maps, no duplicates');
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
