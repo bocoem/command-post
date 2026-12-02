@@ -18,4 +18,6 @@ near('OH1 sprinkler total', f.sprinkler('oh1').total, 498);
 const s = f.shuttle(3000, 5, 3, 3, 35); near('shuttle trip', s.trip, 18.3, 0.1); near('shuttle gpm', s.gpm, 148);
 const w = f.nfpa1142(40, 30, 10, 7, 1.5, false); near('NFPA 1142 house', w.gallons, 2571);
 near('NFPA 1142 minimum', f.nfpa1142(20, 20, 8, 7, 1, false).min, 2000);
+near('NFA caps at 3 floors', f.nfa(50, 40, 5, 0).p100, 2000);
+near('shuttle with no trip time is not a number', isNaN(f.shuttle(3000, 0, 0, 0, 35).gpm) ? 1 : 0, 1);
 if (bad) { console.log(bad + ' failed'); process.exit(1); } console.log('all calc checks pass');

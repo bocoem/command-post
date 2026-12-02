@@ -19,9 +19,9 @@
   var f = {
     // NFA quick calc: (L x W / 3) per involved floor, x % involvement, + 25% of that per exposure
     nfa: function (L, W, floors, exposures) {
-      var area = L * W, one = area / 3, fl = Math.max(1, floors || 1), base = one * fl, ex = Math.max(0, exposures || 0);
+      var area = L * W, one = area / 3, fl = Math.min(3, Math.max(1, Math.round(floors) || 1)), base = one * fl, ex = Math.max(0, exposures || 0);
       var at = function (p) { var b = base * p; return r0(b + b * 0.25 * ex); };
-      return { area: area, perFloor: r0(one), p25: at(0.25), p50: at(0.5), p75: at(0.75), p100: at(1) };
+      return { area: area, floors: fl, perFloor: r0(one), p25: at(0.25), p50: at(0.5), p75: at(0.75), p100: at(1) };
     },
     iowa: function (L, W, H) { return r0(L * W * H / 100); }, // Iowa State: room volume (cu ft) / 100, for a 30-second knockdown
     // NFPA 291 flow test
@@ -35,7 +35,7 @@
     elev: function (ft) { return ft * 0.434; },
     pdp: function (np, fl, app, elev) { return np + fl + (app || 0) + (elev || 0); },
     sprinkler: function (key, areaOverride) { var h = HAZ[key], a = areaOverride || h.a, s = h.d * a * 1.1; return { density: h.d, area: a, sprinkler: r0(s), hose: h.hose, total: r0(s + h.hose) }; }, // +10% for overage/imbalance
-    shuttle: function (gal, fillMin, dumpMin, miles, mph) { var trip = fillMin + dumpMin + 2 * (miles / (mph || 35)) * 60; return { trip: r1(trip), gpm: r0(gal * 0.9 / trip) }; }, // 90% of tank usable
+    shuttle: function (gal, fillMin, dumpMin, miles, mph) { var trip = fillMin + dumpMin + 2 * (miles / (mph > 0 ? mph : 35)) * 60; return { trip: r1(trip), gpm: trip > 0 ? r0(gal * 0.9 / trip) : NaN }; }, // 90% of tank usable
     nfpa1142: function (L, W, H, ohc, cc, exposed) { var v = L * W * H, ws = v / ohc * cc * (exposed ? 1.5 : 1); return { volume: v, gallons: r0(ws), min: ws < 2000 ? 2000 : null }; }
   };
 
@@ -49,7 +49,7 @@
 
   var FORMS = {
     flow: function (o) {
-      return '<div class="ccg">' + inp('L', 'Length (ft)', o.L) + inp('W', 'Width (ft)', o.W) + inp('F', 'Floors involved', o.floors || 1, 'NFA counts the fire floor and the floors above it, up to 3', 1) + inp('X', 'Exposures', o.exposures || 0, 'Add 25% of the fire flow for each exposed side or building', 1) + inp('H', 'Ceiling height (ft), for the Iowa formula', 8) + '</div>' +
+      return '<div class="ccg">' + inp('L', 'Length (ft)', o.L) + inp('W', 'Width (ft)', o.W) + inp('F', 'Floors involved', 1, 'NFA counts the fire floor and the floors above it, up to 3' + (o.stories > 1 ? '. This building has ' + E(o.stories) + ' stories above ground.' : ''), 1) + inp('X', 'Exposures', o.exposures || 0, 'Add 25% of the fire flow for each exposed side or building', 1) + inp('H', 'Ceiling height (ft), for the Iowa formula', 8) + '</div>' +
         (o.sqft && !(o.L && o.W) ? '<p class="dim cchelp">The preplan says the largest floor is ' + E(o.sqft) + ' sq ft. Enter its length and width, or a square of that size is used.</p>' : '');
     },
     hyd: function () {
@@ -84,7 +84,7 @@
       if (!(L > 0 && W > 0) && o.sqft > 0) { L = W = Math.sqrt(o.sqft); }
       if (!(L > 0 && W > 0)) return '<p class="dim">Enter length and width.</p>';
       var n = f.nfa(L, W, v(bg, 'F') || 1, v(bg, 'X') || 0), H = v(bg, 'H');
-      return out([['Area', r0(n.area).toLocaleString() + ' sq ft'], ['25% involved', gpm(n.p25)], ['50% involved', gpm(n.p50)], ['75% involved', gpm(n.p75)], ['Fully involved', gpm(n.p100), 1]]) +
+      return out([['Area', r0(n.area).toLocaleString() + ' sq ft' + (n.floors > 1 ? ' × ' + n.floors + ' floors' : '')], ['25% involved', gpm(n.p25)], ['50% involved', gpm(n.p50)], ['75% involved', gpm(n.p75)], ['Fully involved', gpm(n.p100), 1]]) +
         (H > 0 ? out([['Iowa formula (one compartment, 30-second knockdown)', gpm(f.iowa(L, W, H))]]) : '') +
         '<p class="dim cchelp">Rough line count: 1¾" ≈ 150–185 gpm, 2½" ≈ 250–325 gpm, master stream ≈ 500–1,000 gpm. Above about 50% involvement, plan for defensive operations.</p>';
     },
@@ -113,7 +113,7 @@
     },
     water: function (bg) {
       var h = '', s = f.shuttle(v(bg, 'Tg'), v(bg, 'Tf') || 0, v(bg, 'Td') || 0, v(bg, 'Tm') || 0, v(bg, 'Ts') || 35), n = v(bg, 'Tn') || 1, need = v(bg, 'Tr');
-      if (v(bg, 'Tg') > 0) {
+      if (v(bg, 'Tg') > 0 && isFinite(s.gpm)) {
         h += out([['Round trip per tanker', s.trip + ' min'], ['One tanker keeps up', gpm(s.gpm)], [n + ' tanker' + (n === 1 ? '' : 's') + ' keep up', gpm(s.gpm * n), 1]]);
         if (need > 0) h += out([['Tankers for ' + gpm(need), Math.ceil(need / s.gpm) + ' (same size and times)']]);
       }

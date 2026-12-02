@@ -588,7 +588,7 @@
   act.refresh = function () { PB.lists = null; PB.aud = null; render(); return refresh(); };
   act.signin = function () { A.signIn(); };
   act.seg = function (a) { if (PB.ro && !/^row\|/.test(a)) return; var p = a.split('|'), obj = p[0] === 'row' ? PB.rowTmp : PB.d.site; obj[p[1]] = obj[p[1]] === p[2] && !(S.site[p[1]] || {}).req ? '' : p[2]; if (p[0] === 'row') return PB.rowPaint && PB.rowPaint(); touch(true); render(); };
-  act.calc = function () { if (!CP.calc) return; var st = (PB.d && PB.d.site) || {}; CP.calc.open({ tab: 'flow', sqft: +st.footprint_sqft || null, floors: Math.min(3, +st.stories_above || 1) }); };
+  act.calc = function () { if (!CP.calc) return; var st = (PB.d && PB.d.site) || {}; CP.calc.open({ tab: 'flow', sqft: +st.footprint_sqft || null, stories: +st.stories_above || null }); };
   act.newupd = function () { return act.new('update'); };
   act.new = function (mode, pre) {
     var upd = mode === 'update'; pre = pre || {};
