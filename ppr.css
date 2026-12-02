@@ -151,9 +151,9 @@
 .pkv{display:grid;grid-template-columns:92px 1fr;gap:6px;padding:2px 0;border-bottom:1px dotted #ccc}.pkv span{font-weight:700;color:#444}
 .ptac{white-space:pre-wrap;margin:0;font-size:11pt}
 .ppage p{margin:0 0 4px;white-space:pre-wrap}
-.ppage .pprfields.p{grid-template-columns:1fr 1fr;gap:0 10px}
+.ppage .pprfields.p{grid-template-columns:1fr;gap:0}
 .ppage .pprf{background:none;padding:2px 0;border-bottom:1px dotted #ccc;border-radius:0;flex-direction:row;gap:6px;justify-content:space-between}
-.ppage .pprf span{color:#555;font-size:8.5pt}.ppage .pprf b{color:#111;font-size:9.5pt;text-align:right}
+.ppage .pprf span{color:#555;font-size:8.5pt}.ppage .pprf b{color:#111;font-size:9.5pt;text-align:right;max-width:65%}
 .ppage .pprf.empty{display:none}.ppage .pprf.ch{outline:0;background:none}.ppage .pprf.ch span::after,.ppage .pprf em{display:none}
 .ppage .pprtab{font-size:9pt}.ppage .pprtab th{color:#555;border-bottom:1.5px solid #111}.ppage .pprtab td{border-bottom:1px solid #ddd;padding:4px 6px}
 .ppage .pprempty{border:0;padding:2px 0;text-align:left;color:#666}
