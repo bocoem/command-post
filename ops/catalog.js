@@ -80,7 +80,7 @@
 
   var R4 = ['em', 'so', 'fire', 'disp'];
   var OFF = 'Works offline · save to home screen', HOME = 'Save to home screen', S1 = 'Survey123 app or browser';
-  var RESP = 'For responders: no sign-in, but don\'t post the link publicly.';
+  var RESP = 'For responders only: don\'t post the link publicly.';
 
   var TOOLS = [
     // ---------- Incident Command & Field ----------
