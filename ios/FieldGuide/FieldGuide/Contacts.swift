@@ -7,8 +7,51 @@ struct GuideContact: Identifiable, Hashable {
     let number: String          // as written in the guide
     let digits: String          // for dialing and de-duplicating
     var pages: [String]         // page ids that mention it
+    var category: String = ""
+    var alt: String = ""
     var id: String { digits }
     var isEmergency: Bool { digits == "911" }
+}
+
+/// The county contacts directory in ArcGIS (BOCO_Contacts_public: public rows that have a number).
+/// Kept on the phone so it works without signal. Staff-only numbers are never in this view.
+@MainActor
+final class ContactDirectory: ObservableObject {
+    static let shared = ContactDirectory()
+    static let publicView = URL(string: "https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/BOCO_Contacts_public/FeatureServer/0/query?where=1%3D1&outFields=name,organization,handles,phone,phone_alt,category,sort_order&orderByFields=sort_order,name&resultRecordCount=2000&f=json")!
+    @Published private(set) var rows: [GuideContact] = []
+    private var lastTry: Date?
+    private static var cacheURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("contacts.json")
+    }
+
+    init() { if let d = try? Data(contentsOf: Self.cacheURL) { rows = Self.parse(d) } }
+
+    func refresh() async {
+        if let t = lastTry, Date().timeIntervalSince(t) < 60 { return }
+        lastTry = Date()
+        guard let res = try? await Config.session.data(from: Self.publicView),
+              (res.1 as? HTTPURLResponse)?.statusCode == 200 else { return }
+        let d = res.0
+        let parsed = Self.parse(d)
+        guard !parsed.isEmpty else { return }
+        rows = parsed
+        try? d.write(to: Self.cacheURL, options: .atomic)
+    }
+
+    static func parse(_ d: Data) -> [GuideContact] {
+        guard let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+              let feats = j["features"] as? [[String: Any]] else { return [] }
+        return feats.compactMap { f in
+            guard let a = f["attributes"] as? [String: Any], let phone = a["phone"] as? String, !phone.isEmpty else { return nil }
+            let name = (a["name"] as? String) ?? (a["organization"] as? String) ?? phone
+            var c = GuideContact(name: name, note: (a["handles"] as? String) ?? "", number: phone,
+                                 digits: phone.filter(\.isNumber), pages: [])
+            c.category = (a["category"] as? String) ?? ""
+            c.alt = (a["phone_alt"] as? String) ?? ""
+            return c
+        }
+    }
 }
 
 /// Builds the Contacts list from the guide itself, so ArcGIS stays the one place numbers are kept:
@@ -125,14 +168,33 @@ struct ContactsView: View {
     @State private var query = ""
     @State private var copied: String?
 
-    private var all: [GuideContact] { ContactExtractor.contacts(in: store.guide) }
+    @ObservedObject private var directory = ContactDirectory.shared
+
+    /// The ArcGIS contacts directory first (grouped by its categories), then any other number the guide mentions.
+    private var all: [GuideContact] {
+        var seen = Set<String>()
+        var out: [GuideContact] = []
+        let fromGuide = ContactExtractor.contacts(in: store.guide)
+        for var c in directory.rows where !seen.contains(c.digits) {
+            seen.insert(c.digits)
+            if let g = fromGuide.first(where: { $0.digits == c.digits }) { c.pages = g.pages }
+            out.append(c)
+        }
+        for c in fromGuide where !seen.contains(c.digits) {
+            seen.insert(c.digits)
+            var g = c
+            if g.category.isEmpty { g.category = directory.rows.isEmpty ? "Phone numbers" : "Also in the guide" }
+            out.append(g)
+        }
+        return out
+    }
 
     private var shown: [GuideContact] {
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return all }
         let qd = q.filter(\.isNumber)
         return all.filter {
-            $0.name.localizedCaseInsensitiveContains(q) || $0.note.localizedCaseInsensitiveContains(q) ||
+            $0.name.localizedCaseInsensitiveContains(q) || $0.note.localizedCaseInsensitiveContains(q) || $0.category.localizedCaseInsensitiveContains(q) ||
             (!qd.isEmpty && $0.digits.contains(qd))
         }
     }
@@ -151,17 +213,21 @@ struct ContactsView: View {
                     }
                 } header: { BrandLabel("Call first") }
             }
-            if !rest.isEmpty {
+            let groups = rest.reduce(into: [String: [GuideContact]]()) { $0[$1.category.isEmpty ? "Phone numbers" : $1.category, default: []].append($1) }
+            let order = rest.map { $0.category.isEmpty ? "Phone numbers" : $0.category }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            ForEach(order, id: \.self) { cat in
                 Section {
-                    ForEach(rest) { c in
+                    ForEach(groups[cat] ?? []) { c in
                         Button { call(c) } label: { ContactRow(contact: c, pageTitle: pageTitle(c)) }
                             .listRowBackground(Theme.card)
                             .contextMenu { menu(c) }
                     }
-                } header: { BrandLabel("Phone numbers") }
+                } header: { BrandLabel(cat) }
                   footer: {
-                      Text("Tap a number to call. Touch and hold to copy it or open the page it comes from.")
-                          .font(BrandFont.body(13, relativeTo: .footnote))
+                      if cat == order.last {
+                          Text("Tap a number to call. Touch and hold to copy it, call the other number, or open the guide page it comes from.")
+                              .font(BrandFont.body(13, relativeTo: .footnote))
+                      }
                   }
             }
             if list.isEmpty {
@@ -172,7 +238,7 @@ struct ContactsView: View {
                 .listRowBackground(Theme.card)
             }
             Section {
-                Text("Numbers come from the guide in ArcGIS (Key contacts page first). They update when the guide is published and work without signal.")
+                Text("Numbers come from the county contacts directory in ArcGIS, plus any number in the guide. They update by themselves and work without signal. Staff-only numbers are on the web Contacts page after signing in.")
                     .font(BrandFont.body(13, relativeTo: .footnote))
                     .foregroundStyle(Theme.muted)
                     .listRowBackground(Color.clear)
@@ -185,6 +251,8 @@ struct ContactsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Name or number")
         .autocorrectionDisabled()
+        .task { await directory.refresh() }
+        .refreshable { await directory.refresh() }
         .overlay(alignment: .bottom) {
             if let copied {
                 Text("Copied \(copied)")
@@ -207,6 +275,9 @@ struct ContactsView: View {
 
     @ViewBuilder private func menu(_ c: GuideContact) -> some View {
         Button { call(c) } label: { Label("Call \(c.number)", systemImage: "phone.fill") }
+        if !c.alt.isEmpty, let u = URL(string: "tel:" + c.alt.filter(\.isNumber)) {
+            Button { UIApplication.shared.open(u) } label: { Label("Call \(c.alt)", systemImage: "phone") }
+        }
         Button {
             UIPasteboard.general.string = c.number
             withAnimation { copied = c.number }
