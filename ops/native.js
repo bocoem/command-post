@@ -304,36 +304,96 @@
     return out.join(' · ');
   };
 
-  // ---------- countywide overview: one dashboard with the key numbers from every module ----------
+  // ---------- countywide overview: an operations picture across every module ----------
+  // Map of what's out there, one "needs attention" feed, a latest-activity feed and six headline numbers.
   N.OVERVIEW_TITLE = 'BEACON Countywide Operations Overview';
-  N.overviewDash = function (mods, brand) {
-    // mods: [{mk, viewId, ids}] ; two numbers per module (first counts, then sums)
-    var B = N.BRAND, col = { gold: B.gold, red: '#F0444C', green: B.green, blue: '#3D9BFF' }, W = [], fields = [], lines = [], attrs = [], tiles = [];
-    mods.forEach(function (x) {
-      var m = N.MODULES[x.mk], picks = (m.counts || []).map(function (c) { return { kind: 'c', lk: c[0], label: c[1], where: c[2], color: c[3] }; })
-        .concat((m.sums || []).map(function (s) { return { kind: 's', lk: s[0], label: s[1], field: s[2], where: s[3], color: s[4] }; }))
-        .filter(function (p) { return x.ids[OPS.LAYERS[p.lk].name] != null; }).slice(0, 2);
-      picks.forEach(function (p) {
-        var f = 'v' + fields.length, fs = "FeatureSetByPortalItem(p, '" + x.viewId + "', " + x.ids[OPS.LAYERS[p.lk].name] + ", ['*'], false)";
-        fields.push("{name:'" + f + "',type:'" + (p.kind === 's' ? 'esriFieldTypeDouble' : 'esriFieldTypeInteger') + "'}");
-        lines.push('var ' + f + ' = ' + (p.kind === 's' ? 'DefaultValue(Sum(Filter(' + fs + ', ' + JSON.stringify(p.where) + "), '" + p.field + "'), 0);" : 'Count(Filter(' + fs + ', ' + JSON.stringify(p.where) + '));'));
-        attrs.push(f + ': ' + f); tiles.push({ f: f, top: m.title.toUpperCase(), label: p.label, color: p.color });
-      });
-    });
-    var src = { type: 'arcadeItem', itemId: uid(), name: 'Countywide totals', refreshInterval: 2, script: "var p = Portal('https://www.arcgis.com');\n" + lines.join('\n') + "\nreturn FeatureSet(Text({ fields: [" + fields.join(',') + "], geometryType: '', features: [{ attributes: { " + attrs.join(', ') + ' } }] }));' };
-    var ids = tiles.map(function (t) {
-      var id = uid(); W.push({ id: id, dashboardItemType: 'widget', name: t.top + ' ' + t.label, noDataState: {}, noFilterState: {}, focusModeEnabled: false, type: 'indicatorWidget', valueType: 'statistic', comparison: 'none', verticalAlignment: 'middle', showFeatureMenu: false,
-        datasets: [{ type: 'serviceDataset', name: 'main', dataSource: { type: 'arcadeDataSource', itemId: src.itemId }, groupByFields: [], orderByFields: [], statisticDefinitions: [{ onStatisticField: t.f, statisticType: 'sum', outStatisticFieldName: 'v' }], outFields: [t.f], returnDistinctValues: false, allowSourceDownload: false, allowSummaryDownload: false }],
-        defaultSettings: { topSection: { maxHeight: 16, textInfo: { text: t.top, weight: 'bold', fillColor: B.dim } }, middleSection: { maxHeight: 44, textInfo: { text: '{calculated/value}', weight: 'bold', fillColor: col[t.color] || B.gold } }, bottomSection: { maxHeight: 14, textInfo: { text: t.label, fillColor: B.text } } },
+  N.OVERVIEW_MAP_TITLE = 'BEACON Countywide Operations Map';
+  // headline numbers: [module, layer, label, where, color, sumField]
+  N.OVERVIEW_KPIS = [
+    ['checkin', 'checkins', 'Responders on scene', "status IS NULL OR status <> 'Checked Out'", 'gold'],
+    ['reunify', 'reunify', 'Open reunification cases', "status NOT IN ('Reunited','Closed')", 'gold'],
+    ['resources', 'requests', 'Open resource requests', "status NOT IN ('Filled','Cancelled','Unable to Fill')", 'red'],
+    ['infra', 'infra', 'Facilities down', "status = 'Down'", 'red'],
+    ['flood', 'watch', 'Crossings flooded / closed', "status = 'Flooded / closed'", 'red'],
+    ['pods', 'podledger', 'Households served (PODs)', "txn = 'Distributed'", 'green', 'households']];
+  // needs-attention feed: [module, layer, category, where, title expr, detail expr, time field]  (no names of the public)
+  N.OVERVIEW_ALERTS = [
+    ['reunify', 'reunify', 'UNACCOMPANIED MINOR', "unaccompanied = 'Yes' AND status NOT IN ('Reunited','Closed')", "'Case ' + $f.case_no", "DefaultValue($f.center, 'Location not set') + ' · ' + DefaultValue($f.status, 'Open')", 'EditDate'],
+    ['infra', 'infra', 'FACILITY DOWN', "status = 'Down'", 'DefaultValue($f.facility, "Facility")', "DefaultValue($f.sector, '') + ' · power ' + DefaultValue($f.power, '?') + IIf(IsEmpty($f.needs), '', ' · needs ' + $f.needs)", 'report_time'],
+    ['flood', 'watch', 'CROSSING CLOSED', "status = 'Flooded / closed'", 'DefaultValue($f.name, "Crossing")', "DefaultValue($f.road, '') + IIf(IsEmpty($f.homes_cut_off), '', ' · ' + $f.homes_cut_off + ' homes cut off')", 'status_time'],
+    ['resources', 'requests', 'RESOURCE REQUEST', "status NOT IN ('Filled','Cancelled','Unable to Fill')", "DefaultValue($f.kind, 'Request') + ' × ' + DefaultValue($f.qty, 1)", "DefaultValue($f.priority, '') + ' · ' + DefaultValue($f.status, 'Open') + ' · ' + DefaultValue($f.deliver_to, '')", 'req_time'],
+    ['hotline', 'calls', 'CALLBACK NEEDED', "status = 'Callback needed'", "DefaultValue($f.category, 'Hotline call')", "DefaultValue($f.priority, '') + ' · ' + Left(DefaultValue($f.summary, ''), 80)", 'call_time'],
+    ['checkin', 'par', 'PAR — MISSING', 'missing > 0 AND closed_time IS NULL', "'PAR: ' + $f.missing + ' not accounted for'", "DefaultValue($f.reason, '')", 'par_time'],
+    ['costs', 'costs', 'COST DOCS MISSING', "doc_status IN ('Missing','Partial')", "DefaultValue($f.description, 'Cost entry')", "DefaultValue($f.pa_category, '') + ' · ' + Text(DefaultValue($f.amount, 0), '$#,###')", 'work_date']];
+  // latest activity: [module, layer, label, title expr, time field]
+  N.OVERVIEW_ACTIVITY = [
+    ['checkin', 'checkins', 'CHECK-IN', "DefaultValue($f.person, '') + ' · ' + DefaultValue($f.agency, '') + ' · ' + DefaultValue($f.status, 'Checked in')", 'checkin_time'],
+    ['pods', 'podledger', 'POD', "DefaultValue($f.pod, 'POD') + ': ' + DefaultValue($f.txn, '') + ' ' + DefaultValue($f.qty, '') + ' ' + DefaultValue($f.commodity, '')", 'txn_time'],
+    ['infra', 'infra', 'FACILITY', "DefaultValue($f.facility, '') + ' · ' + DefaultValue($f.status, '')", 'report_time'],
+    ['flood', 'watch', 'FLOOD WATCH', "DefaultValue($f.name, '') + ' · ' + DefaultValue($f.status, '')", 'status_time'],
+    ['resources', 'requests', 'REQUEST', "DefaultValue($f.kind, '') + ' · ' + DefaultValue($f.status, '')", 'req_time'],
+    ['hotline', 'calls', 'HOTLINE', "DefaultValue($f.category, '') + ' · ' + DefaultValue($f.status, '')", 'call_time'],
+    ['volunteers', 'volunteers', 'VOLUNTEER', "'New volunteer: ' + DefaultValue($f.team, 'unaffiliated')", 'CreationDate']];
+  // map layers (no personal information): [module, layer]
+  N.OVERVIEW_MAP = [['flood', 'watch'], ['checkin', 'checkins'], ['resources', 'resources']];
+
+  N.overviewMap = function (mods) {
+    var by = {}; mods.forEach(function (x) { by[x.mk] = x; });
+    var ops = N.OVERVIEW_MAP.map(function (p) { var x = by[p[0]], l = OPS.LAYERS[p[1]]; if (!x || x.ids[l.name] == null || !x.url) return null;
+      return { id: 'ov_' + p[1], title: l.title, url: x.url + '/' + x.ids[l.name], itemId: x.viewId, layerType: 'ArcGISFeatureLayer', visibility: true, opacity: 1, popupInfo: N.popup(p[1]) }; }).filter(Boolean);
+    return { operationalLayers: ops, baseMap: N.BRAND.basemap, spatialReference: { wkid: 102100, latestWkid: 3857 }, authoringApp: 'BEACON EM Ops', authoringAppVersion: '1', version: '2.31',
+      initialState: { viewpoint: { targetGeometry: { xmin: -8925000, ymin: 4495000, xmax: -8850000, ymax: 4540000, spatialReference: { wkid: 102100 } } } } };
+  };
+
+  N.overviewDash = function (mods, brand, mapId) {
+    var B = N.BRAND, col = { gold: B.gold, red: '#F0444C', green: B.green }, W = [], arc = [], by = {};
+    mods.forEach(function (x) { by[x.mk] = x; });
+    var fs = function (mk, lk) { var x = by[mk], l = OPS.LAYERS[lk]; if (!x || x.ids[l.name] == null) return null; return "FeatureSetByPortalItem(p, '" + x.viewId + "', " + x.ids[l.name] + ", ['*'], false)"; };
+    var has = function (lk, f) { return OPS.LAYERS[lk].fields.some(function (x) { return x[0] === f; }) || /^(EditDate|CreationDate)$/.test(f); };
+    // 1. headline numbers (one Arcade source)
+    var kf = [], kl = [], ka = [], kpis = [];
+    N.OVERVIEW_KPIS.forEach(function (k, i) { var s = fs(k[0], k[1]); if (!s) return;
+      kf.push("{name:'k" + i + "',type:'esriFieldTypeDouble'}");
+      kl.push('var k' + i + ' = ' + (k[5] ? 'DefaultValue(Sum(Filter(' + s + ', ' + JSON.stringify(k[3]) + "), '" + k[5] + "'), 0);" : 'Count(Filter(' + s + ', ' + JSON.stringify(k[3]) + '));'));
+      ka.push('k' + i + ': k' + i); kpis.push({ f: 'k' + i, label: k[2], color: k[4] }); });
+    var ksrc = { type: 'arcadeItem', itemId: uid(), name: 'Headline numbers', refreshInterval: 1, script: "var p = Portal('https://www.arcgis.com');\n" + kl.join('\n') + "\nreturn FeatureSet(Text({ fields: [" + kf.join(',') + "], geometryType: '', features: [{ attributes: { " + ka.join(', ') + ' } }] }));' };
+    arc.push(ksrc);
+    var kids = kpis.map(function (t) {
+      var id = uid(); W.push({ id: id, dashboardItemType: 'widget', name: t.label, noDataState: {}, noFilterState: {}, focusModeEnabled: false, type: 'indicatorWidget', valueType: 'statistic', comparison: 'none', verticalAlignment: 'middle', showFeatureMenu: false,
+        datasets: [{ type: 'serviceDataset', name: 'main', dataSource: { type: 'arcadeDataSource', itemId: ksrc.itemId }, groupByFields: [], orderByFields: [], statisticDefinitions: [{ onStatisticField: t.f, statisticType: 'sum', outStatisticFieldName: 'v' }], outFields: [t.f], returnDistinctValues: false, allowSourceDownload: false, allowSummaryDownload: false }],
+        defaultSettings: { topSection: { maxHeight: 0, textInfo: { text: '' } }, middleSection: { maxHeight: 55, textInfo: { text: '{calculated/value}', weight: 'bold', fillColor: col[t.color] || B.gold } }, bottomSection: { maxHeight: 20, textInfo: { text: t.label.toUpperCase(), weight: 'bold', fillColor: B.dim } } },
         valueFormat: { name: 'value', prefix: false, style: 'decimal', useGrouping: true, maximumFractionDigits: 0 }, percentageFormat: { name: 'percentage', prefix: false, style: 'percent', useGrouping: true }, ratioFormat: { name: 'ratio', prefix: false, style: 'decimal', useGrouping: true, maximumFractionDigits: 2 }, noValueState: { textInfo: { text: '0' } } });
       return id; });
-    var per = 6, rows = []; for (var i = 0; i < ids.length; i += per) rows.push(ids.slice(i, i + per));
-    var layout = { type: 'dockingLayout', rootElement: { type: 'stackLayoutElement', orientation: 'row', id: uid(), width: 1, height: 1, elements: rows.map(function (r) {
-      return { type: 'stackLayoutElement', orientation: 'col', id: uid(), width: 1, height: 1 / rows.length, elements: r.map(function (x) { return { type: 'itemLayoutElement', id: x, width: 1 / per, height: 1 }; }) }; }) } };
+    // 2. feeds: one FeatureSet built from several layers
+    var feed = function (name, rows, isAlert) {
+      var body = rows.map(function (r, ri) {
+        var s = fs(r[0], r[1]); if (!s) return '';
+        var tf = isAlert ? r[6] : r[4]; if (!has(r[1], tf)) tf = 'EditDate';
+        var where = isAlert ? r[3] : '1=1', title = isAlert ? r[4] : r[3], detail = isAlert ? r[5] : "''", cat = isAlert ? r[2] : r[2];
+        var v = 'f' + ri;
+        return 'for (var ' + v + ' in Top(OrderBy(Filter(' + s + ', ' + JSON.stringify(where) + "), '" + tf + " DESC'), " + (isAlert ? 25 : 8) + ')) { Push(rows, { attributes: { cat: ' + JSON.stringify(cat) + ', title: Left(Text(' + title.replace(/\$f/g, v) + '), 120), detail: Left(Text(' + detail.replace(/\$f/g, v) + '), 160), at: Number(' + v + "['" + tf + "']) } }); }";
+      }).filter(Boolean).join('\n');
+      var src = { type: 'arcadeItem', itemId: uid(), name: name, refreshInterval: 1, script: "var p = Portal('https://www.arcgis.com');\nvar rows = [];\n" + body + "\nreturn OrderBy(FeatureSet(Text({ fields: [{name:'cat',type:'esriFieldTypeString'},{name:'title',type:'esriFieldTypeString'},{name:'detail',type:'esriFieldTypeString'},{name:'at',type:'esriFieldTypeDate'}], geometryType: '', features: rows })), 'at DESC');" };
+      arc.push(src); return src; };
+    var asrc = feed('Needs attention', N.OVERVIEW_ALERTS, true), lsrc = feed('Latest activity', N.OVERVIEW_ACTIVITY, false);
+    var list = function (src, title, accent, empty) {
+      var id = uid(); W.push({ id: id, dashboardItemType: 'widget', name: title, title: title, noDataState: { textInfo: { text: empty } }, noFilterState: {}, focusModeEnabled: false, type: 'listWidget', selectionMode: 'none', iconType: 'none', showFilter: false,
+        text: '<div style="border-left:5px solid ' + accent + ';padding:4px 10px;"><p style="margin:0;font-size:11px;letter-spacing:.06em;"><strong><span style="color:' + accent + ';">{field/cat}</span></strong><span style="color:' + B.dim + ';"> · {field/at}</span></p><p style="margin:0;font-size:14px;"><strong><span style="color:#FFFFFF;">{field/title}</span></strong></p><p style="margin:0;font-size:12px;"><span style="color:' + B.dim + ';">{field/detail}</span></p></div>',
+        datasets: [{ type: 'serviceDataset', name: 'main', dataSource: { type: 'arcadeDataSource', itemId: src.itemId }, groupByFields: [], orderByFields: [], statisticDefinitions: [], outFields: ['*'], returnDistinctValues: false, allowSourceDownload: false, allowSummaryDownload: false, maxFeatures: 100 }] });
+      return id; };
+    var alertsW = list(asrc, 'NEEDS ATTENTION', '#F0444C', 'Nothing needs attention right now.');
+    var activityW = list(lsrc, 'LATEST ACTIVITY', B.gold, 'No activity yet.');
+    var mapW = null;
+    if (mapId) { mapW = uid(); W.push({ id: mapW, dashboardItemType: 'widget', name: 'Map', title: 'COUNTY OPERATIONS MAP', noDataState: {}, noFilterState: {}, focusModeEnabled: false, type: 'mapWidget', flashRepeats: 3, itemId: mapId, linkedMapWidgetIds: [], mapTools: [{ type: 'legendTool' }, { type: 'layerVisibilityTool' }, { type: 'searchTool' }], showMeasureTool: false, showNavigation: true, showPanRotate: false, showLocate: false, showCompass: false, showPopup: true, scalebarStyle: 'none', editingEnabled: false, trackedFeatureRadius: 60, selectTool: { type: 'selectTool', clickToSelect: false, advanceSketchTools: [] } }); }
+    var item = function (id, w, h) { return { type: 'itemLayoutElement', id: id, width: w, height: h }; };
+    var feeds = { type: 'stackLayoutElement', orientation: 'row', id: uid(), width: mapW ? 0.36 : 1, height: 1, elements: [item(alertsW, 1, 0.58), item(activityW, 1, 0.42)] };
+    var body = { type: 'stackLayoutElement', orientation: 'col', id: uid(), width: 1, height: 0.86, elements: mapW ? [item(mapW, 0.64, 1), feeds] : [feeds] };
+    var layout = { type: 'dockingLayout', rootElement: { type: 'stackLayoutElement', orientation: 'row', id: uid(), width: 1, height: 1, elements: [
+      { type: 'stackLayoutElement', orientation: 'col', id: uid(), width: 1, height: 0.14, elements: kids.map(function (x) { return item(x, 1 / Math.max(1, kids.length), 1); }) }, body] } };
     var header = brand && brand.header ? JSON.parse(JSON.stringify(brand.header)) : { type: 'header', dashboardItemType: 'panel', textColor: '#FFFFFF', titleTextColor: '#FFFFFF', backgroundColor: B.navy, logoImageURL: B.seal, logoSize: 'small', backgroundImageURL: B.headerImage, backgroundImageSizing: 'fit-height', normalBackgroundImagePlacement: 'left', horizontalBackgroundImagePlacement: 'top', showSignOutMenu: false, subtitlePlacement: 'sameLine', showMargin: false, menuContents: [] };
     header.title = 'COUNTYWIDE OPERATIONS OVERVIEW'; header.subtitle = 'BEACON · Botetourt County Emergency Management';
     return { version: (brand && brand.version) || '5.1.0', authoringApp: 'ArcGIS Dashboards', authoringAppVersion: (brand && brand.version) || '5.1.0', maxPaginationRecords: 50000, maxChartRecords: 10000, timeZone: 'system',
-      theme: (brand && brand.theme && brand.themeFile) ? brand.theme : { id: 'dark', type: 'builtIn' }, arcadeDataSourceItems: [src], elementMappings: {}, desktopView: { type: 'desktop', settings: { allowElementResizing: false, allowReset: false }, layout: layout, widgets: W, header: header } };
+      theme: (brand && brand.theme && brand.themeFile) ? brand.theme : { id: 'dark', type: 'builtIn' }, arcadeDataSourceItems: arc, elementMappings: {}, desktopView: { type: 'desktop', settings: { allowElementResizing: false, allowReset: false }, layout: layout, widgets: W, header: header } };
   };
   // builds from the staff views the module builds made; shared with the EM group only (it shows restricted counts, never names)
   N.buildOverview = async function () {
@@ -341,14 +401,15 @@
     for (var mk of N.ORDER) {
       var it = await find(N.viewName(mk), 'Feature Service'); if (!it) continue;
       var info = await A.req(it.url.replace(/\/$/, ''), {}), ids = {}; (info.layers || []).concat(info.tables || []).forEach(function (x) { ids[x.name] = x.id; });
-      mods.push({ mk: mk, viewId: it.id, ids: ids });
+      mods.push({ mk: mk, viewId: it.id, ids: ids, url: it.url.replace(/\/$/, '') });
     }
     if (!mods.length) throw new Error('build the module apps first');
     var brand = await N.brand();
-    var dash = await upsert(N.OVERVIEW_TITLE, 'Dashboard', N.overviewDash(mods, brand), { tags: 'BEACON,Emergency Management,EM Ops,Overview', snippet: 'Key numbers from every BEACON ArcGIS module on one screen (counts only, no names).', typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' });
+    var map = await upsert(N.OVERVIEW_MAP_TITLE, 'Web Map', N.overviewMap(mods), { tags: 'BEACON,Emergency Management,EM Ops,Overview', snippet: 'Flood watch points, responder check-in locations and county resources on one map (no personal information).', extent: '-80.2,37.3,-79.4,37.85' });
+    var dash = await upsert(N.OVERVIEW_TITLE, 'Dashboard', N.overviewDash(mods, brand, map.id), { tags: 'BEACON,Emergency Management,EM Ops,Overview', snippet: 'Key numbers from every BEACON ArcGIS module on one screen (counts only, no names).', typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' });
     await putTheme(dash, brand);
     var gs = await myGroups(), want = gs.filter(function (g) { return EM.some(function (re) { return re.test(g.title); }); }).map(function (g) { return g.id; });
-    await share(dash, want); await protect(dash).catch(function () {});
+    for (var x of [map, dash]) { await share(x, want); await protect(x).catch(function () {}); }
     return { id: dash.id, modules: mods.length, made: dash.made };
   };
 

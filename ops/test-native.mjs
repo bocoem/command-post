@@ -66,14 +66,22 @@ ok(reun[3] === 'last_name ASC', 'reunification cases listed by last name');
 ok(N.MODULES.reunify.sync === false && N.MODULES.afn.sync === false, 'personal-information modules are not copied to devices offline');
 // countywide overview
 {
-  const mods = N.ORDER.map((mk) => { const ids = {}; N.MODULES[mk].layers.forEach((lk, i) => { ids[OPS.LAYERS[lk].name] = i; }); return { mk, viewId: 'V_' + mk, ids }; });
-  const d = N.overviewDash(mods, {});
-  const src = d.arcadeDataSourceItems[0].script, w = d.desktopView.widgets;
-  ok(d.arcadeDataSourceItems.length === 1 && w.length >= N.ORDER.length, 'overview: one data source, at least one tile per module');
-  ok(w.every((x) => x.type === 'indicatorWidget'), 'overview: counts only, no lists (no names on the overview)');
-  ok(N.ORDER.every((mk) => src.includes("'V_" + mk + "'")), 'overview: reads every module staff view');
-  ok(d.desktopView.header.title === 'COUNTYWIDE OPERATIONS OVERVIEW' && /BEACON/.test(d.desktopView.header.subtitle), 'overview: BEACON header');
-  ok(!/last_name|first_name/.test(JSON.stringify(w)), 'overview: no personal fields shown');
+  const mods = N.ORDER.map((mk) => { const ids = {}; N.MODULES[mk].layers.forEach((lk, i) => { ids[OPS.LAYERS[lk].name] = i; }); return { mk, viewId: 'V_' + mk, ids, url: 'https://x/' + mk + '/FeatureServer' }; });
+  const d = N.overviewDash(mods, {}, 'MAPID'), w = d.desktopView.widgets, all = d.arcadeDataSourceItems.map((a) => a.script).join('\n');
+  ok(w.filter((x) => x.type === 'indicatorWidget').length === N.OVERVIEW_KPIS.length, 'overview: six headline numbers, not a wall of them');
+  ok(w.some((x) => x.type === 'mapWidget') && w.filter((x) => x.type === 'listWidget').length === 2, 'overview: map + needs-attention + latest-activity');
+  const arcIds = new Set(d.arcadeDataSourceItems.map((a) => a.itemId));
+  ok(w.every((x) => !x.datasets || x.datasets.every((ds) => arcIds.has(ds.dataSource.itemId))), 'overview: every widget reads a defined source');
+  const lay = []; (function walk(e) { if (e.type === 'itemLayoutElement') lay.push(e.id); (e.elements || []).forEach(walk); })(d.desktopView.layout.rootElement);
+  ok(w.every((x) => lay.includes(x.id)), 'overview: every widget placed');
+  ok(!/\$f/.test(all), 'overview: no $f left in Arcade');
+  const fieldsOk = (lk, expr) => [...expr.matchAll(/\$f\.(\w+)/g)].every((m) => OPS.LAYERS[lk].fields.some((f) => f[0] === m[1]));
+  ok(N.OVERVIEW_ALERTS.every((r) => fieldsOk(r[1], r[4]) && fieldsOk(r[1], r[5])), 'overview: needs-attention fields exist');
+  ok(N.OVERVIEW_ACTIVITY.every((r) => fieldsOk(r[1], r[3])), 'overview: activity fields exist');
+  ok(!/first_name|last_name|caller_name|caller_phone|rp_name/.test(JSON.stringify(N.OVERVIEW_ALERTS) + JSON.stringify(N.OVERVIEW_ACTIVITY)), 'overview: no names or phone numbers of the public');
+  const m = N.overviewMap(mods);
+  ok(m.operationalLayers.length === N.OVERVIEW_MAP.length && m.operationalLayers.every((l) => /^https:\/\/x\//.test(l.url)), 'overview map: layers from staff views');
+  ok(!N.OVERVIEW_MAP.some((p) => /reunify|afn|calls/.test(p[1])), 'overview map: no personal-information layers');
 }
 console.log(fails ? fails + ' FAILED' : 'ALL NATIVE TESTS PASSED');
 process.exit(fails ? 1 : 0);
