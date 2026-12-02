@@ -245,10 +245,11 @@
     return d;
   };
 
-  UT.webmap = function (url, ids, noCounty) {
+  UT.webmap = function (url, ids, county) {
+    county = county || UT.COUNTY;
     var grp = {}, order = ['Electric', 'Gas and pipelines', 'Communications', 'Water', 'Federal reference'];
     UT.LAYERS.forEach(function (l) { (grp[l.grp] = grp[l.grp] || []).push({ id: l.name, title: l.title, url: url + '/' + ids[l.name], layerType: 'ArcGISFeatureLayer', visibility: l.grp !== 'Federal reference' && l.k !== 'eStruct', opacity: 1, popupInfo: { title: '{asset_type}: {name}', fieldInfos: UT.FIELDS.map(function (f) { return { fieldName: f[0], label: f[2], visible: !/^(asset_id|source_id|lifeline)$/.test(f[0]) }; }), description: null, showAttachments: false } }); });
-    if (!noCounty) UT.COUNTY.forEach(function (c, i) { var g = c[0] === 'Water' ? 'Water' : c[0] === 'Electric' ? 'Electric' : 'Communications'; (grp[g] = grp[g] || []).unshift({ id: 'county_' + i, title: c[1] + ' (county GIS, live)', url: c[2], layerType: 'ArcGISFeatureLayer', visibility: /mains|Hydrants/.test(c[1]) ? false : /service areas/.test(c[1]) ? false : true, opacity: /service areas/.test(c[1]) ? 0.35 : 1 }); });
+    county.forEach(function (c, i) { var g = c[0] === 'Water' ? 'Water' : c[0] === 'Electric' ? 'Electric' : 'Communications'; (grp[g] = grp[g] || []).unshift({ id: 'county_' + i, title: c[1] + ' (county GIS, live)', url: c[2], layerType: 'ArcGISFeatureLayer', visibility: /mains|Hydrants/.test(c[1]) ? false : /service areas/.test(c[1]) ? false : true, opacity: /service areas/.test(c[1]) ? 0.35 : 1 }); });
     return { operationalLayers: order.filter(function (g) { return grp[g]; }).map(function (g) { return { id: 'grp_' + g.replace(/\W/g, ''), title: g, layerType: 'GroupLayer', visibility: g !== 'Federal reference', layers: grp[g] }; }).reverse(),
       baseMap: { title: 'Topographic', baseMapLayers: [{ id: 'topo', layerType: 'VectorTileLayer', title: 'World Topographic Map', styleUrl: 'https://cdn.arcgis.com/sharing/rest/content/items/7dc6cea0b1764a1f9af2e679f642f0f5/resources/styles/root.json', visibility: true, opacity: 1 }] },
       spatialReference: { wkid: 102100, latestWkid: 3857 }, authoringApp: 'BEACON EM Ops', authoringAppVersion: '1', version: '2.31',
@@ -346,7 +347,8 @@
   };
 
   // Public read-only view + public map (Daniel, Dec 2: "make it public" for the Field Guide). Every source is already public
-  // (OpenStreetMap, HIFLD Open, EIA, FCC); the county's own water/sewer layers are NOT in the public map.
+  // (OpenStreetMap, HIFLD Open, EIA, FCC). The county's own layers are added only if county GIS already shares them publicly
+  // (Daniel, Dec 2: "if its already public, make it public").
   UT.publish = async function (say) {
     say = say || function () {};
     var src = await find(UT.SERVICE, 'Feature Service'); if (!src) throw new Error('Build the utility layers first');
@@ -371,9 +373,12 @@
     if (add.length) { say('Adding ' + add.length + ' layers to the public view'); var a = await A.req(admin(url) + '/addToDefinition', { addToDefinition: { layers: add } }, true); if (a.success === false) throw new Error('could not add layers to the public view'); info = await A.req(url, { _: Date.now() }); have = {}; (info.layers || []).forEach(function (x) { have[x.name] = x.id; }); }
     if ((info.capabilities || '') !== 'Query') await A.req(admin(url) + '/updateDefinition', { updateDefinition: { capabilities: 'Query' } }, true);
     await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/update'), { title: UT.PUBLIC_VIEW, accessInformation: '© OpenStreetMap contributors (ODbL), HIFLD Open, U.S. EIA, FCC. Compiled by Botetourt County Emergency Management.', licenseInfo: 'Reference only. Not for locating or digging: call 811 (VA811) before you dig. OpenStreetMap data is available under the Open Database License.', description: 'Public, read-only view of ' + UT.SERVICE + '. Utility infrastructure for Botetourt County compiled from public sources. Routes are approximate. Not for locating; call 811.' }, true);
-    // public map: same sector groups, no county water/sewer layers
+    // public map: same sector groups plus the county's own utility layers, but only those county GIS already shares
+    // publicly (checked each run without a sign-in, so a layer they make private drops out on the next refresh)
     say('Public map');
-    var map = await find(UT.PUBLIC_MAP, 'Web Map'), text = JSON.stringify(UT.webmap(url, have, true));
+    var county = [];
+    for (var c of UT.COUNTY) { try { var j = await fetch(c[2] + '/query?f=json&where=1%3D1&returnCountOnly=true', { credentials: 'omit' }).then(function (r) { return r.json(); }); if (!j.error && typeof j.count === 'number') county.push(c); } catch (e) {} }
+    var map = await find(UT.PUBLIC_MAP, 'Web Map'), text = JSON.stringify(UT.webmap(url, have, county));
     if (map) await A.req(P('/content/users/' + map.owner + '/items/' + map.id + '/update'), { text: text }, true);
     else { var m = await A.req(P('/content/users/' + A.user.username + '/addItem'), { type: 'Web Map', title: UT.PUBLIC_MAP, tags: 'BEACON,Emergency Management,Utilities,Public', snippet: 'Power lines, substations, pipelines, communications towers and water facilities in Botetourt County, from public sources. Reference only, not for locating: call 811 before you dig.', extent: '-80.3,37.2,-79.4,37.9', accessInformation: '© OpenStreetMap contributors (ODbL), HIFLD Open, U.S. EIA, FCC', licenseInfo: 'Reference only. Not for locating; call 811.', text: text }, true); map = { id: m.id, owner: A.user.username }; }
     for (var x of [it, map]) {
@@ -381,7 +386,7 @@
       await A.req(P('/content/users/' + x.owner + '/items/' + x.id + '/protect'), {}, true).catch(function () {});
     }
     var rec = CP.store.prefs().utilityLayers || {}; rec.pubView = it.id; rec.pubMap = map.id; rec.pubAt = Date.now(); CP.store.setPref('utilityLayers', rec);
-    return { view: it.id, url: url, ids: have, map: map.id };
+    return { view: it.id, url: url, ids: have, map: map.id, county: county.length };
   };
   UT.mapLink = function (id) { return 'https://botetourt.maps.arcgis.com/apps/mapviewer/index.html?webmap=' + id; };
 
@@ -433,7 +438,7 @@
   };
   OPS.act.utilPublic = async function () {
     var say = function (t) { OPS._utilLog = '… ' + t; var b = document.getElementById('utilLog'); if (b) b.textContent = OPS._utilLog; };
-    try { var r = await UT.publish(say); OPS._utilLog = '✓ Public view and public map ready (' + Object.keys(r.ids).length + ' layers)'; U.toast('Public utility map ready', 'ok', 5000); }
+    try { var r = await UT.publish(say); OPS._utilLog = '✓ Public view and public map ready (' + Object.keys(r.ids).length + ' utility layers + ' + r.county + ' public county layers)'; U.toast('Public utility map ready', 'ok', 5000); }
     catch (e) { console.warn(e); OPS._utilLog = '✗ ' + OPS.errText(e); }
     OPS.repaint();
   };
