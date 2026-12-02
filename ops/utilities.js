@@ -9,7 +9,7 @@
   UT.MAP = 'BEACON Utility Infrastructure (staff map)';
   UT.FIPS = '51023';
   UT.COUNTIES = 'https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/USA_Census_Counties/FeatureServer/0';
-  UT.OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+  UT.OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
   var FED = 'https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/';
   UT.FEDERAL = {
     hifldLines: { url: FED + 'US_Electric_Power_Transmission_Lines/FeatureServer/0', src: 'HIFLD Open Electric Power Transmission Lines (archive)', item: 'd4090758322c4d32a4cd002ffaa0aa12' },
@@ -229,15 +229,17 @@
     }
     return out;
   };
-  UT.osmPull = async function () {
-    var q = UT.QUERY(UT.FIPS), last;
-    for (var i = 0; i < 4; i++) {
-      var url = UT.OVERPASS[i % UT.OVERPASS.length];
-      try { var r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q) }); var t = await r.text(); if (t.charAt(0) === '{') { var j = JSON.parse(t); if ((j.elements || []).length) return j; last = 'no features returned'; } else last = t.slice(0, 120); }
-      catch (e) { last = e.message; }
-      await new Promise(function (s) { setTimeout(s, 8000); });
+  UT.osmPull = async function (say) {
+    var q = UT.QUERY(UT.FIPS), last = [];
+    for (var i = 0; i < UT.OVERPASS.length * 2; i++) {
+      var url = UT.OVERPASS[i % UT.OVERPASS.length], host = url.split('/')[2], ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 240000);
+      if (say) say('OpenStreetMap via ' + host + (i ? ' (try ' + (i + 1) + ')' : ''));
+      try { var r = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(q), signal: ctl.signal }); var t = await r.text(); if (t.charAt(0) === '{') { var j = JSON.parse(t); if ((j.elements || []).length) return j; last.push(host + ': no features'); } else last.push(host + ': ' + t.slice(0, 60).replace(/\s+/g, ' ')); }
+      catch (e) { last.push(host + ': ' + (e.name === 'AbortError' ? 'timed out' : e.message)); }
+      finally { clearTimeout(timer); }
+      await new Promise(function (s) { setTimeout(s, 3000); });
     }
-    throw new Error('OpenStreetMap (Overpass) did not answer: ' + last);
+    throw new Error('OpenStreetMap servers did not answer (' + last.slice(-3).join('; ') + '). Try again later.');
   };
   async function find(t, type) { var r = await A.req(P('/search'), { q: 'title:"' + t + '" AND type:"' + type + '" AND owner:' + A.user.username, num: 5 }); return (r.results || []).find(function (x) { return x.title === t; }) || null; }
   UT.ensureService = async function (say) {
@@ -275,7 +277,7 @@
     say = say || function () {};
     var today = Date.now();
     say('County boundary'); var poly = await UT.countyPoly();
-    say('OpenStreetMap (full detail, can take a minute)'); var osm = await UT.osmPull();
+    var osm = await UT.osmPull(say);
     say('Federal layers'); var fed = await UT.fedPull(poly);
     var L = UT.fromOverpass(osm, today), F = UT.fromFederal(fed, today);
     L.fElec = F.fElec; L.fPipe = F.fPipe; L.cSites = L.cSites.concat(F.cSites);
