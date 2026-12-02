@@ -6613,7 +6613,7 @@ window.CP = window.CP || {};
     if (sidesSet.length) X.setKV('sides', sd);
     if (!X.incLL() && d.ll) { i.location.lat = d.ll[0]; i.location.lng = d.ll[1]; CP.touch(i, 'location'); }
     var s = d.site;
-    X.setKV('preplan', { gid: s.GlobalID, id: s.site_id, appr: s.reviewed_date || null, name: s.site_name, addr: s.address, at: CP.now(), by: CP.me.name || '', n: n, src: d.off ? 'offline copy' : PP.src && PP.src.kind });
+    X.setKV('preplan', { gid: s.GlobalID, id: s.site_id, appr: s.reviewed_date || null, name: s.site_name, addr: s.address, sqft: +s.footprint_sqft || null, stories: +s.stories_above || null, at: CP.now(), by: CP.me.name || '', n: n, src: d.off ? 'offline copy' : PP.src && PP.src.kind });
     CP.touch(i, 'cbSym');
     var hz = [], yes = function (v) { return v === 'Yes'; };
     if (yes(s.solar_pv)) hz.push('solar PV'); if (yes(s.ess_battery)) hz.push('battery storage'); if (yes(s.hazmat) || d.haz.length) hz.push('hazmat on site' + (d.haz.length ? ' (' + d.haz.map(function (x) { return x.material; }).slice(0, 4).join(', ') + ')' : ''));
@@ -8351,7 +8351,7 @@ window.CP = window.CP || {};
 
   // ---------- gas / LEL correction (manual: Natural and LP Gas Emergencies) ----------
   var LEL = { 'Methane (natural gas)': [1.0, 1.0], Propane: [1.4, 1.6], Gasoline: [2.6, 3.2] };
-  act.calc = function () { if (!CP.calc) return U.toast('Calculators not loaded', 'err'); var o = { tab: 'flow' }; try { var pp = CP.preplan && CP.preplan.current && CP.preplan.current(); if (pp && pp.site) { o.sqft = +pp.site.footprint_sqft || null; o.stories = +pp.site.stories_above || null; } } catch (e) {} CP.calc.open(o); };
+  act.calc = function () { if (!CP.calc) return U.toast('Calculators not loaded', 'err'); var o = { tab: 'flow' }; var pp = kv('preplan', null); if (pp) { o.sqft = pp.sqft || null; o.stories = pp.stories || null; } CP.calc.open(o); };
   act.gas = function () {
     var bg = U.modal('Gas emergencies · LEL correction', '<div class="grid g2"><label class="f"><span>Meter</span>' + chips('m', ['MultiRAE', 'QRAE 3']) + '</label><label class="f"><span>Gas</span>' + chips('g', Object.keys(LEL)) + '</label></div><label class="f"><span>Screen reading (% LEL)</span><input class="in big" type="number" step="0.1" name="r"></label><div class="cblel" id="cbLel">Pick meter and gas, enter the reading.</div>' +
       '<div class="cbgasref"><div><b>Natural gas</b> vapor density ~0.6 (rises), LEL 4–15%, simple asphyxiant.</div><div><b>Propane</b> vapor density ~1.5 (sinks, pools low), LEL 2.5–9.5%. Hose streams can push vapor.</div><div class="warnbox">Never extinguish a gas fire unless the fuel can be shut off immediately.</div><div>Approach upwind · charged handline with fog + dry chem backup · meter from the perimeter inward · explosion-proof fans only · CNG / LPG: 330 ft safety zone, approach at 45°, staging 300+ ft.</div></div>',

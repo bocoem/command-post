@@ -173,7 +173,7 @@
     if (sidesSet.length) X.setKV('sides', sd);
     if (!X.incLL() && d.ll) { i.location.lat = d.ll[0]; i.location.lng = d.ll[1]; CP.touch(i, 'location'); }
     var s = d.site;
-    X.setKV('preplan', { gid: s.GlobalID, id: s.site_id, appr: s.reviewed_date || null, name: s.site_name, addr: s.address, at: CP.now(), by: CP.me.name || '', n: n, src: d.off ? 'offline copy' : PP.src && PP.src.kind });
+    X.setKV('preplan', { gid: s.GlobalID, id: s.site_id, appr: s.reviewed_date || null, name: s.site_name, addr: s.address, sqft: +s.footprint_sqft || null, stories: +s.stories_above || null, at: CP.now(), by: CP.me.name || '', n: n, src: d.off ? 'offline copy' : PP.src && PP.src.kind });
     CP.touch(i, 'cbSym');
     var hz = [], yes = function (v) { return v === 'Yes'; };
     if (yes(s.solar_pv)) hz.push('solar PV'); if (yes(s.ess_battery)) hz.push('battery storage'); if (yes(s.hazmat) || d.haz.length) hz.push('hazmat on site' + (d.haz.length ? ' (' + d.haz.map(function (x) { return x.material; }).slice(0, 4).join(', ') + ')' : ''));
