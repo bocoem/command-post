@@ -4,7 +4,7 @@ import os
 D = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(D, '..', '..')
 F = os.path.join(R, 'ios/FieldGuide/FieldGuide/Fonts/')
 W, H, BAND = 1360, 240, 10
-FORMS = {'volunteer': 'VOLUNTEER SIGN-UP', 'checkin': 'RESPONDER CHECK-IN', 'pod': 'POD DISTRIBUTION TALLY', 'family': 'FAMILY CHECK-IN'}
+FORMS = {'volunteer': 'VOLUNTEER SIGN-UP', 'checkin': 'RESPONDER CHECK-IN', 'pod': 'POD DISTRIBUTION TALLY', 'family': 'FAMILY CHECK-IN', 'preplan': 'FIRE PREPLAN'}
 src = Image.open(os.path.join(R, 'brand/topo/topo_2880x176.jpg')).convert('RGB')
 bg = src.resize((int(src.width * H / src.height), H), Image.LANCZOS).crop((0, 0, W, H))
 # darken the left behind the text
