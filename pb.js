@@ -325,7 +325,7 @@
     if (!shown(f, obj)) return '';
     var v = obj[k], id = 'f_' + k, dis = PB.ro ? ' disabled' : '', lab = '<span>' + E(f.l) + (f.req ? ' <i class="req">required</i>' : '') + '</span>', hint = f.hint ? '<small>' + E(f.hint) + '</small>' : '', inp;
     if (path === 'site' && k === 'restricted' && S.restricted.indexOf(obj.occupancy) >= 0) return '<div class="f"><span>' + E(f.l) + '</span><div class="pblock">Yes. This occupancy type is always restricted.</div></div>';
-    if (path === 'site' && k === 'fire_flow_gpm') return '<div class="f"><span>' + E(f.l) + '</span><div class="pblock">' + (flow(obj) ? flow(obj) + ' gpm · ' + Math.round(flow(obj) / 4) + ' gpm at 25% involvement' : 'Enter the largest floor area') + '</div>' + hint + '</div>';
+    if (path === 'site' && k === 'fire_flow_gpm') return '<div class="f"><span>' + E(f.l) + '</span><div class="pblock">' + (flow(obj) ? flow(obj) + ' gpm · ' + Math.round(flow(obj) / 4) + ' gpm at 25% involvement' : 'Enter the largest floor area') + '</div>' + hint + (CP.calc ? '<button type="button" class="btn sm ghost" data-pb="calc" style="margin-top:6px">' + I('list') + '<span>Fire flow calculator (floors, exposures)</span></button>' : '') + '</div>';
     if (f.dom) {
       var opts = S.domains[f.dom];
       if (opts.length <= 4) inp = '<div class="pbseg">' + opts.map(function (o) { return '<button type="button" class="' + (v === o[0] ? 'on' : '') + '" data-pb="seg" data-a="' + E(path + '|' + k + '|' + o[0]) + '"' + dis + '>' + E(o[1]) + '</button>'; }).join('') + '</div>';
@@ -588,6 +588,7 @@
   act.refresh = function () { PB.lists = null; PB.aud = null; render(); return refresh(); };
   act.signin = function () { A.signIn(); };
   act.seg = function (a) { if (PB.ro && !/^row\|/.test(a)) return; var p = a.split('|'), obj = p[0] === 'row' ? PB.rowTmp : PB.d.site; obj[p[1]] = obj[p[1]] === p[2] && !(S.site[p[1]] || {}).req ? '' : p[2]; if (p[0] === 'row') return PB.rowPaint && PB.rowPaint(); touch(true); render(); };
+  act.calc = function () { if (!CP.calc) return; var st = (PB.d && PB.d.site) || {}; CP.calc.open({ tab: 'flow', sqft: +st.footprint_sqft || null, floors: Math.min(3, +st.stories_above || 1) }); };
   act.newupd = function () { return act.new('update'); };
   act.new = function (mode, pre) {
     var upd = mode === 'update'; pre = pre || {};
@@ -663,7 +664,7 @@
   var APP = 'https://experience.arcgis.com/experience/4c30bafd19354e7a99a58dc330dd39ea', CREW = '392daad970a74319a4114381d717d0bb';
   PB.boot = async function () {
     CP.me = CP.store.prefs().me || {};
-    document.getElementById('app').innerHTML = '<header class="cbfire cbh2 pbhead"><div class="cbbadge"><img class="cbpatch" src="' + PATCH + '" alt="Botetourt County Fire &amp; EMS patch" onerror="this.onerror=null;this.src=\'seal.png\'"></div><div class="cblock"><div class="k">Botetourt County Fire <i>&amp;</i> EMS</div><div class="t">Fire <i>Preplans</i></div></div><span class="sp" style="flex:1"></span><button class="btn cbhome" id="pbHome" data-pb="home" style="visibility:hidden">' + I('home') + '<span>My preplans</span></button><a class="btn cbhome" target="_top" href="' + APP + '">' + I('map') + '<span>Guide</span></a></header><main id="pbmain" class="cbwrap"></main>';
+    document.getElementById('app').innerHTML = '<header class="cbfire cbh2 pbhead"><div class="cbbadge"><img class="cbpatch" src="' + PATCH + '" alt="Botetourt County Fire &amp; EMS patch" onerror="this.onerror=null;this.src=\'seal.png\'"></div><div class="cblock"><div class="k">Botetourt County Fire <i>&amp;</i> EMS</div><div class="t">Fire <i>Preplans</i></div></div><span class="sp" style="flex:1"></span><button class="btn cbhome" id="pbHome" data-pb="home" style="visibility:hidden">' + I('home') + '<span>My preplans</span></button><button class="btn cbhome" data-pb="calc">' + I('list') + '<span>Calculators</span></button><a class="btn cbhome" target="_top" href="' + APP + '">' + I('map') + '<span>Guide</span></a></header><main id="pbmain" class="cbwrap"></main>';
     PB.wire();
     try { if (window.top !== window.self) document.body.classList.add('pbframed'); } catch (e) { document.body.classList.add('pbframed'); }
     try { if (await A.handleRedirect() === 'away') return; } catch (e) {}

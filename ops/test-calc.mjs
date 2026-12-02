@@ -1,0 +1,21 @@
+// node ops/test-calc.mjs — checks the fireground calculator math (calc.js) against hand-worked answers.
+import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+globalThis.window = { CP: {} }; require('../calc.js'); const f = window.CP.calc.f;
+let bad = 0; const near = (name, got, want, tol = 1) => { const ok = Math.abs(got - want) <= tol; if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + name + ': ' + got + (ok ? '' : ' (want ' + want + ')')); };
+const n = f.nfa(50, 40, 1, 0); near('NFA 50x40 full', n.p100, 667); near('NFA 50x40 25%', n.p25, 167);
+near('NFA 2 floors + 1 exposure 50%', f.nfa(50, 40, 2, 1).p50, 833);
+near('Iowa 20x20x8', f.iowa(20, 20, 8), 32);
+const q = f.hydrantQ(25, 2.5, 0.9); near('pitot 25 on 2.5"', q, 839);
+near('available at 20 psi (70/50)', f.at20(q, 70, 50), 1376, 2);
+near('class A', f.nfpaClass(1376)[0] === 'A' ? 1 : 0, 1);
+near('drop 70->60 = 14%, 2 more', f.rule(70, 60).more, 2);
+near('FL 150 gpm 200 ft 1.75"', f.fl(150, 200, 1.75), 69.75, 0.01);
+near('FL 250 gpm 300 ft 2.5"', f.fl(250, 300, 2.5), 37.5, 0.01);
+near('15/16" smooth bore at 50', f.sbFlow(0.9375, 50), 185);
+near('1 1/4" tip at 80', f.sbFlow(1.25, 80), 415);
+near('elevation 50 ft', f.elev(50), 21.7, 0.1);
+near('OH1 sprinkler total', f.sprinkler('oh1').total, 498);
+const s = f.shuttle(3000, 5, 3, 3, 35); near('shuttle trip', s.trip, 18.3, 0.1); near('shuttle gpm', s.gpm, 148);
+const w = f.nfpa1142(40, 30, 10, 7, 1.5, false); near('NFPA 1142 house', w.gallons, 2571);
+near('NFPA 1142 minimum', f.nfpa1142(20, 20, 8, 7, 1, false).min, 2000);
+if (bad) { console.log(bad + ' failed'); process.exit(1); } console.log('all calc checks pass');

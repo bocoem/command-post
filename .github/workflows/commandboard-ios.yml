@@ -20,6 +20,7 @@ on:
       - 'map.js'
       - 'preplan.js'
       - 'pp_symbols.js'
+      - 'calc.js'
       - 'pp_symbols.css'
       - 'sync.js'
       - 'ui.js'
