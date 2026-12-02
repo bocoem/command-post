@@ -116,7 +116,7 @@ for k in ['layout_guide_l', 'layout_guide_m', 'layout_guide_s']: layout(k, [box(
 REVIEW = 'https://beacon-web.dmurray-5fa.workers.dev/preplan-review.html'
 def embed_url(wid, label, url):
     W[wid] = {'uri': 'widgets/common/embed/', 'version': '1.22.0', 'label': label, 'id': wid,
-              'config': {'embedType': 'url', 'staticUrl': url, 'expression': '', 'embedCode': '', 'enableLabel': False, 'autoRefresh': False}}
+              'config': {'embedType': 'url', 'staticUrl': url, 'expression': '<p>' + url + '</p>', 'embedCode': '', 'enableLabel': False, 'autoRefresh': False}}
 embed_url('w_build', 'Preplan Builder', BUILDER)
 embed_url('w_review', 'Preplan Review', REVIEW)
 for k in ['layout_build_l', 'layout_build_m', 'layout_build_s']: layout(k, [box('w_build', left='0%', top='0%', width='100%', height='100%')])
