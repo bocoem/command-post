@@ -72,4 +72,7 @@ const leaves = grp.layers.flatMap((g) => g.layers);
 ok(leaves.length === 11 && leaves.find((l) => /Electric_Structures/.test(l.id)).visibility === false && grp.layers.find((g) => g.title === 'Federal reference').visibility === false, '11 layers inside; towers/poles and federal start off inside the group');
 ok(before.operationalLayers.length === 2 && before.operationalLayers[1].title === 'old copy', 'input map not changed in place');
 ok(UT.MAPS.length === 18 && new Set(UT.MAPS.map((m) => m[0])).size === 18, '18 target maps, no duplicates');
+const pubWm = UT.webmap('https://x/FeatureServer', ids, true), pubUrls = pubWm.operationalLayers.flatMap((g) => g.layers).map((l) => l.url);
+ok(pubUrls.length === 11 && pubUrls.every((u) => u.startsWith('https://x/')), 'public map: only the 11 utility layers, no county water/sewer');
+ok(UT.PUBLIC_MAPS.length >= 1 && UT.PUBLIC_MAPS.every((p) => !UT.MAPS.some((m) => m[0] === p[0])), 'public maps kept apart from the staff map list');
 console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);

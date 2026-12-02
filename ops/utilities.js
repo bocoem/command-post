@@ -201,8 +201,13 @@
     var keep = {}; UT.FIELDS.forEach(function (f) { keep[f[0]] = f; });
     return rows.map(function (r) { var a = {}; Object.keys(r.attributes).forEach(function (k) { var f = keep[k], v = r.attributes[k]; if (!f || v === '' || v == null) return; if (f[1] === 'String') v = String(v).slice(0, f[3]); a[k] = v; }); return { attributes: a, geometry: r.geometry }; });
   };
-  // BEACON maps that get the utility layers as an option (switched off). Public maps are left out on purpose:
-  // the service is staff-only, so a public viewer would get a sign-in prompt.
+  // BEACON maps that get the utility layers as an option (switched off). Staff maps point at the staff service;
+  // public maps (UT.PUBLIC_MAPS) point at the public read-only view, so public viewers never get a sign-in prompt.
+  UT.PUBLIC_VIEW = 'BOCO_Utility_Infrastructure_public';
+  UT.PUBLIC_MAP = 'BEACON Utility Infrastructure (public map)';
+  UT.PUBLIC_MAPS = [
+    ['565be72ebd21458b83e678e9dbec50e2', 'Storm Reports - Public Map (Stormwatch, Stormwatch Responder)']
+  ];
   UT.MAPS = [
     ['e54a8b90191947ad938ba6ece3d7a696', 'Emergency Management-Internal Map (Overwatch, EM Watch)'],
     ['940cb2e85c464cea9f70940d3d08e922', 'EM Operations Map'],
@@ -240,10 +245,10 @@
     return d;
   };
 
-  UT.webmap = function (url, ids) {
+  UT.webmap = function (url, ids, noCounty) {
     var grp = {}, order = ['Electric', 'Gas and pipelines', 'Communications', 'Water', 'Federal reference'];
     UT.LAYERS.forEach(function (l) { (grp[l.grp] = grp[l.grp] || []).push({ id: l.name, title: l.title, url: url + '/' + ids[l.name], layerType: 'ArcGISFeatureLayer', visibility: l.grp !== 'Federal reference' && l.k !== 'eStruct', opacity: 1, popupInfo: { title: '{asset_type}: {name}', fieldInfos: UT.FIELDS.map(function (f) { return { fieldName: f[0], label: f[2], visible: !/^(asset_id|source_id|lifeline)$/.test(f[0]) }; }), description: null, showAttachments: false } }); });
-    UT.COUNTY.forEach(function (c, i) { var g = c[0] === 'Water' ? 'Water' : c[0] === 'Electric' ? 'Electric' : 'Communications'; (grp[g] = grp[g] || []).unshift({ id: 'county_' + i, title: c[1] + ' (county GIS, live)', url: c[2], layerType: 'ArcGISFeatureLayer', visibility: /mains|Hydrants/.test(c[1]) ? false : /service areas/.test(c[1]) ? false : true, opacity: /service areas/.test(c[1]) ? 0.35 : 1 }); });
+    if (!noCounty) UT.COUNTY.forEach(function (c, i) { var g = c[0] === 'Water' ? 'Water' : c[0] === 'Electric' ? 'Electric' : 'Communications'; (grp[g] = grp[g] || []).unshift({ id: 'county_' + i, title: c[1] + ' (county GIS, live)', url: c[2], layerType: 'ArcGISFeatureLayer', visibility: /mains|Hydrants/.test(c[1]) ? false : /service areas/.test(c[1]) ? false : true, opacity: /service areas/.test(c[1]) ? 0.35 : 1 }); });
     return { operationalLayers: order.filter(function (g) { return grp[g]; }).map(function (g) { return { id: 'grp_' + g.replace(/\W/g, ''), title: g, layerType: 'GroupLayer', visibility: g !== 'Federal reference', layers: grp[g] }; }).reverse(),
       baseMap: { title: 'Topographic', baseMapLayers: [{ id: 'topo', layerType: 'VectorTileLayer', title: 'World Topographic Map', styleUrl: 'https://cdn.arcgis.com/sharing/rest/content/items/7dc6cea0b1764a1f9af2e679f642f0f5/resources/styles/root.json', visibility: true, opacity: 1 }] },
       spatialReference: { wkid: 102100, latestWkid: 3857 }, authoringApp: 'BEACON EM Ops', authoringAppVersion: '1', version: '2.31',
@@ -340,23 +345,65 @@
     return CP.store.prefs().utilityLayers;
   };
 
+  // Public read-only view + public map (Daniel, Dec 2: "make it public" for the Field Guide). Every source is already public
+  // (OpenStreetMap, HIFLD Open, EIA, FCC); the county's own water/sewer layers are NOT in the public map.
+  UT.publish = async function (say) {
+    say = say || function () {};
+    var src = await find(UT.SERVICE, 'Feature Service'); if (!src) throw new Error('Build the utility layers first');
+    var sfull = await A.req(P('/content/items/' + src.id), {}), sinfo = await A.req(sfull.url, {}), sids = {}; (sinfo.layers || []).forEach(function (x) { sids[x.name] = x.id; });
+    var it = await find(UT.PUBLIC_VIEW, 'Feature Service'), url;
+    if (!it) {
+      say('Creating the public view');
+      var r = await A.req(P('/content/users/' + A.user.username + '/createService'), { createParameters: { name: UT.PUBLIC_VIEW, isView: true, sourceSchemaChangesAllowed: true, isUpdatableView: false, capabilities: 'Query', spatialReference: { wkid: 4326 } }, outputType: 'featureService', isView: true, tags: 'BEACON,Emergency Management,Utilities,Public', snippet: 'Public read-only view of the Botetourt County utility reference layers (OpenStreetMap + federal). Not for locating; call 811.' }, true);
+      if (!r.success) throw new Error('ArcGIS could not create the public view');
+      it = { id: r.itemId, owner: A.user.username }; url = r.serviceurl || r.encodedServiceURL;
+      await A.req(P('/content/users/' + A.user.username + '/addRelationship'), { originItemId: src.id, destinationItemId: r.itemId, relationshipType: 'Service2Service' }, true).catch(function () {});
+      await new Promise(function (s) { setTimeout(s, 1500); });
+    } else { var vf = await A.req(P('/content/items/' + it.id), {}); url = vf.url; it.owner = vf.owner; }
+    url = url.replace(/\/$/, '');
+    var info = await A.req(url, {}), have = {}; (info.layers || []).forEach(function (x) { have[x.name] = x.id; });
+    var srcName = decodeURIComponent(sfull.url.match(/services\/([^/]+)\/FeatureServer/)[1]), add = [];
+    for (var l of UT.LAYERS) {
+      if (have[l.name] != null || sids[l.name] == null) continue;
+      var si = await A.req(sfull.url + '/' + sids[l.name], {});
+      add.push({ id: sids[l.name], name: l.name, type: si.type, displayField: si.displayField, description: l.title, geometryType: si.geometryType, drawingInfo: si.drawingInfo, adminLayerInfo: { viewLayerDefinition: { sourceServiceName: srcName, sourceLayerId: sids[l.name], sourceLayerFields: '*' } } });
+    }
+    if (add.length) { say('Adding ' + add.length + ' layers to the public view'); var a = await A.req(admin(url) + '/addToDefinition', { addToDefinition: { layers: add } }, true); if (a.success === false) throw new Error('could not add layers to the public view'); info = await A.req(url, { _: Date.now() }); have = {}; (info.layers || []).forEach(function (x) { have[x.name] = x.id; }); }
+    if ((info.capabilities || '') !== 'Query') await A.req(admin(url) + '/updateDefinition', { updateDefinition: { capabilities: 'Query' } }, true);
+    await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/update'), { title: UT.PUBLIC_VIEW, accessInformation: '© OpenStreetMap contributors (ODbL), HIFLD Open, U.S. EIA, FCC. Compiled by Botetourt County Emergency Management.', licenseInfo: 'Reference only. Not for locating or digging: call 811 (VA811) before you dig. OpenStreetMap data is available under the Open Database License.', description: 'Public, read-only view of ' + UT.SERVICE + '. Utility infrastructure for Botetourt County compiled from public sources. Routes are approximate. Not for locating; call 811.' }, true);
+    // public map: same sector groups, no county water/sewer layers
+    say('Public map');
+    var map = await find(UT.PUBLIC_MAP, 'Web Map'), text = JSON.stringify(UT.webmap(url, have, true));
+    if (map) await A.req(P('/content/users/' + map.owner + '/items/' + map.id + '/update'), { text: text }, true);
+    else { var m = await A.req(P('/content/users/' + A.user.username + '/addItem'), { type: 'Web Map', title: UT.PUBLIC_MAP, tags: 'BEACON,Emergency Management,Utilities,Public', snippet: 'Power lines, substations, pipelines, communications towers and water facilities in Botetourt County, from public sources. Reference only, not for locating: call 811 before you dig.', extent: '-80.3,37.2,-79.4,37.9', accessInformation: '© OpenStreetMap contributors (ODbL), HIFLD Open, U.S. EIA, FCC', licenseInfo: 'Reference only. Not for locating; call 811.', text: text }, true); map = { id: m.id, owner: A.user.username }; }
+    for (var x of [it, map]) {
+      await A.req(P('/content/users/' + x.owner + '/items/' + x.id + '/share'), { everyone: true, org: true }, true);
+      await A.req(P('/content/users/' + x.owner + '/items/' + x.id + '/protect'), {}, true).catch(function () {});
+    }
+    var rec = CP.store.prefs().utilityLayers || {}; rec.pubView = it.id; rec.pubMap = map.id; rec.pubAt = Date.now(); CP.store.setPref('utilityLayers', rec);
+    return { view: it.id, url: url, ids: have, map: map.id };
+  };
+  UT.mapLink = function (id) { return 'https://botetourt.maps.arcgis.com/apps/mapviewer/index.html?webmap=' + id; };
+
   UT.addToMaps = async function (say) {
     say = say || function () {};
     var it = await find(UT.SERVICE, 'Feature Service'); if (!it) throw new Error('Build the utility layers first');
     var full = await A.req(P('/content/items/' + it.id), {}), info = await A.req(full.url, {}), ids = {}; (info.layers || []).forEach(function (x) { ids[x.name] = x.id; });
     // offline Field Maps maps need every layer to support sync (download only; editing stays off)
     if (!/Sync/.test(info.capabilities || '')) { say('Turning on offline download'); await A.req(admin(full.url) + '/updateDefinition', { updateDefinition: { capabilities: 'Query,Extract,Sync', syncEnabled: true } }, true); }
-    var done = [], skipped = [], audience = {};
-    for (var m of UT.MAPS) {
+    var done = [], skipped = [], audience = {}, pv = await find(UT.PUBLIC_VIEW, 'Feature Service'), pub = null;
+    if (pv) { var pf = await A.req(P('/content/items/' + pv.id), {}), pi = await A.req(pf.url, {}); pub = { url: pf.url.replace(/\/$/, ''), ids: {}, open: pf.access === 'public' }; (pi.layers || []).forEach(function (x) { pub.ids[x.name] = x.id; }); }
+    for (var m of UT.MAPS.concat(UT.PUBLIC_MAPS)) {
       try {
-        var item = await A.req(P('/content/items/' + m[0]), {});
-        if (item.access === 'public') { skipped.push(item.title + ' (public)'); continue; }
+        var item = await A.req(P('/content/items/' + m[0]), {}), isPub = item.access === 'public';
+        if (isPub && !(pub && pub.open)) { skipped.push(item.title + ' (public; publish the public view first)'); continue; }
         say('Adding to ' + item.title);
         var data = await A.req(P('/content/items/' + m[0] + '/data'), {});
         // backup of the map as it was, kept in the map item's own resources
         await A.req(P('/content/users/' + item.owner + '/items/' + item.id + '/addResources'), { fileName: 'before_utilities_' + new Date().toISOString().slice(0, 10) + '.json', resourcesPrefix: 'claudeBackup', text: JSON.stringify(data) }, true).catch(function () {});
-        var upd = await A.req(P('/content/users/' + item.owner + '/items/' + item.id + '/update'), { text: JSON.stringify(UT.addGroup(data, full.url, ids)) }, true);
+        var upd = await A.req(P('/content/users/' + item.owner + '/items/' + item.id + '/update'), { text: JSON.stringify(isPub ? UT.addGroup(data, pub.url, pub.ids) : UT.addGroup(data, full.url, ids)) }, true);
         if (upd.success === false) throw new Error('update refused');
+        if (isPub) { done.push(item.title); continue; }
         var g = await A.req(P('/content/items/' + item.id + '/groups'), {}).catch(function () { return {}; });
         (g.admin || []).concat(g.member || [], g.other || []).forEach(function (x) { if (/^BOCO (Access|Role|Device) /.test(x.title)) audience[x.id] = x.title; });
         done.push(item.title);
@@ -372,15 +419,21 @@
 
   UT.panel = function (canPub) {
     var r = CP.store.prefs().utilityLayers;
-    var links = r ? ' <a href="' + A.portal + '/home/item.html?id=' + r.svc + '" target="_blank" rel="noopener">layers</a> · <a href="' + A.portal + '/apps/mapviewer/index.html?webmap=' + r.map + '" target="_blank" rel="noopener">staff map</a>' : '';
+    var links = r ? ' <a href="' + A.portal + '/home/item.html?id=' + r.svc + '" target="_blank" rel="noopener">layers</a> · <a href="' + A.portal + '/apps/mapviewer/index.html?webmap=' + r.map + '" target="_blank" rel="noopener">staff map</a>' + (r.pubMap ? ' · <a href="' + UT.mapLink(r.pubMap) + '" target="_blank" rel="noopener">public map</a>' : '') : '';
     var cnt = r ? '<div class="dim" style="font-size:12.5px">' + Object.keys(r.counts).map(function (k) { return E(k.replace(/_/g, ' ')) + ' ' + r.counts[k]; }).join(' · ') + ' · refreshed ' + E(OPS.ago(r.at)) + ' ago</div>' : '';
-    return '<div class="card" style="margin-top:14px;border-left:4px solid var(--gold)"><h3>' + I('build') + 'Utility infrastructure<span class="x"><button class="btn sm' + (r ? '' : ' pri') + '" data-act="utilBuild"' + (canPub ? '' : ' disabled') + '>' + I(r ? 'refresh' : 'play') + (r ? 'Refresh' : 'Build') + '</button>' + (r ? ' <button class="btn sm" data-act="utilMaps"' + (canPub ? '' : ' disabled') + '>' + I('map') + 'Add to BEACON maps</button>' : '') + '</span></h3>'
+    return '<div class="card" style="margin-top:14px;border-left:4px solid var(--gold)"><h3>' + I('build') + 'Utility infrastructure<span class="x"><button class="btn sm' + (r ? '' : ' pri') + '" data-act="utilBuild"' + (canPub ? '' : ' disabled') + '>' + I(r ? 'refresh' : 'play') + (r ? 'Refresh' : 'Build') + '</button>' + (r ? ' <button class="btn sm" data-act="utilMaps"' + (canPub ? '' : ' disabled') + '>' + I('map') + 'Add to BEACON maps</button> <button class="btn sm" data-act="utilPublic"' + (canPub ? '' : ' disabled') + '>' + I('link') + (r.pubMap ? 'Refresh public map' : 'Publish public map') + '</button>' : '') + '</span></h3>'
       + '<p class="dim" style="margin-top:0">Power lines, towers and poles, substations, pipelines and markers, communications sites and water facilities for the county, pulled at full detail from OpenStreetMap and the federal archives into <b>' + E(UT.SERVICE) + '</b> (one schema on every layer), with a staff map that adds the county water/sewer layers. Shared to the EM access groups only. Reference data: not for locating.' + links + '</p>' + cnt
       + (r && r.maps ? '<div class="dim" style="font-size:12.5px">In ' + r.maps.length + ' maps as a switched-off layer group' + (r.skipped && r.skipped.length ? '; skipped: ' + E(r.skipped.join(', ')) : '') + '</div>' : '') + '<div id="utilLog" class="mono" style="font-size:12.5px;white-space:pre-wrap">' + E(OPS._utilLog || '') + '</div></div>';
   };
   OPS.act.utilMaps = async function () {
     var say = function (t) { OPS._utilLog = '… ' + t; var b = document.getElementById('utilLog'); if (b) b.textContent = OPS._utilLog; };
     try { var r = await UT.addToMaps(say); OPS._utilLog = '✓ Added to ' + r.maps.length + ' maps (off by default)' + (r.skipped.length ? '; skipped ' + r.skipped.length : '') + '; shared to ' + r.audience.length + ' staff groups'; U.toast('Utility layers added to the BEACON maps', 'ok', 5000); }
+    catch (e) { console.warn(e); OPS._utilLog = '✗ ' + OPS.errText(e); }
+    OPS.repaint();
+  };
+  OPS.act.utilPublic = async function () {
+    var say = function (t) { OPS._utilLog = '… ' + t; var b = document.getElementById('utilLog'); if (b) b.textContent = OPS._utilLog; };
+    try { var r = await UT.publish(say); OPS._utilLog = '✓ Public view and public map ready (' + Object.keys(r.ids).length + ' layers)'; U.toast('Public utility map ready', 'ok', 5000); }
     catch (e) { console.warn(e); OPS._utilLog = '✗ ' + OPS.errText(e); }
     OPS.repaint();
   };
