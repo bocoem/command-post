@@ -234,9 +234,10 @@
       var it = await put('Web Map', m.title, text, m.snippet, { extent: '-80.2,37.3,-79.4,37.85', typeKeywords: 'ArcGIS Online,Explorer Web Map,Map,Online Map,Web Map' }, (old.maps || {})[m.key]);
       await share(it, plan[N[m.view]]); await protect(it); st.maps[m.key] = it.id; out.push(m.key + (it._made ? ' (made new from the old template: point its related layers at the joined views)' : ''));
     }
-    var d = JSON.stringify(S.dash.json).split('__ITEM__').join(st.views[N.protected].id).split('__MAP__').join(st.maps.protected).split('__DLINK__').join(links('dash'));
+    // the dashboard's counts, queue and Needs attention need every status, so they read the Review view (Dec 2: Protected is Approved only)
+    var d = JSON.stringify(S.dash.json).split('__ITEM__').join(st.views[N.review].id).split('__MAP__').join(st.maps.protected).split('__DLINK__').join(links('dash'));
     var dash = await put('Dashboard', S.dash.title, d, S.dash.snippet, { typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' }, old.dash);
-    await share(dash, { groups: [st.groups.protected, st.groups.review] }); await protect(dash); st.dash = dash.id;
+    await share(dash, { groups: [st.groups.review] }); await protect(dash); st.dash = dash.id; // approvers' tool: Review group only
     return out.join(', ') + ' and the dashboard' + (dash._made ? ' (made new)' : '') + ': checked, left as they are';
   }
 
@@ -281,6 +282,7 @@
         urls.forEach(function (u) { var m = u.match(/services\/(BOCO_Preplans[^/]*)\/FeatureServer\/(\d+)/); if (!m) return; if (m[1].indexOf(pre) !== 0 && !(m[2] === '0' && (m[1] === N.tactical || m[1] === N.protected))) mapBad.push(mk + ' map reads ' + m[1] + '/' + m[2]); });
       } catch (e) { mapBad.push(mk + ' map could not be read'); }
     }
+    try { var dd = JSON.stringify(await A.req(P('/content/items/' + st.dash + '/data'), {})); ok(dd.indexOf(st.views[N.protected].id) < 0 && dd.indexOf(st.views[N.review].id) >= 0, 'Dashboard queue and counts read the Review view (all statuses)'); } catch (e) { ok(false, 'Dashboard could not be read'); }
     ok(!mapBad.length, mapBad.length ? 'Web maps not on the approved-only views: ' + mapBad.join('; ') : 'Field and Protected maps read the approved-only views');
     // the Survey123 forms (the backbone): published, and reachable by the right people
     var F = st.forms || {};
