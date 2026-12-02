@@ -26,9 +26,9 @@ enum ReportForm: String, CaseIterable, Identifiable {
 
 /// The three report sources on the web app's Map and Reports pages. All three are public, read-only views.
 enum StormSource: String, CaseIterable, Identifiable, Codable {
-    case residents, responders, dispatch
+    case responders, residents, dispatch
     var id: String { rawValue }
-    /// Tab names, in the web app's order.
+    /// Tab names. Responders come first (Daniel, Dec 1: responder reports open first in the responder app).
     var title: String {
         switch self { case .residents: return "Residents"; case .responders: return "Responders"; case .dispatch: return "911 Dispatch" }
     }

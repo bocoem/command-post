@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The web app's Reports page: intro, Residents / Responders / 911 Dispatch tabs, search, newest or oldest
+/// The web app's Reports page: intro, Responders / Residents / 911 Dispatch tabs, search, newest or oldest
 /// first, refresh, and cards with the report photo on the left (swipe for more), type in gold,
 /// "Source · date", and the comments. Resident names and contact details are not shown.
 struct ReportsTab: View {
     @EnvironmentObject var feed: Feed
-    @State private var source: StormSource = .residents
+    @State private var source: StormSource = .responders
     @State private var search = ""
     @State private var newestFirst = true
     @State private var selected: StormReport?
@@ -20,7 +20,7 @@ struct ReportsTab: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 8) {
-                Text("Newest reports first. Tap a tab to switch between residents, county responders and 911 Dispatch. Resident names and contact details are not shown.")
+                Text("Newest reports first. Responder reports open first. Tap a tab to switch to residents or 911 Dispatch. Resident names and contact details are not shown.")
                     .font(.system(size: 13)).foregroundStyle(Theme.soft)
                     .padding(.horizontal, 4)
                 HStack(spacing: 6) {

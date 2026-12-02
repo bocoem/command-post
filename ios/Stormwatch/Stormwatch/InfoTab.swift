@@ -13,12 +13,12 @@ struct InfoTab: View {
                     radio
                     card("How it works", "Three steps") {
                         step("1", "Check the map", "Open Map to see every report near you. Tap any dot for details and photos.")
-                        step("2", "Work the list", "Reports shows the newest first, split into residents, responders and 911 Dispatch.")
+                        step("2", "Work the list", "Reports shows the newest first, split into responders, residents and 911 Dispatch.")
                         step("3", "File a field report", "Use Submit for anything not already on the map: roads blocked, water over the road, damage, snow and ice. Add a photo and your callback number.")
                     }
                     card("Sources", "Where reports come from") {
-                        source("Residents", "Public storm report form")
                         source("County responders", "Field crews and staff")
+                        source("Residents", "Public storm report form")
                         source("911 Dispatch", "Calls logged by dispatchers")
                     }
                     card("Map key", "What the symbols mean") {
