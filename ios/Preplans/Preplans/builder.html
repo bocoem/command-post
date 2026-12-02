@@ -4391,7 +4391,7 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
     var hits = HY.q ? HY.county.filter(function (h) { var t = (h.id + ' ' + h.name + ' ' + h.loc + ' ' + h.auth).toLowerCase(); return HY.q.toLowerCase().split(/\s+/).every(function (w) { return t.indexOf(w) >= 0; }); }).slice(0, 12) : HY.near || [];
     var h = '<div class="hyhead"><h2>' + I('target') + 'Hydrants</h2><p>Tap a hydrant on the map, or find the ones near you. Anything you send goes to the preplan approver; an <b>out of service</b> report shows on the field map right away.</p></div>';
     if (HY.placing) return h + '<div class="cbpick"><div><b>Tap the map</b> where the missing hydrant or water source is</div><button class="btn ghost" data-pb="hyaddx">Cancel</button></div><div class="row"><button class="btn" data-pb="hygpsadd">' + I('pin') + 'It is where I am standing</button></div>';
-    h += '<div class="hybig"><button class="btn pri" data-pb="hynear">' + I('pin') + 'Hydrants near me</button><button class="btn" data-pb="hyadd">' + I('plus') + 'Add a missing hydrant</button></div>';
+    h += '<div class="hybig"><button class="btn pri" data-pb="hynear">' + I('pin') + 'Hydrants near me</button><button class="btn" data-pb="hyadd">' + I('plus') + 'Add missing</button></div>';
     h += '<input class="in hyq" id="hyQ" type="search" placeholder="Find by number, name or street" value="' + E(HY.q) + '" autocomplete="off">';
     if (!HY.county.length) h += '<div class="warnbox">' + (navigator.onLine ? 'Loading the county hydrants…' : 'The county hydrants load the first time there is a connection. You can still add a hydrant from where you stand.') + '</div>';
     if (hits.length) h += '<div class="hylist">' + hits.map(function (x) { var st = HY.stateOf(x.key); return '<button class="pbrow" data-pb="hysel" data-a="' + E(x.key) + '"><b>' + E(hydName(x)) + '</b><span>' + E([x.loc, x.auth, x._m != null ? ft(x._m) + ' away' : ''].filter(Boolean).join(' · ')) + '</span>' + stateChip(st) + '</button>'; }).join('') + '</div>';
@@ -4415,7 +4415,7 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
   // ---------- a report ----------
   function blank(type, x, ll) {
     var me = CP.store.prefs().hyMe || CP.store.prefs().pbMe || {};
-    var a = { report_id: newId(), report_type: type, found_date: Date.now(), crew_name: me.name || me.by || '', crew_unit: me.unit || '', in_service: type === 'Problem' ? 'Out of service' : 'In service', outlet_in: 2.5, outlet_coef: 0.9 };
+    var a = { report_id: newId(), report_type: type, found_date: Date.now(), crew_name: me.name || me.by || '', crew_unit: me.unit || '', in_service: type === 'Problem' ? 'Out of service' : type === 'Correction' ? null : 'In service', outlet_in: 2.5, outlet_coef: 0.9 };
     if (x) { a.hyd_key = x.key; a.county_id = x.id; a.county_name = hydName(x); a.water_system = x.auth; a.location_desc = x.loc; a.hyd_kind = x.st === 'PR' ? 'Private' : x.type === 'Dry Hydrant' ? 'Dry hydrant' : 'Municipal'; }
     else { a.hyd_key = a.report_id; a.hyd_kind = 'Municipal'; a.county_name = null; }
     return { gid: guid(), a: a, ll: ll || (x && x.ll), ph: [], fix: [], probs: [], t: Date.now() };
@@ -4498,10 +4498,10 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
   function draw() {
     var Lf = window.L, G = HY.lyr, m = HY.map; if (!G || !m) return; G.clearLayers();
     var b = m.getBounds().pad(0.2), z = m.getZoom(), sel = HY.sel && HY.sel.key;
-    if (z >= 13) HY.county.forEach(function (x) {
+    if (z >= 11) HY.county.forEach(function (x) {
       if (!b.contains(x.ll) && x.key !== sel) return;
       var st = HY.stateOf(x.key), c = colorOf(st), on = x.key === sel;
-      var mk = Lf.circleMarker(x.ll, { radius: on ? 12 : z >= 17 ? 9 : 7, color: on ? '#FDB833' : c || '#C8102E', weight: on ? 4 : 3, fillColor: c ? c : '#fff', fillOpacity: 0.9 });
+      var mk = Lf.circleMarker(x.ll, { radius: on ? 12 : z >= 17 ? 9 : z >= 14 ? 7 : 5, color: on ? '#FDB833' : c || '#C8102E', weight: on ? 4 : 3, fillColor: c ? c : '#fff', fillOpacity: 0.9 });
       mk.bindTooltip(E(hydName(x)) + (st && st.cur ? '<br>' + E(st.cur.in_service + (st.unconfirmed ? ' (reported)' : '')) : ''), { direction: 'top' });
       mk.on('click', function (e) { Lf.DomEvent.stopPropagation(e); if (HY.placing) return; act.hysel(x.key); }); G.addLayer(mk);
       if (st && st.unconfirmed) G.addLayer(Lf.marker(x.ll, { interactive: false, icon: Lf.divIcon({ className: '', iconSize: [0, 0], html: '<b class="hyx-oos">OOS?</b>' }) }));
@@ -4517,7 +4517,7 @@ window.PB_SCHEMA = {"v":4,"base":"https://services6.arcgis.com/6h5xc2eGkGuRiFia/
       pin.on('dragend', function (ev) { var p = ev.target.getLatLng(); HY.r.ll = [+p.lat.toFixed(6), +p.lng.toFixed(6)]; HY.r.moved = HY.r.a.report_type === 'Correction' && meters(HY.r.ll, HY.r.ll0) > 2; render(); });
       G.addLayer(pin);
     }
-    if (z < 13) { if (!HY._zt) { HY._zt = 1; U.toast('Zoom in to see hydrants', 'ok', 2500); } }
+    if (z < 11) { if (!HY._zt) { HY._zt = 1; U.toast('Zoom in to see hydrants', 'ok', 2500); } }
   }
   function place(p) { HY.placing = false; if (HY.r) { HY.r.ll = p; HY.pane = 'form'; } else { HY.r = blank('New hydrant', null, p); HY.pane = 'form'; } render(); }
   function locate() { return new Promise(function (ok, no) { if (!navigator.geolocation) return no(new Error('This iPad is not sharing its location.')); navigator.geolocation.getCurrentPosition(function (g) { ok([+g.coords.latitude.toFixed(6), +g.coords.longitude.toFixed(6), g.coords.accuracy]); }, function () { no(new Error('Location is off for this app. Allow it in Settings, or tap the map instead.')); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }); }); }
