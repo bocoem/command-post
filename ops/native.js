@@ -139,7 +139,7 @@
       popupElements: [{ type: 'fields' }] };
   };
 
-  N.webmap = function (mk, viewUrl, viewId, ids) {
+  N.webmap = function (mk, viewUrl, viewId, ids, offline) {
     var m = N.MODULES[mk], ops = [], tables = [];
     m.layers.forEach(function (lk) {
       var l = OPS.LAYERS[lk], id = ids[l.name]; if (id == null) return;
@@ -147,7 +147,7 @@
       if (l.geom) { o.visibility = true; o.opacity = 1; ops.push(o); } else { delete o.layerType; tables.push(o); }
     });
     return { operationalLayers: ops, tables: tables, baseMap: N.BRAND.basemap, spatialReference: { wkid: 102100, latestWkid: 3857 }, authoringApp: 'BEACON EM Ops', authoringAppVersion: '1', version: '2.31',
-      applicationProperties: { viewing: { search: { enabled: true, disablePlaceFinder: false } }, editing: { locationTracking: { enabled: false } }, offline: m.sync ? { editableLayers: { download: 'features', sync: 'syncFeaturesAndAttachments' } } : undefined },
+      applicationProperties: { viewing: { search: { enabled: true, disablePlaceFinder: false } }, editing: { locationTracking: { enabled: false } }, offline: offline ? { editableLayers: { download: 'features', sync: 'syncFeaturesAndAttachments' } } : undefined },
       initialState: { viewpoint: { targetGeometry: { xmin: -8925000, ymin: 4495000, xmax: -8850000, ymax: 4540000, spatialReference: { wkid: 102100 } } } } };
   };
 
@@ -226,7 +226,13 @@
 
   // 2. staff view: only this module's layers, no Delete
   N.view = async function (mk) {
-    var m = N.MODULES[mk], s = OPS.svc[m.svc], name = N.viewName(mk), caps = 'Query,Create,Update,Editing' + (m.sync ? ',Sync' : '');
+    var m = N.MODULES[mk], s = OPS.svc[m.svc], name = N.viewName(mk);
+    // Offline (Sync) on a view needs Sync on the source service; without it the view is online-only.
+    var srcInfo = await A.req(s.url, {}), srcSync = /Sync/.test(srcInfo.capabilities || '');
+    if (m.sync && !srcSync) { // turn on offline (Sync) for the source service; additive, EM Ops is unaffected
+      try { await A.req(admin(s.url) + '/updateDefinition', { updateDefinition: { capabilities: (srcInfo.capabilities || 'Query') + ',Sync', syncEnabled: true } }, true); await sleep(2000); srcInfo = await A.req(s.url, { _: Date.now() }); srcSync = /Sync/.test(srcInfo.capabilities || ''); } catch (e) { console.warn('sync', e); }
+    }
+    var caps = 'Query,Create,Update,Editing' + (m.sync && srcSync ? ',Sync' : '');
     var it = await find(name, 'Feature Service');
     if (!it) {
       var r = await A.req(P('/content/users/' + A.user.username + '/createService'), { createParameters: { name: name, isView: true, sourceSchemaChangesAllowed: true, isUpdatableView: true, capabilities: caps, spatialReference: { wkid: 4326 } }, outputType: 'featureService', isView: true, tags: 'BEACON,Emergency Management,EM Ops,View', snippet: N.MODULES[mk].blurb + ' Staff view (no deletes).' }, true);
@@ -237,6 +243,8 @@
     }
     var url = it.url.replace(/\/$/, ''), info = await A.req(url, {}), have = {};
     (info.layers || []).concat(info.tables || []).forEach(function (x) { have[x.name] = x.id; });
+    // a view made by an earlier run may ask for Sync the source can't give: fix its capabilities before adding layers
+    if ((info.capabilities || '') !== caps) { await A.req(admin(url) + '/updateDefinition', { updateDefinition: { capabilities: caps } }, true); info = await A.req(url, { _: Date.now() }); }
     var srcName = decodeURIComponent(s.url.match(/services\/([^/]+)\/FeatureServer/)[1]), add = { layers: [], tables: [] };
     var used = Object.keys(have).map(function (k) { return have[k]; }), nid = used.length ? Math.max.apply(null, used) + 1 : 0;
     for (var lk of m.layers) {
@@ -251,7 +259,7 @@
       info = await A.req(url, { _: Date.now() }); (info.layers || []).concat(info.tables || []).forEach(function (x) { have[x.name] = x.id; });
     }
     if ((info.capabilities || '') !== caps) await A.req(admin(url) + '/updateDefinition', { updateDefinition: { capabilities: caps } }, true);
-    return { id: it.id, url: url, owner: it.owner || A.user.username, ids: have };
+    return { id: it.id, url: url, owner: it.owner || A.user.username, ids: have, offline: /Sync/.test(caps) };
   };
 
   // header, theme and theme file (themes/user.json) of a branded BEACON dashboard, so new dashboards look like the rest of BEACON
@@ -283,13 +291,14 @@
     say(m.title + ': drop-downs…'); out.push(await N.addDomains(mk));
     say(m.title + ': staff view…'); var v = await N.view(mk); out.push('view ' + N.viewName(mk));
     say(m.title + ': map with forms…');
-    var map = await upsert(N.mapTitle(mk), 'Web Map', N.webmap(mk, v.url, v.id, v.ids), { tags: 'BEACON,Emergency Management,EM Ops,Field Maps', snippet: m.blurb + ' Staff map with Field Maps forms.', extent: '-80.2,37.3,-79.4,37.85', typeKeywords: m.sync ? 'Offline,Collector,Data Editing,Field Maps' : 'Collector,Data Editing,Field Maps' });
+    var map = await upsert(N.mapTitle(mk), 'Web Map', N.webmap(mk, v.url, v.id, v.ids, v.offline), { tags: 'BEACON,Emergency Management,EM Ops,Field Maps', snippet: m.blurb + ' Staff map with Field Maps forms.', extent: '-80.2,37.3,-79.4,37.85', typeKeywords: v.offline ? 'Offline,Collector,Data Editing,Field Maps' : 'Collector,Data Editing,Field Maps' });
     say(m.title + ': dashboard…');
     var brand = await N.brand();
     var dash = await upsert(N.dashTitle(mk), 'Dashboard', N.dashboard(mk, v.id, v.ids, map.id, brand), { tags: 'BEACON,Emergency Management,EM Ops', snippet: m.blurb, typeKeywords: 'Dashboard,Operations Dashboard,ArcGIS Dashboards' });
     await putTheme(dash, brand);
     var gs = await myGroups(), want = gs.filter(function (g) { return m.groups.some(function (re) { return re.test(g.title); }); }).map(function (g) { return g.id; });
     for (var x of [v, map, dash]) { await share(x, want); await protect(x).catch(function () {}); }
+    if (m.sync && !v.offline) out.push('online only (turn on Sync for offline use on ' + OPS.SERVICES[m.svc].name + ')');
     out.push('map ' + (map.made ? 'created' : 'updated'), 'dashboard ' + (dash.made ? 'created' : 'updated'), want.length ? 'shared with ' + want.length + ' group(s)' : 'not shared (no matching group)');
     var rec = CP.store.prefs().nativeApps || {}; rec[mk] = { view: v.id, map: map.id, dash: dash.id, at: Date.now() }; CP.store.setPref('nativeApps', rec);
     return out.join(' · ');
