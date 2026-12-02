@@ -95,7 +95,8 @@ final class Router: ObservableObject {
             return
         }
         // The web Contacts directory has a native screen here (public numbers, works offline).
-        if url.lastPathComponent == "contacts.html", url.host?.hasSuffix("workers.dev") == true || url.host?.hasSuffix("github.io") == true {
+        if (url.lastPathComponent == "contacts.html" && (url.host?.hasSuffix("workers.dev") == true || url.host?.hasSuffix("github.io") == true))
+            || (url.host?.lowercased().hasSuffix("experience.arcgis.com") == true && url.path.contains(Config.contactsApp)) {
             push(.contacts)
             return
         }

@@ -15,6 +15,8 @@ enum Config {
     /// The draft configuration. Used only for the look and link addresses of pages, never their words
     /// (ArcGIS returns the published copy with inline styles and links blanked).
     static let draftConfig = URL(string: sharing + guideItem + "/data?f=json")!
+    /// The BEACON Contacts Experience Builder app; links to it open the native Contacts screen.
+    static let contactsApp = "0d543ff02b22408a919915a03517a162"
     /// The same guide on the web, for "Open on the web" and for links inside guide pages.
     static let guideWeb = URL(string: "https://experience.arcgis.com/experience/" + guideItem + "/")!
 
