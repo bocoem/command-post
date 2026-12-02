@@ -94,6 +94,11 @@ final class Router: ObservableObject {
             }
             return
         }
+        // The web Contacts directory has a native screen here (public numbers, works offline).
+        if url.lastPathComponent == "contacts.html", url.host?.hasSuffix("workers.dev") == true || url.host?.hasSuffix("github.io") == true {
+            push(.contacts)
+            return
+        }
         if scheme == "http" || scheme == "https" {
             safari = SafariLink(url: url)
         } else {
