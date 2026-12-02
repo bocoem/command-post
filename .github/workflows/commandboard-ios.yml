@@ -1,19 +1,83 @@
-# Builds the Command Board iPhone/iPad app to check that it compiles, and checks the built-in board page is current.
+# Command Board app checks.
+#  1. page  (Linux, fast, always): the app's built-in board.html must match the website's code.
+#           Triggers on EVERY file the board page is built from, so a stale page is caught on the push that caused it.
+#  2. build (Mac): compiles the app. Runs only when the app's own Swift/Xcode files change (or by hand),
+#           because web-only changes (cb.js, app.css, gate/…) can't break the compile. GitHub's Mac runners are
+#           often short on capacity; keeping them out of web-only pushes avoids the 15-minute
+#           "job was not acquired by Runner" failures, which never built anything.
 name: Command Board iOS build
 on:
   push:
-    paths: ['ios/CommandBoard/**', 'ios/shared/**', 'gate/**', 'cb.js', 'cb.css', 'gate.js', 'arc.js', '.github/workflows/commandboard-ios.yml']
+    paths:
+      - 'commandboard.html'
+      - 'app.css'
+      - 'cb.css'
+      - 'arc.js'
+      - 'cb.js'
+      - 'config.js'
+      - 'data.js'
+      - 'forms.js'
+      - 'map.js'
+      - 'preplan.js'
+      - 'sync.js'
+      - 'ui.js'
+      - 'gate.js'
+      - 'patch.png'
+      - '*.png'
+      - 'gate/**'
+      - 'ios/CommandBoard/**'
+      - 'ios/shared/**'
+      - '.github/workflows/commandboard-ios.yml'
   workflow_dispatch:
+    inputs:
+      compile:
+        description: 'Also compile the app on a Mac'
+        type: boolean
+        default: true
 jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      native: ${{ steps.changed.outputs.native }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+      - name: Built-in board page matches the website's code
+        run: |
+          python3 ios/shared/build_web.py commandboard.html /tmp/board.html
+          if ! cmp -s /tmp/board.html ios/CommandBoard/CommandBoard/board.html; then
+            echo "::error::board.html is out of date. Run: python3 ios/shared/build_web.py commandboard.html ios/CommandBoard/CommandBoard/board.html and commit it"
+            diff <(tr ';' '\n' < ios/CommandBoard/CommandBoard/board.html) <(tr ';' '\n' < /tmp/board.html) | head -40 || true
+            exit 1
+          fi
+      - name: Do the app's own files need a compile?
+        id: changed
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "native=${{ inputs.compile }}" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          BEFORE="${{ github.event.before }}"
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "native=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          FILES=$(git diff --name-only "$BEFORE" "${{ github.sha }}")
+          echo "$FILES"
+          if echo "$FILES" | grep -E '^ios/CommandBoard/' | grep -vqE '^ios/CommandBoard/CommandBoard/board\.html$'; then
+            echo "native=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "native=false" >> "$GITHUB_OUTPUT"
+            echo "Web-only change: board.html checked; no Mac compile needed."
+          fi
+
   build:
+    needs: page
+    if: needs.page.outputs.native == 'true'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Built-in board page matches the website's code
-        run: |
-          python3 ios/shared/build_web.py commandboard.html /tmp/board.html
-          cmp /tmp/board.html ios/CommandBoard/CommandBoard/board.html || (echo "::error::board.html is out of date: run python3 ios/shared/build_web.py commandboard.html ios/CommandBoard/CommandBoard/board.html" && exit 1)
       - name: Build for the iPhone simulator (no signing)
         working-directory: ios/CommandBoard
         run: |
@@ -28,3 +92,4 @@ jobs:
         with:
           name: commandboard-build-log
           path: ios/CommandBoard/build.log
+          if-no-files-found: ignore
