@@ -1,0 +1,20 @@
+# BEACON push alerts for the BEACON iPhone/iPad app. Deployed from the Cloudflare dashboard (same method as the gate).
+# Secrets (never here): APNS_KEY (text of the .p8), APNS_KEY_ID.
+name = "beacon-push"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[triggers]
+crons = ["*/2 * * * *"]
+
+[[kv_namespaces]]
+binding = "PUSH"
+id = "set-at-deploy"
+
+[vars]
+APNS_TEAM_ID = "6N9P686FD4"
+APNS_TOPIC = "com.dmurray.BEACON"
+APNS_HOST = "api.push.apple.com"
+
+[observability]
+enabled = true

@@ -8,3 +8,4 @@ wrangler.toml
 site-worker.js
 *.mjs
 README.md
+push
