@@ -1,0 +1,37 @@
+/* BEACON — Hydrants screen inside the Preplan Builder (hy.js). Map left, big-button panel right; stacked on a phone. */
+.hyx{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:10px}
+body.pbfit .hyx{height:100%}
+.hymaph{position:relative;min-height:320px;border-radius:14px;overflow:hidden;border:1px solid var(--line,rgba(255,255,255,.1))}
+.hyside{display:flex;flex-direction:column;min-height:0;border-radius:14px;border:1px solid var(--line,rgba(255,255,255,.1));background:var(--panel,#0e1a2b)}
+.hyscroll{overflow:auto;min-height:0;flex:1;padding:12px 14px 30px;-webkit-overflow-scrolling:touch}
+.hyhead h2{margin:0;font:800 24px var(--cond);letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.hyhead p{margin:4px 0 12px;color:#9fb2c9;font-size:14px}
+.hybig{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.hybig .btn{min-height:56px;font-size:16px;border-radius:12px}
+.hyq{width:100%;min-height:48px;font-size:16px;margin-bottom:10px}
+.hylist{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.hylist .pbrow{flex-direction:column;align-items:flex-start;gap:3px;width:100%}
+.hyh{font:800 15px var(--cond);letter-spacing:1.4px;text-transform:uppercase;color:#9fb2c9;margin:16px 0 8px;display:flex;gap:8px;align-items:center}
+.hyh span{font:700 12px var(--cond);padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:#e8eef6}
+.hychip{display:inline-block;font:700 12.5px var(--cond);letter-spacing:.5px;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:#c9d6e6}
+.hychip.ok{background:rgba(47,191,113,.18);color:#7fe0a9}.hychip.warn{background:rgba(255,159,28,.2);color:#ffc067}.hychip.bad{background:#C8102E;color:#fff}
+.hyleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:#9fb2c9;margin:6px 0 4px}
+.hyleg .d{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px;border:2px solid #fff}
+.hyleg .d.ok{background:#2FBF71}.hyleg .d.warn{background:#ff9f1c}.hyleg .d.bad{background:#C8102E}.hyleg .d.blue{background:#3fa9ff}.hyleg .d.cty{background:#fff;border-color:#C8102E}
+.hyback{margin-bottom:8px}
+.hycard{border:1px solid var(--line2,rgba(255,255,255,.14));border-radius:14px;padding:12px;background:rgba(255,255,255,.03);margin-bottom:10px}
+.hyt{display:flex;flex-direction:column;gap:6px}.hyt b{font:800 22px var(--cond);letter-spacing:.3px}
+.hycard dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}.hycard dt{color:#8296ad}.hycard dd{margin:0}
+.hyacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hyact{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;min-height:104px;padding:12px;border-radius:14px;border:1px solid var(--line2,rgba(255,255,255,.14));background:rgba(255,255,255,.04);color:#e8eef6;font:inherit;cursor:pointer}
+.hyact .ic{width:26px;height:26px;color:#FDB833}.hyact b{font:800 19px var(--cond);letter-spacing:.4px;text-transform:uppercase}.hyact span{font-size:13px;color:#9fb2c9}
+.hyact:active{transform:scale(.98)}
+.hychips{display:flex;flex-wrap:wrap;gap:6px}
+.hychips button{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line2,rgba(255,255,255,.14));background:rgba(255,255,255,.04);color:#c9d6e6;font:600 14px var(--sans,Arial);cursor:pointer}
+.hychips button.on{background:#C8102E;border-color:#C8102E;color:#fff}
+.hycalc{grid-column:1/-1;padding:12px;border-radius:12px;background:rgba(253,184,51,.12);border:1px solid rgba(253,184,51,.5);font-size:15px}.hycalc b{font:800 20px var(--cond)}
+.hyside .pbform{grid-template-columns:1fr 1fr}.hyside .pbform .f>span{display:block;font:700 12px var(--cond);letter-spacing:1.2px;text-transform:uppercase;color:#a9b8ca;margin:0 0 5px}
+.hyside .pbform .in{width:100%;min-height:46px;font-size:16px}
+.hyside .pbseg button{min-height:44px;padding:0 10px;font-size:14px}
+.hyside .pbphotos{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.hyside .pbphotos img{height:90px}
+.hyx-oos{display:inline-block;transform:translate(-50%,-30px);background:#C8102E;color:#fff;font:800 11px var(--cond);padding:1px 5px;border-radius:5px;white-space:nowrap}
+@media (max-width:900px){.hyx{grid-template-columns:1fr;grid-template-rows:minmax(0,40%) minmax(0,60%)}.hyside .pbform{grid-template-columns:1fr}}

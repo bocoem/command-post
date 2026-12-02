@@ -298,7 +298,7 @@
   function remoteCard(a, sub) { return '<button class="pbcard' + (a._old ? ' warn' : '') + '" data-pb="ropen" data-a="' + E(a.GlobalID) + '"><b>' + E(a.site_name || 'Unnamed building') + '</b><span>' + E(a.address || '') + '</span><em>' + chip(a.status, a.status === 'Approved' ? 'ok' : 'gold') + ' <i>' + E([a.site_id, sub].filter(Boolean).join(' · ')) + '</i></em>' + ((a._flags || []).length ? '<u>' + a._flags.map(E).join('<br>') + '</u>' : '') + (a._old ? '<u>Older version still approved. Use Fix now above, or open it and retire it.</u>' : '') + (a._due ? '<u>' + E(a._due) + '</u>' : '') + '</button>'; }
   function home() {
     var mine = PB.drafts.filter(function (d) { return d.state !== 'remote'; }).sort(function (a, b) { return a.u < b.u ? 1 : -1; });
-    var h = '<div class="pbhome"><div class="pbhero"><div><div class="pbkick">Botetourt County Fire &amp; EMS</div><h1>Know the building <i>before the call</i></h1><p>Walk it, tap the map to place what crews need to find, add photos, send it. An approver checks it before it reaches the Command Board.</p></div><div class="pbherob"><button class="btn pri pbbig" data-pb="new">' + I('plus') + 'New preplan</button><button class="btn pbbig" data-pb="newupd">' + I('copy') + 'Update a preplan</button></div></div>';
+    var h = '<div class="pbhome"><div class="pbhero"><div><div class="pbkick">Botetourt County Fire &amp; EMS</div><h1>Know the building <i>before the call</i></h1><p>Walk it, tap the map to place what crews need to find, add photos, send it. An approver checks it before it reaches the Command Board.</p></div><div class="pbherob"><button class="btn pri pbbig" data-pb="new">' + I('plus') + 'New preplan</button><button class="btn pbbig" data-pb="newupd">' + I('copy') + 'Update a preplan</button>' + (CP.hy ? '<button class="btn pbbig" data-pb="hy">' + I('target') + 'Hydrants</button>' : '') + '</div></div>';
     h += '<section class="pbsec"><h2>On this iPad <span>' + mine.length + '</span></h2>' + (mine.length ? '<div class="pbcards">' + mine.map(draftCard).join('') + '</div>' : '<div class="empty">Nothing here yet. Tap <b>New preplan</b> to start one. It saves on this iPad as you go, with or without a connection.</div>') + '</section>';
     h += '<section class="pbsec"><h2>Also</h2><div class="pbways">' +
       '<a class="pbway" target="_top" href="' + APP + '"><b>' + I('home') + 'Fire Preplans home</b><span>Field guide, approved preplans, approvers</span></a>' +
@@ -627,11 +627,12 @@
 
   function render() {
     var m = document.getElementById('pbmain'); if (!m) return;
-    try { m.innerHTML = PB.view === 'edit' && PB.d ? editor() : home(); } catch (e) { console.error(e); m.innerHTML = '<div class="pbhome"><div class="empty"><b>The app hit a display problem.</b><br>Nothing is lost: your work is saved on this iPad.<br><span class="mono dim">' + E(e && e.message) + '</span><div style="margin-top:10px"><button class="btn pri" onclick="location.reload()">Reload</button></div></div></div>'; return; }
-    document.body.classList.toggle('pbfit', PB.view === 'edit' && PB.tab === 'map');
+    try { m.innerHTML = PB.view === 'hy' && CP.hy ? CP.hy.html() : PB.view === 'edit' && PB.d ? editor() : home(); } catch (e) { console.error(e); m.innerHTML = '<div class="pbhome"><div class="empty"><b>The app hit a display problem.</b><br>Nothing is lost: your work is saved on this iPad.<br><span class="mono dim">' + E(e && e.message) + '</span><div style="margin-top:10px"><button class="btn pri" onclick="location.reload()">Reload</button></div></div></div>'; return; }
+    document.body.classList.toggle('pbfit', (PB.view === 'edit' && PB.tab === 'map') || PB.view === 'hy');
+    if (PB.view === 'hy' && CP.hy) CP.hy.mount();
     if (PB.view === 'edit' && PB.tab === 'map') { mapMount(); if (PB.d.ll && !PB.d.county && !PB.coBusy && !PB.ro && navigator.onLine) PB.lookup(PB.d); }
     paintSave();
-    var hb = document.getElementById('pbHome'); if (hb) hb.style.visibility = PB.view === 'edit' ? 'visible' : 'hidden';
+    var hb = document.getElementById('pbHome'); if (hb) hb.style.visibility = PB.view !== 'home' ? 'visible' : 'hidden';
   }
   PB.render = render; PB.act = act;
 
@@ -669,6 +670,7 @@
     await loadDrafts(); render();
     var qs = new URLSearchParams(location.search), want = qs.get('review') || qs.get('open'), upd = qs.get('update'), start = qs.get('start');
     if (start === 'new' || start === 'update') { history.replaceState(null, '', location.pathname); act.new(start); }
+    if (start === 'hydrants' && act.hy) { history.replaceState(null, '', location.pathname); act.hy(); }
     if (A.signedIn()) { await A.connect(); await access(); render(); refresh(); }
     if (want || upd) {
       if (!A.signedIn()) return U.confirm('Sign in to open it', 'That preplan is in ArcGIS. Sign in with your county ArcGIS account to open it.', 'Sign in', function () { A.signIn(); });

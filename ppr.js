@@ -67,10 +67,11 @@
     done();
     if (!R.mode) return msgCard('No access to preplans yet', 'Signed in as <b>' + E(me()) + '</b>, but this account isn\'t in a preplan group. Approvers need <b>BOCO Role – Preplans (Review)</b> (with a Survey123 user type); chiefs and ICs need <b>BOCO Role – Preplans (Protected)</b>. Ask Emergency Management to add you.', true);
     nav(); await load(); route();
+    if (R.mode === 'review' && CP.hyr) CP.hyr.access().then(function (ok) { if (ok && !CP.hyr.list.length) return CP.hyr.load().then(nav); }).catch(function () {});
   };
   function nav() {
     document.getElementById('pprNav').innerHTML = (R.mode === 'review' ? '<a class="pprbtn ghost" href="https://botetourt.maps.arcgis.com/apps/dashboards/' + DASH + '" target="_blank" rel="noopener">' + I('dash') + '<span>Dashboard</span></a>' : '') +
-      '<a class="pprbtn ghost" href="#">' + I('list') + '<span>' + (R.mode === 'review' ? 'Queue' : 'Preplans') + '</span></a>' + (R.framed ? '<a class="pprbtn ghost" href="' + E(location.href.split('#')[0]) + '" target="_blank" rel="noopener">' + I('link') + '<span>Own tab</span></a>' : '<a class="pprbtn ghost" href="' + APP + '">' + I('home') + '<span>Preplans home</span></a>') + '<button class="pprbtn ghost" data-a="signout" title="Signed in as ' + E(me()) + '">' + I('users') + '<span>Sign out</span></button>';
+      '<a class="pprbtn ghost" href="#">' + I('list') + '<span>' + (R.mode === 'review' ? 'Preplans' : 'Preplans') + '</span></a>' + (R.mode === 'review' && CP.hyr ? '<a class="pprbtn ghost" href="#hy">' + I('target') + '<span>Hydrants' + (CP.hyr.waiting() ? ' (' + CP.hyr.waiting() + ')' : '') + '</span></a>' : '') + (R.framed ? '<a class="pprbtn ghost" href="' + E(location.href.split('#')[0]) + '" target="_blank" rel="noopener">' + I('link') + '<span>Own tab</span></a>' : '<a class="pprbtn ghost" href="' + APP + '">' + I('home') + '<span>Preplans home</span></a>') + '<button class="pprbtn ghost" data-a="signout" title="Signed in as ' + E(me()) + '">' + I('users') + '<span>Sign out</span></button>';
   }
   function signInCard() { msgCard('Sign in to review preplans', 'Use your county ArcGIS account. Approvers review and approve here; chiefs and ICs can open and print approved preplans.' + (R.framed ? ' Sign-in opens in a small window.' : ''), false, '<button class="pprbtn pri big" data-a="signin">' + I('check') + 'Sign in with ArcGIS</button>' + (R.framed ? '<p><a class="pprbtn ghost" href="' + E(location.href.split('#')[0]) + '" target="_blank" rel="noopener">Open in its own tab</a></p>' : '')); }
   function msgCard(t, body, out, extra) { document.getElementById('pprMain').innerHTML = '<div class="pprcard pprmsg"><h2>' + E(t) + '</h2><p>' + body + '</p>' + (extra || '') + (out ? '<p><button class="pprbtn ghost" data-a="signout">Sign in as someone else</button></p>' : '') + '</div>'; }
@@ -105,7 +106,9 @@
   function route() {
     if (!R.mode) return;
     document.title = 'Preplan Review · Botetourt County Fire & EMS';
-    var h = location.hash.replace(/^#/, ''), m = h.match(/^(open|print)\/([0-9A-Fa-f{}-]+)(?:\/(\w+))?/);
+    var h = location.hash.replace(/^#/, '');
+    if (/^hy(\/|$)/.test(h) && CP.hyr) { document.body.classList.remove('pprprinting'); nav(); return CP.hyr.route(h); }
+    var m = h.match(/^(open|print)\/([0-9A-Fa-f{}-]+)(?:\/(\w+))?/);
     document.body.classList.toggle('pprprinting', !!(m && m[1] === 'print'));
     if (!m) { R.cur = null; return listView(); }
     openSite(m[2], m[1], m[3]);
@@ -332,6 +335,7 @@
   function notesVal() { var n = document.getElementById('pprNotes'); return n ? n.value.trim() : ''; }
   function openItems(d) { var st = ckGet(d); return checks(d).filter(function (c) { return c.st !== 'na' && c.st !== 'ok' && !st[c.k]; }); }
   async function act(a, el) {
+    if (CP.hyr && CP.hyr.act(a, el)) return; // the Hydrants tab (hyr.js)
     var d = R.cur;
     if (a === 'signin') { if (R.framed) { var w = window.open('preplan-review.html?bridge=1', 'pprsignin', 'width=520,height=720'); if (!w) location.href = 'preplan-review.html'; return; } return A.signIn(); }
     if (a === 'signout') { A.signOut(); location.hash = ''; return signInCard(); }
@@ -364,7 +368,7 @@
   function saveNotes() { var n = document.getElementById('pprNotes'); if (!n || !R.cur) return; var st = ckGet(R.cur); st._notes = n.value; ckPut(R.cur, st); }
   function onClick(e) { var el = e.target.closest('[data-a]'); if (!el) return; if (el.tagName === 'BUTTON' || el.dataset.a === 'fly' || el.dataset.a === 'photo') { e.preventDefault(); act(el.dataset.a, el); } }
   function onChange(e) { var k = e.target.dataset && e.target.dataset.ck; if (k && R.cur) { var st = ckGet(R.cur); st[k] = e.target.checked; ckPut(R.cur, st); var sc = window.scrollY, ps = document.querySelector('.pprck'), pst = ps ? ps.scrollTop : 0; reviewView(); window.scrollTo(0, sc); var p2 = document.querySelector('.pprck'); if (p2) p2.scrollTop = pst; } }
-  function onInput(e) { if (e.target.id === 'pprQ') { R.q = e.target.value; R.focusQ = true; listView(); } else if (e.target.id === 'pprNotes') saveNotes(); }
+  function onInput(e) { if (CP.hyr && CP.hyr.input(e)) return; if (e.target.id === 'pprQ') { R.q = e.target.value; R.focusQ = true; listView(); } else if (e.target.id === 'pprNotes') saveNotes(); }
 
   // ---------- printable preplan with an embedded map ----------
   var RM = 6378137;
