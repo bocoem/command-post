@@ -44,6 +44,7 @@
 
   // ---------- boot and access ----------
   R.boot = async function () {
+    if (R.framed) document.body.classList.add('pprframed');
     document.getElementById('app').innerHTML = '<header class="pprhead"><div class="pprbadge"><img src="patch.png" alt="Botetourt County Fire &amp; EMS patch" onerror="this.onerror=null;this.src=\'seal.png\'"></div><div class="pprlock"><div class="k">Botetourt County Fire <i>&amp;</i> EMS</div><div class="t">Preplan <i>Review</i></div></div><span style="flex:1"></span><nav id="pprNav"></nav></header><div class="pprband"><i></i><i></i></div><main id="pprMain" class="pprmain"></main>';
     document.addEventListener('click', onClick); document.addEventListener('change', onChange); document.addEventListener('input', onInput);
     window.addEventListener('hashchange', route);

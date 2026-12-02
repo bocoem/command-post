@@ -176,3 +176,6 @@
   .ppage:last-child{page-break-after:auto;break-after:auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* inside the Fire Preplans Experience Builder app: its own header carries the branding */
+.pprframed .pprbadge,.pprframed .pprlock,.pprframed .pprband{display:none}
+.pprframed .pprhead{padding-top:8px;padding-bottom:8px;background:#0b1320;border-bottom:1px solid #1b2a40}
