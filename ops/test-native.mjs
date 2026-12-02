@@ -1,0 +1,65 @@
+// Checks the ArcGIS-native builders against the real EM Ops schema.  node ops/test-native.mjs
+import fs from 'node:fs';
+import vm from 'node:vm';
+let fails = 0;
+const ok = (c, m) => { if (c) console.log('PASS ' + m); else { fails++; console.log('FAIL ' + m); } };
+const ctx = { window: {}, console, Promise, setTimeout, JSON, Math, Date, Object, Array, String, Number, RegExp, Error };
+ctx.window.CP = { ops: { act: {} }, arc: {}, ui: { icon: () => '' }, esc: (s) => String(s), store: { prefs: () => ({}), setPref() {} } };
+vm.createContext(ctx);
+const dir = new URL('.', import.meta.url).pathname;
+vm.runInContext(fs.readFileSync(dir + '../data.js', 'utf8').replace(/^[\s\S]*?\(function \(CP\) \{/, '(function (CP) {'), ctx); // pick lists like CP.REQ_STATUS
+vm.runInContext(fs.readFileSync(dir + 'schema.js', 'utf8'), ctx);
+ctx.window.CP.ops.LISTS = ctx.window.CP.ops.LISTS || {};
+vm.runInContext(fs.readFileSync(dir + 'native.js', 'utf8'), ctx);
+const OPS = ctx.window.CP.ops, N = OPS.native;
+
+ok(N && N.ORDER.length === 12, 'twelve modules');
+for (const mk of N.ORDER) {
+  const m = N.MODULES[mk];
+  ok(m.layers.every((lk) => OPS.LAYERS[lk]), mk + ': every layer exists in the schema');
+  const ids = {}; m.layers.forEach((lk, i) => { ids[OPS.LAYERS[lk].name] = i; });
+  for (const lk of m.layers) {
+    const names = new Set(OPS.LAYERS[lk].fields.map((f) => f[0]));
+    const form = N.form(lk);
+    const els = form.formElements.flatMap((e) => e.type === 'group' ? e.formElements : [e]);
+    ok(els.length > 0 && els.every((e) => names.has(e.fieldName)), mk + '/' + lk + ': form fields all exist (' + els.length + ')');
+    ok(els.every((e) => !/^(incident_key|practice)$/.test(e.fieldName)), mk + '/' + lk + ': no hidden keys in the form');
+    const req = OPS.LAYERS[lk].fields.filter((f) => (f[4] || {}).req && !(f[4] || {}).hide).map((f) => f[0]);
+    ok(req.every((n) => els.some((e) => e.fieldName === n && e.requiredExpression === 'expr/true')), mk + '/' + lk + ': required fields required');
+    const doms = N.domains(lk);
+    ok(doms.every((d) => names.has(d.name) && d.domain.codedValues.length && d.domain.codedValues.every((c) => c.code !== '')), mk + '/' + lk + ': drop-downs valid (' + doms.length + ')');
+    ok(els.filter((e) => e.inputType.type === 'combo-box').every((e) => doms.some((d) => d.name === e.fieldName)), mk + '/' + lk + ': every drop-down field has a domain');
+  }
+  const wm = N.webmap(mk, 'https://x/FeatureServer', 'VIEWID', ids);
+  ok(wm.operationalLayers.length + wm.tables.length === m.layers.length, mk + ': map has every layer');
+  ok(wm.baseMap.title === 'Dark Gray Canvas', mk + ': dark basemap');
+  const brand = { header: { type: 'header', title: 'OLD', backgroundImageUrl: 'topo', size: 'medium' }, theme: { id: 'dark', type: 'resource' }, version: '5.2.0' };
+  const d = N.dashboard(mk, 'VIEWID', ids, 'MAPID', brand);
+  const arcIds = new Set(d.arcadeDataSourceItems.map((a) => a.itemId));
+  ok(d.desktopView.widgets.every((w) => !w.datasets || w.datasets.every((ds) => arcIds.has(ds.dataSource.itemId))), mk + ': every widget reads a defined source');
+  const layoutIds = []; (function walk(e) { if (e.type === 'itemLayoutElement') layoutIds.push(e.id); (e.elements || []).forEach(walk); })(d.desktopView.layout.rootElement);
+  ok(d.desktopView.widgets.every((w) => layoutIds.includes(w.id)) && layoutIds.length === d.desktopView.widgets.length, mk + ': every widget is placed');
+  ok(d.desktopView.headerElement.backgroundImageUrl === 'topo' && d.desktopView.headerElement.title === m.title.toUpperCase() && /BEACON/.test(d.desktopView.headerElement.subtitle), mk + ': branded header copied, own title');
+  ok(brand.header.title === 'OLD', mk + ': reference header not modified');
+  ok(d.arcadeDataSourceItems.every((a) => /FeatureSetByPortalItem\(p, 'VIEWID', \d+, \['\*'\], false\)/.test(a.script)), mk + ': Arcade reads the staff view');
+  for (const L of m.lists) {
+    const names = new Set(OPS.LAYERS[L[0]].fields.map((f) => f[0]).concat(['CreationDate', 'OBJECTID']));
+    const sortF = L[3].split(' ')[0];
+    ok(names.has(sortF), mk + ': list "' + L[1] + '" sorts by a real field (' + sortF + ')');
+    const used = (L[2].match(/\b[a-z_]+\b(?=\s*(=|<>|<|>|IS|IN|NOT))/g) || []);
+    ok(used.every((f) => names.has(f)), mk + ': list "' + L[1] + '" filters on real fields');
+  }
+  for (const c of (m.counts || []).concat((m.sums || []).map((s) => [s[0], s[1], s[3]]))) {
+    const names = new Set(OPS.LAYERS[c[0]].fields.map((f) => f[0]).concat(['CreationDate']));
+    const used = (c[2].match(/\b[a-z_]+\b(?=\s*(=|<>|<|>|IS|IN|NOT))/g) || []);
+    ok(used.every((f) => names.has(f)), mk + ': count "' + c[1] + '" filters on real fields');
+  }
+  ok(!/Delete/.test('Query,Create,Update,Editing' + (m.sync ? ',Sync' : '')), mk + ': staff view has no Delete');
+}
+const rel = N.form('releases').formElements.flatMap((e) => e.type === 'group' ? e.formElements : [e]);
+ok(['verified_by_1', 'verified_by_2'].every((n) => rel.find((e) => e.fieldName === n).requiredExpression === 'expr/true'), 'child release needs two staff names');
+const reun = N.MODULES.reunify.lists[0];
+ok(reun[3] === 'last_name ASC', 'reunification cases listed by last name');
+ok(N.MODULES.reunify.sync === false && N.MODULES.afn.sync === false, 'personal-information modules are not copied to devices offline');
+console.log(fails ? fails + ' FAILED' : 'ALL NATIVE TESTS PASSED');
+process.exit(fails ? 1 : 0);

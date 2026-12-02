@@ -219,6 +219,7 @@
     h += SX.services(canPub, built);
     if (OPS.preplans) h += OPS.preplans.panel(canPub);
     if (OPS.appaccess) h += OPS.appaccess.panel();
+    if (OPS.native) h += OPS.native.panel(canPub);
     h += '<div class="grid g2" style="align-items:start">' + SX.cleanup() + SX.print() + '</div>';
     return h;
   };
