@@ -1,0 +1,157 @@
+<div id="bcemContacts"><style>
+:root{--navy:#0E2033;--deep:#0A1724;--card:#16283D;--card2:#1C3149;--line:#2A3F57;--gold:#FDB833;--red:#D02129;--indigo:#2E3192;--fog:#F2F4F7;--muted:#A9B8C8;--teal:#2EC4B6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--deep);color:var(--fog);font-family:Barlow,-apple-system,'Helvetica Neue',sans-serif;-webkit-text-size-adjust:100%}
+a{color:var(--gold)}
+.hdr{position:relative;background:var(--navy) url(__TOPO__) center/cover no-repeat;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;display:flex;gap:12px;align-items:center}
+.hdr:after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--red) 0 33.3%,var(--gold) 33.3% 66.6%,var(--indigo) 66.6%)}
+.hdr img{width:52px;height:52px;flex:none}
+.hdr .k{font:600 12px/1.2 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.hdr .t{font:800 30px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+main{max-width:860px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.search{position:sticky;top:0;z-index:5;background:var(--deep);padding:8px 0 10px}
+.search input{width:100%;font:500 17px Barlow,sans-serif;color:var(--fog);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 40px;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23A9B8C8' stroke-width='2.2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12.5 12.5 17 17'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center}
+.search input:focus{border-color:var(--gold)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font:600 13px Barlow,sans-serif;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:99px;padding:6px 11px;cursor:pointer}
+.chip.on{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 8px}
+@media (max-width:520px){.top{grid-template-columns:1fr}}
+.big{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;border-radius:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line)}
+.big.e{background:var(--red);border-color:var(--red)}
+.big .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--gold);color:var(--navy)}
+.big.e .ic{background:rgba(255,255,255,.18);color:#fff}
+.big .n{font:800 21px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.big .s{font:500 14px/1.3 Barlow,sans-serif;opacity:.85;margin-top:2px}
+.big .p{font:600 17px 'IBM Plex Mono',monospace;color:var(--gold);margin-left:auto;white-space:nowrap}
+.big.e .p{color:#fff}
+h2{font:700 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:22px 4px 8px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .who{flex:1;min-width:0}
+.row .n{font:700 17px/1.25 Barlow,sans-serif}
+.row .h{font:400 14px/1.35 Barlow,sans-serif;color:var(--muted);margin-top:1px}
+.row .o{font:500 12px/1.3 Barlow,sans-serif;color:var(--muted);opacity:.8;margin-top:2px}
+.row .nums{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.call{display:inline-flex;align-items:center;gap:8px;text-decoration:none;background:var(--gold);color:var(--navy);font:600 15px 'IBM Plex Mono',monospace;border-radius:99px;padding:8px 13px;white-space:nowrap}
+.call.alt{background:transparent;color:var(--gold);border:1px solid var(--gold);padding:6px 11px;font-size:13px}
+.none{font:500 13px Barlow,sans-serif;color:var(--muted);font-style:italic}
+.tag{display:inline-block;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--teal);color:var(--teal);border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.staff{margin-top:22px;background:var(--card2);border:1px dashed var(--line);border-radius:14px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.staff p{margin:0;flex:1 1 240px;font-size:15px;line-height:1.4;color:var(--muted)}
+.staff b{color:var(--fog)}
+.btn{font:700 15px Barlow,sans-serif;border-radius:10px;padding:10px 14px;border:1px solid var(--gold);background:transparent;color:var(--gold);cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--gold);color:var(--navy)}
+.foot{margin-top:22px;font-size:13px;line-height:1.5;color:var(--muted)}
+.empty{padding:22px 16px;color:var(--muted);text-align:center}
+.status{font:500 13px Barlow,sans-serif;color:var(--muted);margin:2px 4px}
+svg{display:block}
+</style>
+<header class="hdr"><img src="__SEAL__" alt="Botetourt County seal"><div><div class="k">Botetourt County Emergency Management</div><div class="t">Contacts</div></div></header>
+<main id="main"><div class="empty">Loading contacts…</div></main>
+<script>
+(function () {
+  'use strict';
+  var B = 'https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/';
+  var PUB = B + 'BOCO_Contacts_public/FeatureServer/0', STAFF = B + 'BOCO_Contacts_staff/FeatureServer/0';
+  var PORTAL = 'https://botetourt.maps.arcgis.com';
+  var CATS = ['Emergency', 'EOC & County', 'Public safety', 'Health & medical', 'Hotlines', 'State & federal', 'Utilities', 'Mass care'];
+  var CACHE = 'bcem.contacts.public.v1';
+  var S = { rows: [], staff: null, staffMsg: '', q: '', cat: '', when: null, offline: false, token: null, user: '' };
+  function store() { try { return window.localStorage; } catch (e) { return null; } }
+  function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function digits(p) { return String(p || '').replace(/[^0-9]/g, ''); }
+  var PHONE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+  function call(p, alt) { return '<a class="call' + (alt ? ' alt' : '') + '" href="tel:' + digits(p) + '" target="_top">' + (alt ? '' : PHONE) + E(p) + '</a>'; }
+
+  async function q(url, token) {
+    var p = new URLSearchParams({ f: 'json', where: '1=1', outFields: '*', orderByFields: 'sort_order,name', resultRecordCount: 2000 });
+    if (token) p.set('token', token);
+    var j = await fetch(url + '/query?' + p).then(function (r) { return r.json(); });
+    if (j.error) { var e = new Error(j.error.message || 'ArcGIS error'); e.code = j.error.code; throw e; }
+    return (j.features || []).map(function (f) { return f.attributes; });
+  }
+  // The ArcGIS sign-in this browser already has (Experience Builder and ArcGIS Online share it). Nothing is stored here.
+  async function session() {
+    try {
+      var r = await fetch(PORTAL + '/sharing/rest/oauth2/platformSelf?f=json', { method: 'POST', credentials: 'include', headers: { 'X-Esri-Auth-Client-Id': 'experiencebuilder', 'X-Esri-Auth-Redirect-Uri': 'https://experience.arcgis.com/oauth-callback.html' } }).then(function (x) { return x.json(); });
+      if (r && r.token) { S.token = r.token; S.user = r.username || ''; return true; }
+    } catch (e) {}
+    S.token = null; return false;
+  }
+  async function loadPublic() {
+    var ls = store();
+    try { S.rows = await q(PUB); S.when = Date.now(); S.offline = false; if (ls) ls.setItem(CACHE, JSON.stringify({ rows: S.rows, when: S.when })); }
+    catch (e) { try { var c = ls && JSON.parse(ls.getItem(CACHE) || 'null'); if (c) { S.rows = c.rows; S.when = c.when; } } catch (x) {} S.offline = true; }
+  }
+  async function loadStaff(ask) {
+    if (!S.token && !(await session())) { S.staff = null; if (ask) S.staffMsg = 'Sign in to ArcGIS in the window that opened, then tap <b>Show staff numbers</b> again.'; return; }
+    try { S.staff = await q(STAFF, S.token); S.staffMsg = ''; }
+    catch (e) {
+      S.staff = null;
+      S.staffMsg = (e.code === 403 || /permission|access/i.test(e.message)) ? 'Signed in as <b>' + E(S.user) + '</b>, but this account isn\'t in a BEACON staff group (BOCO Access 1–4). Ask Emergency Management.' : 'Couldn\'t load staff numbers: ' + E(e.message);
+    }
+  }
+  function all() {
+    var list = (S.staff || S.rows).slice();
+    if (!S.staff) list = list.filter(function (r) { return r.phone; });
+    return list;
+  }
+  function match(r) {
+    if (S.cat && r.category !== S.cat) return false;
+    if (!S.q) return true;
+    var t = S.q.toLowerCase(), d = digits(S.q);
+    return [r.name, r.organization, r.handles, r.notes, r.category].join(' ').toLowerCase().indexOf(t) >= 0 || (d.length > 2 && (digits(r.phone).indexOf(d) >= 0 || digits(r.phone_alt).indexOf(d) >= 0));
+  }
+  function render() {
+    var list = all().filter(match);
+    var first = (!S.q && !S.cat) ? list.filter(function (r) { return r.category === 'Emergency' || /eoc line/i.test(r.name); }) : [];
+    var rest = list.filter(function (r) { return first.indexOf(r) < 0; });
+    var cats = CATS.filter(function (c) { return all().some(function (r) { return r.category === c; }); });
+    var h = '<div class="search"><input id="q" type="search" placeholder="Search name, job or number" value="' + E(S.q) + '" autocomplete="off" aria-label="Search contacts">' +
+      '<div class="chips"><button class="chip' + (S.cat ? '' : ' on') + '" data-cat="">All</button>' + cats.map(function (c) { return '<button class="chip' + (S.cat === c ? ' on' : '') + '" data-cat="' + E(c) + '">' + E(c) + '</button>'; }).join('') + '</div></div>';
+    if (first.length) {
+      h += '<div class="top">' + first.map(function (r) {
+        var e = digits(r.phone) === '911';
+        return '<a class="big' + (e ? ' e' : '') + '" href="tel:' + digits(r.phone) + '" target="_top"><span class="ic">' + PHONE + '</span><span><div class="n">' + (e ? 'Emergency · 911' : E(r.name)) + '</div><div class="s">' + E(r.handles || '') + '</div></span>' + (e ? '' : '<span class="p">' + E(r.phone) + '</span>') + '</a>';
+      }).join('') + '</div>';
+    }
+    var groups = {};
+    rest.forEach(function (r) { var c = r.category || 'Other'; (groups[c] = groups[c] || []).push(r); });
+    CATS.concat(Object.keys(groups).filter(function (c) { return CATS.indexOf(c) < 0; })).forEach(function (c) {
+      if (!groups[c]) return;
+      h += '<h2>' + E(c) + '</h2><div class="list">' + groups[c].map(function (r) {
+        var org = r.organization && r.organization !== r.name ? '<div class="o">' + E(r.organization) + '</div>' : '';
+        return '<div class="row"><div class="who"><div class="n">' + E(r.name) + (r.visibility === 'Staff' ? '<span class="tag">Staff</span>' : '') + '</div>' + (r.handles ? '<div class="h">' + E(r.handles) + '</div>' : '') + org + '</div>' +
+          '<div class="nums">' + (r.phone ? call(r.phone) : '<span class="none">Number not added yet</span>') + (r.phone_alt ? call(r.phone_alt, true) : '') + '</div></div>';
+      }).join('') + '</div>';
+    });
+    if (!list.length) h += '<div class="list"><div class="empty">' + (S.q || S.cat ? 'No contact matches.' : 'No contacts yet.') + '</div></div>';
+    h += S.staff
+      ? '<div class="staff"><p><b>Staff numbers shown.</b> Signed in as ' + E(S.user) + '. Staff numbers are for county and partner use only; don\'t share them publicly.</p><button class="btn" data-a="hide">Hide staff numbers</button></div>'
+      : '<div class="staff"><p>' + (S.staffMsg || '<b>County staff:</b> sign in with your ArcGIS account to see staff-only numbers (department and partner lines).') + '</p><button class="btn pri" data-a="signin">Show staff numbers</button></div>';
+    h += '<p class="foot">' + (S.offline ? 'No connection: showing the numbers saved on this device' + (S.when ? ' (' + new Date(S.when).toLocaleString() + ')' : '') + '. ' : '') +
+      'Numbers are kept in ArcGIS (BEACON contacts directory, BOCO_Contacts) by Botetourt County Emergency Management. In an emergency, call 911.</p>';
+    var root = document.getElementById('main'), act = document.activeElement, focus = act && act.id === 'q', pos = focus ? act.selectionStart : 0;
+    root.innerHTML = h;
+    if (focus) { var i = document.getElementById('q'); i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} }
+  }
+  document.addEventListener('input', function (e) { if (e.target.id === 'q') { S.q = e.target.value.trim(); render(); } });
+  document.addEventListener('click', async function (e) {
+    var c = e.target.closest('[data-cat]'); if (c) { S.cat = c.getAttribute('data-cat'); render(); return; }
+    var a = e.target.closest('[data-a]'); if (!a) return;
+    if (a.getAttribute('data-a') === 'hide') { S.staff = null; S.token = null; render(); return; }
+    if (a.getAttribute('data-a') === 'signin') {
+      if (!S.token && !(await session())) window.open(PORTAL + '/home/signin.html', '_blank');
+      await loadStaff(true); render();
+    }
+  });
+  (async function boot() {
+    var ls = store(), c = null; try { c = ls && JSON.parse(ls.getItem(CACHE) || 'null'); } catch (e) {}
+    if (c) { S.rows = c.rows; S.when = c.when; render(); }
+    await loadPublic();
+    render();
+  })();
+})();
+</script></div>
