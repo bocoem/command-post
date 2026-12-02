@@ -1,5 +1,5 @@
 import json, copy
-sw=json.load(open('sw.json'))
+sw=json.load(open('/tmp/sw.json'))
 B='https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/'
 WM='ccdd14fa866e4b7883f714b817407c55'
 CREW='392daad970a74319a4114381d717d0bb'
@@ -37,7 +37,7 @@ for x in ['layout_m1','layout_m2','layout_m3']: L[x]={'type':'FIXED','content':{
 W['widget_4']=m
 # survey123 widget
 W['widget_s123']={'uri':'widgets/survey123/','version':'1.22.0','label':'Fire preplan form','id':'widget_s123',
- 'config':{'surveyItemId':CREW,'portalUrl':'https://botetourt.maps.arcgis.com','embeds':['fullScreen','onSubmitted'],'hides':['navbar','header','description','footer'],'mode':'new','activeLinkData':True,
+ 'config':{'surveyItemId':CREW,'portalUrl':'https://botetourt.maps.arcgis.com','embeds':['fullScreen','onSubmitted'],'hides':['navbar','header','description','footer','theme'],'mode':'new','activeLinkData':True,
   'fieldQuestionMapping':[{'field':'LocAddr','question':'address'},{'field':'LocCity','question':'community'}],'selectionChangeBehavior':'','dsType':'FEATURE_LAYER',
   'layerViewInfo':{'dataSourceId':'dataSource_1-pcl','mainDataSourceId':'dataSource_1-pcl','rootDataSourceId':'dataSource_1'},'selectedSurveyQuestionFields':[]},
  'useDataSources':[{'dataSourceId':'dataSource_1-pcl','mainDataSourceId':'dataSource_1-pcl','rootDataSourceId':'dataSource_1'}]}
@@ -47,8 +47,8 @@ W['widget_tip']={'uri':'widgets/common/text/','version':'1.21.0','label':'Map ti
 def lay(map_box,form_box,tip_box):
     return {'type':'FIXED','content':{'0':{'type':'WIDGET','widgetId':'widget_4','bbox':map_box,'setting':{}},'1':{'type':'WIDGET','widgetId':'widget_s123','bbox':form_box,'setting':{}},'2':{'type':'WIDGET','widgetId':'widget_tip','bbox':tip_box,'setting':{}}},'order':['0','2','1']}
 L['layout_b1']=lay({'left':'0%','top':'0%','width':'56%','height':'100%'},{'left':'56%','top':'0%','width':'44%','height':'100%'},{'left':'12px','top':'auto','bottom':'16px','width':'calc(56% - 24px)','height':'64px'})
-L['layout_b2']=lay({'left':'0%','top':'0%','width':'100%','height':'42%'},{'left':'0%','top':'42%','width':'100%','height':'58%'},{'left':'10px','top':'10px','width':'calc(100% - 70px)','height':'60px'})
-L['layout_b3']=lay({'left':'0%','top':'0%','width':'100%','height':'36%'},{'left':'0%','top':'36%','width':'100%','height':'64%'},{'left':'8px','top':'8px','width':'calc(100% - 60px)','height':'72px'})
+L['layout_b2']=lay({'left':'0%','top':'0%','width':'100%','height':'42%'},{'left':'0%','top':'42%','width':'100%','height':'58%'},{'left':'60px','top':'calc(42% - 64px)','width':'calc(100% - 120px)','height':'54px'})
+L['layout_b3']=lay({'left':'0%','top':'0%','width':'100%','height':'36%'},{'left':'0%','top':'36%','width':'100%','height':'64%'},{'left':'52px','top':'calc(36% - 84px)','width':'calc(100% - 104px)','height':'72px'})
 for k in ['layout_b2','layout_b3']:
     L[k]['content']['2']['setting']={}
 # how-it-works page (embed code)
