@@ -18,7 +18,7 @@ struct GuideContact: Identifiable, Hashable {
 @MainActor
 final class ContactDirectory: ObservableObject {
     static let shared = ContactDirectory()
-    static let publicView = URL(string: "https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/BOCO_Contacts_public/FeatureServer/0/query?where=1%3D1&outFields=name,organization,handles,phone,phone_alt,category,sort_order&orderByFields=sort_order,name&resultRecordCount=2000&f=json")!
+    static let publicView = URL(string: "https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/BOCO_Contacts_public/FeatureServer/0/query?where=1%3D1&outFields=name,organization,handles,notes,phone,phone_alt,category,sort_order&orderByFields=sort_order,name&resultRecordCount=2000&f=json")!
     @Published private(set) var rows: [GuideContact] = []
     private var lastTry: Date?
     private static var cacheURL: URL {
@@ -45,7 +45,8 @@ final class ContactDirectory: ObservableObject {
         return feats.compactMap { f in
             guard let a = f["attributes"] as? [String: Any], let phone = a["phone"] as? String, !phone.isEmpty else { return nil }
             let name = (a["name"] as? String) ?? (a["organization"] as? String) ?? phone
-            var c = GuideContact(name: name, note: (a["handles"] as? String) ?? "", number: phone,
+            let handles = (a["handles"] as? String) ?? "", extra = (a["notes"] as? String) ?? ""
+            var c = GuideContact(name: name, note: [handles, extra].filter { !$0.isEmpty }.joined(separator: " · "), number: phone,
                                  digits: phone.filter(\.isNumber), pages: [])
             c.category = (a["category"] as? String) ?? ""
             c.alt = (a["phone_alt"] as? String) ?? ""
@@ -238,7 +239,7 @@ struct ContactsView: View {
                 .listRowBackground(Theme.card)
             }
             Section {
-                Text("Numbers come from the county contacts directory in ArcGIS, plus any number in the guide. They update by themselves and work without signal. Staff-only numbers are on the web Contacts page after signing in.")
+                Text("Numbers come from the county contacts directory in ArcGIS, plus any number in the guide. They update by themselves and work without signal. ")
                     .font(BrandFont.body(13, relativeTo: .footnote))
                     .foregroundStyle(Theme.muted)
                     .listRowBackground(Color.clear)
@@ -335,7 +336,7 @@ private struct ContactRow: View {
                     Text(contact.note)
                         .font(BrandFont.body(14, relativeTo: .footnote))
                         .foregroundStyle(Theme.muted)
-                        .lineLimit(2)
+                        .lineLimit(3)
                 }
                 Text(contact.number)
                     .font(BrandFont.label(15, relativeTo: .body))

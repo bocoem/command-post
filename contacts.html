@@ -48,6 +48,7 @@ h2{font:700 12px 'IBM Plex Mono',monospace;letter-spacing:.1em;text-transform:up
 .row .who{flex:1;min-width:0}
 .row .n{font:700 17px/1.25 Barlow,sans-serif}
 .row .h{font:400 14px/1.35 Barlow,sans-serif;color:var(--muted);margin-top:1px}
+.row .nt{font:500 13px/1.35 Barlow,sans-serif;color:var(--gold);margin-top:3px}
 .row .o{font:500 12px/1.3 Barlow,sans-serif;color:var(--muted);opacity:.8;margin-top:2px}
 .row .nums{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .call{display:inline-flex;align-items:center;gap:8px;text-decoration:none;background:var(--gold);color:var(--navy);font:600 15px 'IBM Plex Mono',monospace;border-radius:99px;padding:8px 13px;white-space:nowrap}
@@ -144,16 +145,13 @@ svg{display:block}
       if (!groups[c]) return;
       h += '<h2>' + E(c) + '</h2><div class="list">' + groups[c].map(function (r) {
         var org = r.organization && r.organization !== r.name ? '<div class="o">' + E(r.organization) + '</div>' : '';
-        return '<div class="row"><div class="who"><div class="n">' + E(r.name) + (r.visibility === 'Staff' ? '<span class="tag">Staff</span>' : '') + '</div>' + (r.handles ? '<div class="h">' + E(r.handles) + '</div>' : '') + org + '</div>' +
+        return '<div class="row"><div class="who"><div class="n">' + E(r.name) + '</div>' + (r.handles ? '<div class="h">' + E(r.handles) + '</div>' : '') + (r.notes ? '<div class="nt">' + E(r.notes) + '</div>' : '') + org + '</div>' +
           '<div class="nums">' + (r.phone ? call(r.phone) : '<span class="none">Number not added yet</span>') + (r.phone_alt ? call(r.phone_alt, true) : '') + '</div></div>';
       }).join('') + '</div>';
     });
     if (!list.length) h += '<div class="list"><div class="empty">' + (S.q || S.cat ? 'No contact matches.' : 'No contacts yet.') + '</div></div>';
-    h += S.staff
-      ? '<div class="staff"><p><b>Staff numbers shown.</b> Signed in as ' + E((A.auth() || {}).user || '') + '. Staff numbers are for county and partner use only; don\'t share them publicly.</p><button class="btn" data-a="signout">Sign out</button></div>'
-      : '<div class="staff"><p>' + (S.staffMsg || '<b>County staff:</b> sign in with your ArcGIS account to see staff-only numbers (department and partner lines).') + '</p><button class="btn pri" data-a="signin">Sign in for staff numbers</button></div>';
     h += '<p class="foot">' + (S.offline ? 'No connection: showing the numbers saved on this device' + (S.when ? ' (' + new Date(S.when).toLocaleString() + ')' : '') + '. ' : '') +
-      'Numbers are kept in ArcGIS (BEACON contacts directory) by Botetourt County Emergency Management. In an emergency, call 911.</p>';
+      'Numbers are kept in ArcGIS (BEACON contacts directory) by Botetourt County Emergency Management. Utility lines are the damage and emergency numbers from Virginia 811. In an emergency, call 911.</p>';
     var focus = document.activeElement && document.activeElement.id === 'q', pos = focus ? document.activeElement.selectionStart : 0;
     document.getElementById('main').innerHTML = h;
     if (focus) { var i = document.getElementById('q'); i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} }
@@ -185,7 +183,7 @@ svg{display:block}
     }
     var c = null; try { c = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) {}
     if (c) { S.rows = c.rows; S.when = c.when; render(); }
-    await Promise.all([loadPublic(), loadStaff()]);
+    await loadPublic();
     render();
   })();
 })();
