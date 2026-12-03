@@ -99,7 +99,11 @@ function suite(name, cfg0, full) {
       const vw = out.views[sec.views[j]], vl = out.layouts[vw.layout.LARGE], ws = Object.values(vl.content).map(c => out.widgets[c.widgetId]);
       ok(vw.label === v.label && vw.layout.SMALL === vw.layout.LARGE, name + ': view ' + v.key);
       if (v.kind === 'embed') ok(ws.length === 1 && ws[0].uri === 'widgets/common/embed/' && ws[0].config.embedType === 'url' && ws[0].config.expression === '<p>' + v.url.replace(/&/g, '&amp;') + '</p>', name + ': ' + v.key + ' is framed');
-      else { ok(ws[0].uri === 'widgets/common/text/' && ws.slice(1).every(b => b.uri === 'widgets/common/button/' && b.config.functionConfig.linkParam.openType === '_blank'), name + ': ' + v.key + ' is a new-tab card'); ok(ws.length - 1 === (v.links || []).length, name + ': ' + v.key + ' buttons'); }
+      else {
+        const inner = ws.length === 1 && ws[0].uri === 'widgets/layout/column/' ? Object.values(out.layouts[ws[0].layouts.DEFAULT.LARGE].content).map(c => out.widgets[c.widgetId]) : [];
+        ok(inner.length && inner[0].uri === 'widgets/common/text/' && inner.slice(1).every(b => b.uri === 'widgets/common/button/' && b.config.functionConfig.linkParam.openType === '_blank'), name + ': ' + v.key + ' is a new-tab card');
+        ok(inner.length - 1 === (v.links || []).length, name + ': ' + v.key + ' buttons');
+      }
     });
   });
   // menu
@@ -150,7 +154,10 @@ ok(Object.values(X.BARS).every(b => b.every(k => k === 'guide' || k === 'home' |
 ok(X.AREAS.every(a => a.g.every(g => cat.AREAS.some(c => c[0] === g))) && cat.AREAS.every(c => X.AREAS.some(a => a.g.indexOf(c[0]) >= 0)), 'every catalog mission area belongs to a hub area');
 
 plan.forEach(p => { ok(new Set(p.views.map(v => v.label)).size === p.views.length, p.area.k + ': view labels are unique (Experience Builder opens a view by its label)'); ok(p.views.find(v => v.key === p.open).kind === 'embed', p.area.k + ': opens on a tool that shows inside EM Watch'); });
-ok(plan.find(p => p.area.k === 'sit').views.filter(v => /Staff map/.test(v.label)).map(v => v.label).join('|') === '↳ Staff map · Critical Infrastructure|↳ Staff map · Flood Watch', 'repeated sub-labels carry their tool name');
+ok(plan.find(p => p.area.k === 'sit').views.filter(v => /Staff map/.test(v.label)).map(v => v.label).join('|') === 'Critical Infrastructure · Staff map|Flood Watch · Staff map', 'second addresses carry their tool name');
+ok(plan.every(p => p.views.every(v => !/[↳↗]/.test(v.label))), 'no arrows in tool names');
+ok(plan.every(p => p.views.every((v, i) => i === 0 || X.GROUPS.findIndex(g => g[0] === p.views[i - 1].grp) <= X.GROUPS.findIndex(g => g[0] === v.grp))), 'tools listed group by group');
+ok(plan.every(p => new Set(p.views.map(v => v.label)).size === p.views.length), 'tool names unique within each area');
 ok(plan.find(p => p.area.k === 'da').open === 'dacmd.0' && plan.find(p => p.area.k === 'pio').open === 'pem.0' && plan.find(p => p.area.k === 'sit').open === 'ow.0', 'areas open on the right tool');
 { // live vs builder draft
   const live = sample(), dr = sample(); live.widgets.widget_30.config.embedCode = '<div style="color:red">guide</div>'; dr.widgets.widget_30.config.embedCode = "<div style=''>guide</div>"; dr.widgets.widget_extra = { id: 'widget_extra', uri: 'widgets/common/text/', config: {} };

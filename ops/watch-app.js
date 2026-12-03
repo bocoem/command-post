@@ -1,8 +1,9 @@
 /* EM WATCH — the BEACON hub (pure builders, no network). Dec 3, 2026.
    EM Watch (Experience Builder 0ed836c463984dcc86ab3e1a6d36831a) lands on the Field Guide. This adds, to its config:
    - a BEACON bar under the header on every page and every screen size (Guide · Situation · Incident · EOC · … · All of BEACON)
-   - an "All of BEACON" page: one tile per area
-   - one page per area: the area's tools listed down the left (chips across the top on a tablet or phone) and the
+   - an "All of BEACON" page: one card per area (colour stripe, tool count, what it holds, an Open button)
+   - one page per area: the area's name and tools down the left, grouped (Apps, Dashboards, Maps, Forms, Pages,
+     Opens in a new tab, Phone and iPad apps; chips across the top on a tablet or phone) and the
      chosen tool opened INSIDE EM Watch (an Embed widget per tool). Tools that refuse to be framed, native apps and
      outside logins get a card with an "opens in a new tab" button instead.
    The tool list is ops/catalog.js (master doc rule 13): add a tool there and it shows up here on the next rebuild.
@@ -22,24 +23,24 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 2 };
-  var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', gold: '#fdb833', ink: '#d6dee7', dim: '#a9b8c8' };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 3 };
+  var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
   // ---------- what goes where ----------
   // g = catalog mission areas shown in this hub area, in this order. bar = the label on the BEACON bar.
   // open = the tool the page opens on (catalog key); without it, the first tool that opens inside EM Watch.
   X.AREAS = [
-    { k: 'sit', bar: 'SITUATION', page: 'Situation', d: 'Overwatch, the maps, CAD, utilities, flood watch and lifeline status.', g: ['sa', 'cad'] },
-    { k: 'inc', bar: 'INCIDENT', page: 'Incident', d: 'Command Post, Command Board, EM Ops, check-in, PAR and MCI.', g: ['cmd'] },
-    { k: 'eoc', bar: 'EOC', page: 'EOC', d: 'SitReps, checklists, lifeline reports, plans, training, costs and contacts.', g: ['eoc'], pages: [['SitReps', 'SitReps'], ['Checklists', 'Checklists'], ['Update my lifeline', 'Update my lifeline']] },
-    { k: 'storm', bar: 'STORM', page: 'Storm', d: 'Stormwatch, responder and dispatch storm reports, house checks and follow-ups.', g: ['storm'] },
-    { k: 'da', bar: 'DAMAGE', page: 'Damage', d: 'Damage assessment: field collection, zone tasking, IA and PA, the VDEM report.', g: ['da'], open: 'dacmd' },
-    { k: 'care', bar: 'MASS CARE', page: 'Mass care', d: 'Shelters, reunification, Safe & Well and access and functional needs.', g: ['care'] },
-    { k: 'log', bar: 'LOGISTICS', page: 'Logistics', d: 'Resources and requests, PODs and volunteers.', g: ['log'] },
-    { k: 'pio', bar: 'PUBLIC INFO', page: 'Public info', d: 'Public messages, the hotline, the public site and BOCO ALERT.', g: ['pio'], open: 'pem' },
-    { k: 'pp', bar: 'PREPLANS', page: 'Preplans', d: 'Fire preplans and hydrants: build, review, maps and forms.', g: ['pp'] },
-    { k: 'more', bar: null, page: 'Special ops and apps', d: 'Swiftwater, SAR and UAS links, the BEACON phone and iPad apps and the Responder Directory.', g: ['spec', 'apps'] }
+    { k: 'sit', fam: 'red', bar: 'SITUATION', page: 'Situation', d: 'Overwatch, the maps, CAD, utilities, flood watch and lifeline status.', g: ['sa', 'cad'] },
+    { k: 'inc', fam: 'red', bar: 'INCIDENT', page: 'Incident', d: 'Command Post, Command Board, EM Ops, check-in, PAR and MCI.', g: ['cmd'] },
+    { k: 'eoc', fam: 'gold', bar: 'EOC', page: 'EOC', d: 'SitReps, checklists, lifeline reports, plans, training, costs and contacts.', g: ['eoc'], pages: [['SitReps', 'SitReps'], ['Checklists', 'Checklists'], ['Update my lifeline', 'Update my lifeline']] },
+    { k: 'storm', fam: 'red', bar: 'STORM', page: 'Storm', d: 'Stormwatch, responder and dispatch storm reports, house checks and follow-ups.', g: ['storm'] },
+    { k: 'da', fam: 'indigo', bar: 'DAMAGE', page: 'Damage', d: 'Damage assessment: field collection, zone tasking, IA and PA, the VDEM report.', g: ['da'], open: 'dacmd' },
+    { k: 'care', fam: 'indigo', bar: 'MASS CARE', page: 'Mass care', d: 'Shelters, reunification, Safe & Well and access and functional needs.', g: ['care'] },
+    { k: 'log', fam: 'gold', bar: 'LOGISTICS', page: 'Logistics', d: 'Resources and requests, PODs and volunteers.', g: ['log'] },
+    { k: 'pio', fam: 'gold', bar: 'PUBLIC INFO', page: 'Public info', d: 'Public messages, the hotline, the public site and BOCO ALERT.', g: ['pio'], open: 'pem' },
+    { k: 'pp', fam: 'red', bar: 'PREPLANS', page: 'Preplans', d: 'Fire preplans and hydrants: build, review, maps and forms.', g: ['pp'] },
+    { k: 'more', fam: 'gold', bar: null, page: 'Special ops and apps', d: 'Swiftwater, SAR and UAS links, the BEACON phone and iPad apps and the Responder Directory.', g: ['spec', 'apps'] }
   ];
   X.HOME = { page: 'All of BEACON', bar: 'ALL OF BEACON' };
   // which areas sit on the bar at each screen size ('guide' = the Field Guide home page, 'home' = All of BEACON)
@@ -83,7 +84,22 @@
     return 'This one does not allow being shown inside another app, so it opens in a new tab; EM Watch stays open here.';
   }
 
-  // The hub's contents: [{ area, views: [{ key, tool, label, kind: embed|link|info, url?, links?, n, d, why? }] }]
+  // How an area's tool list is grouped (sidebar headings), in this order
+  X.GROUPS = [['app', 'Apps'], ['dash', 'Dashboards'], ['map', 'Maps'], ['form', 'Forms'], ['page', 'Pages and calendars'], ['link', 'Opens in a new tab'], ['info', 'Phone and iPad apps']];
+  X.group = function (v) {
+    if (v.kind === 'link') return 'link';
+    if (v.kind === 'info') return 'info';
+    var u = v.url || '';
+    if (/\/apps\/dashboards\//.test(u)) return 'dash';
+    if (/\/apps\/(mapviewer|instant)\/|caltopo\.com/.test(u)) return 'map';
+    if (/survey123\.arcgis\.com/.test(u)) return 'form';
+    if (/hub\.arcgis\.com|google\.com\/calendar/.test(u)) return 'page';
+    return 'app';
+  };
+  // a second address of one tool ("Staff map", "30 days") needs its tool's name to make sense on its own
+  function subLabel(t, b) { var l = b.label, full = t.n + ' · ' + l; return (l.length <= 12 || (/\b(map|history|list)\b/i.test(l) && l.length <= 16)) && full.length <= 38 ? full : l; }
+
+  // The hub's contents: [{ area, views: [{ key, tool, label, kind: embed|link|info, grp, url?, links?, n, d, why? }] }]
   X.plan = function (cat) {
     return X.AREAS.map(function (a) {
       var views = [];
@@ -92,20 +108,21 @@
           var ov = OVERRIDE[t.k]; if (ov === 'skip') return;
           var bs = (t.b || []).map(function (b, i) { var kd = X.kind(b[1]); return { i: i, label: b[0], url: b[1], kind: kd === 'file' ? 'file' : ov === 'link' ? 'link' : kd }; });
           var emb = bs.filter(function (b) { return b.kind === 'embed'; });
-          if (emb.length) emb.forEach(function (b, n) { views.push({ key: t.k + '.' + b.i, tool: t.k, label: n ? '↳ ' + b.label : t.n, kind: 'embed', url: X.embedUrl(b.url), n: n ? t.n + ': ' + b.label : t.n, d: t.d }); });
+          if (emb.length) emb.forEach(function (b, n) { views.push({ key: t.k + '.' + b.i, tool: t.k, label: n ? subLabel(t, b) : t.n, kind: 'embed', url: X.embedUrl(b.url), n: n ? subLabel(t, b) : t.n, d: t.d }); });
           else {
             var links = bs.filter(function (b) { return b.kind === 'link'; }).slice(0, 3).map(function (b) { return { label: /^open\b/i.test(b.label) ? 'Open ' + t.n : b.label, url: b.url }; });
-            views.push({ key: t.k + '.card', tool: t.k, label: t.n + (links.length ? ' ↗' : ''), kind: links.length ? 'link' : 'info', links: links, n: t.n, d: t.d, why: why(t, links) });
+            views.push({ key: t.k + '.card', tool: t.k, label: t.n, kind: links.length ? 'link' : 'info', links: links, n: t.n, d: t.d, why: why(t, links) });
           }
-          (EXTRA[t.k] || []).forEach(function (e, i) { views.push({ key: t.k + '.x' + i, tool: t.k, label: '↳ ' + e[0], kind: 'embed', url: e[1], n: e[0], d: t.d }); });
+          (EXTRA[t.k] || []).forEach(function (e, i) { views.push({ key: t.k + '.x' + i, tool: t.k, label: e[0], kind: 'embed', url: e[1], n: e[0], d: t.d }); });
         });
       });
       if (a.k === 'more') views.unshift({ key: 'directory.0', tool: 'directory', label: DIRECTORY[0], kind: 'embed', url: DIRECTORY[1], n: DIRECTORY[0], d: DIRECTORY[2] });
       // Experience Builder addresses a view by its label, so two views with one label would both open the first:
-      // repeated sub-labels ("↳ Staff map") get their tool's name, and anything still repeated gets a number
-      var count = {}; views.forEach(function (v) { count[v.label] = (count[v.label] || 0) + 1; });
-      views.forEach(function (v) { if (count[v.label] > 1 && v.label.charAt(0) === '↳') { var t = cat.TOOLS.filter(function (x) { return x.k === v.tool; })[0]; if (t) v.label += ' · ' + t.n; } });
+      // second addresses carry their tool's name (subLabel), and anything still repeated gets a number
       var seen = {}; views.forEach(function (v) { var l = v.label, i = 1; while (seen[v.label]) v.label = l + ' (' + (++i) + ')'; seen[v.label] = 1; });
+      views.forEach(function (v) { v.grp = X.group(v); });
+      var order = {}; X.GROUPS.forEach(function (g, i) { order[g[0]] = i; });
+      views = views.map(function (v, i) { return [v, i]; }).sort(function (x, y) { return (order[x[0].grp] - order[y[0].grp]) || (x[1] - y[1]); }).map(function (x) { return x[0]; });
       var first = (a.open && views.filter(function (v) { return v.tool === a.open && v.kind === 'embed'; })[0]) || views.filter(function (v) { return v.kind === 'embed'; })[0] || views[0];
       return { area: a, views: views, open: first.key };
     });
@@ -127,17 +144,18 @@
     SIZES.forEach(function (S) { X.BARS[S].forEach(function (k) { add('widget', 'bar.' + S + '.' + k); }); });
     add('page', 'home'); SIZES.forEach(function (S) { add('layout', 'home.' + S); });
     add('widget', 'home.title'); add('widget', 'home.scroll'); add('layout', 'home.scroll');
-    ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
+    ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.s'); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
     X.plan(cat).forEach(function (p) {
       var a = p.area.k;
       add('page', a); add('section', a); add('layout', a + '.L'); add('layout', a + '.M'); add('widget', a + '.side'); add('layout', a + '.side');
-      add('widget', a + '.head'); add('widget', a + '.sub'); add('widget', a + '.nav'); add('widget', a + '.chips');
+      add('widget', a + '.head'); add('widget', a + '.chips'); add('widget', a + '.foot');
       (p.area.pages || []).forEach(function (pg, i) { add('widget', a + '.pg' + i); });
-      if ((p.area.pages || []).length) add('widget', a + '.tools');
+      if ((p.area.pages || []).length) add('widget', a + '.grp.pages');
+      X.GROUPS.forEach(function (g) { if (p.views.some(function (v) { return v.grp === g[0]; })) { add('widget', a + '.grp.' + g[0]); add('widget', a + '.nav.' + g[0]); } });
       p.views.forEach(function (v) {
         add('view', a + '.' + v.key); add('layout', a + '.' + v.key);
         if (v.kind === 'embed') add('widget', a + '.' + v.key);
-        else { add('widget', a + '.' + v.key + '.t'); (v.links || []).forEach(function (l, i) { add('widget', a + '.' + v.key + '.b' + i); }); }
+        else { add('widget', a + '.' + v.key + '.card'); add('layout', a + '.' + v.key + '.card'); add('widget', a + '.' + v.key + '.t'); (v.links || []).forEach(function (l, i) { add('widget', a + '.' + v.key + '.b' + i); }); }
       });
     });
     return out;
@@ -162,6 +180,13 @@
   function wText(id, label, html) { return { uri: 'widgets/common/text/', version: V, label: label, id: id, config: { text: html, style: { wrap: true } }, useDataSources: [] }; }
   function wEmbed(id, label, url) { return { uri: 'widgets/common/embed/', version: V, label: label, id: id, config: { embedType: 'url', expression: '<p>' + esc(url) + '</p>', enableLabel: false }, useDataSources: [] }; }
   function wColumn(id, label, lid, bg, pad, space) { return { uri: 'widgets/layout/column/', version: V, label: label, id: id, config: { space: space == null ? 2 : space, style: { padding: { space: [pad, pad, pad, pad], unit: 'px' }, justifyContent: 'flex-start', alignItems: 'stretch', background: { color: bg, fillType: 'fill' } } }, layouts: { DEFAULT: { LARGE: lid, MEDIUM: lid, SMALL: lid } } }; }
+  // a card: panel colour, hairline border, rounded corners, soft shadow (widget style + the column's own style)
+  function asCard(w, bg, radius) {
+    var look = { background: { color: bg, fillType: 'fill' }, border: { type: 'solid', color: K.line, width: '1px' }, borderRadius: { number: [radius, radius, radius, radius], unit: 'px' }, boxShadow: { offsetX: '0px', offsetY: '6px', blur: '18px', spread: '0px', color: 'rgba(0, 0, 0, 0.28)' } };
+    w.style = look; if (w.config && w.config.style) { w.config.style.border = look.border; w.config.style.borderRadius = look.borderRadius; w.config.style.boxShadow = look.boxShadow; }
+    return w;
+  }
+  function wFill(id, label, color) { var w = wText(id, label, '<p><span style="font-size: 2px;">&nbsp;</span></p>'); w.style = { background: { color: color, fillType: 'fill' } }; return w; }
   function style(o) { // one Button look: { bg, fg, size, bold, radius } and its hover
     var st = function (s) { return { enableDynamicStyle: false, background: { color: s.bg, fillType: 'fill' }, text: { bold: s.bold !== false, color: s.fg, size: s.size || '13px' }, border: { type: 'solid', color: s.bg, width: '0px' }, borderRadius: { number: [s.radius || 0, s.radius || 0, s.radius || 0, s.radius || 0], unit: 'px' } }; };
     return { themeStyle: { quickStyleType: 'default' }, useCustom: true, customStyle: { regular: st(o), hover: st(Object.assign({}, o, o.hover || {})) } };
@@ -169,11 +194,11 @@
   function wButton(id, label, text, tip, link, look) { return { uri: 'widgets/common/button/', version: V, label: label, id: id, config: { functionConfig: { text: text, textExpression: null, toolTip: tip || '', toolTipExpression: null, linkParam: link }, styleConfig: style(look) }, useDataSources: [] }; }
   function toPage(pid) { return { linkType: 'PAGE', value: pid, openType: '_self' }; }
   function toWeb(url) { return { linkType: 'WEB_ADDRESS', openType: '_blank', value: url, expression: null }; }
-  function wNav(id, label, sid, vertical) {
+  function wNav(id, label, sid, vertical, views) {
     var item = vertical
-      ? { default: { size: '13px', color: K.ink }, hover: { bg: K.panel, color: '#ffffff' }, active: { bg: K.panel2, color: K.gold, bold: true, size: '13px', borderRadius: '6px' } }
-      : { default: { bg: K.panel, color: K.ink, size: '14px', borderRadius: '16px' }, hover: { bg: K.panel2, color: '#ffffff', borderRadius: '16px' }, active: { bg: K.gold, color: K.navy, bold: true, size: '14px', borderRadius: '16px' } };
-    return { uri: 'widgets/common/navigator/', version: V, label: label, id: id, config: { data: { type: 'AUTO', section: sid, views: [] }, display: { advanced: true, vertical: !!vertical, type: 'nav', navStyle: 'default', standard: { scrollable: !vertical, textAlign: vertical ? 'left' : 'center', gap: vertical ? '2px' : '6px', showText: true, showIcon: false, iconPosition: 'start' }, variant: { root: { bg: vertical ? K.navy : K.deep }, item: item } } } };
+      ? { default: { size: '13px', color: K.ink, borderRadius: '6px' }, hover: { bg: K.panel, color: '#ffffff', borderRadius: '6px' }, active: { bg: K.panel2, color: K.gold, bold: true, size: '13px', borderRadius: '6px' } }
+      : { default: { bg: K.panel, color: K.ink, size: '13px', borderRadius: '16px' }, hover: { bg: K.panel2, color: '#ffffff', borderRadius: '16px' }, active: { bg: K.gold, color: K.navy, bold: true, size: '14px', borderRadius: '16px' } };
+    return { uri: 'widgets/common/navigator/', version: V, label: label, id: id, config: { data: views ? { type: 'CUSTOM', section: sid, views: views } : { type: 'AUTO', section: sid, views: [] }, display: { advanced: true, vertical: !!vertical, type: 'nav', navStyle: 'default', standard: { scrollable: !vertical, textAlign: vertical ? 'left' : 'center', gap: vertical ? '2px' : '6px', showText: true, showIcon: false, iconPosition: 'start' }, variant: { root: { bg: vertical ? K.navy : K.deep }, item: item } } } };
   }
   function px(v) { var m = /^(-?\d+(\.\d+)?)(px)?$/.exec(String(v == null ? '' : v).trim()); return m ? +m[1] : NaN; }
   function pct(v) { var m = /^(-?\d+(\.\d+)?)%$/.exec(String(v == null ? '' : v).trim()); return m ? +m[1] : NaN; }
@@ -243,61 +268,84 @@
       cfg.header.height[S] = (h0 + X.BAR) + 'px';
     });
 
+    // text pieces, all in the BEACON type scale
+    var eyebrow = function (t, c) { return '<p><strong style="color: ' + (c || 'rgb(253, 184, 51)') + '; font-size: 11px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>'; };
+    var title = function (t, px) { return '<p><strong style="font-size: ' + px + 'px; color: rgb(255, 255, 255);">' + esc(t) + '</strong></p>'; };
+    var body = function (t, px, c) { return '<p><span style="font-size: ' + (px || 13) + 'px; color: ' + (c || 'rgb(169, 184, 200)') + ';">' + esc(t) + '</span></p>'; };
+    var countOf = function (p) { var n = p.views.length, e = p.views.filter(function (v) { return v.kind === 'embed'; }).length; return n + ' tool' + (n === 1 ? '' : 's') + (e === n ? '' : ' · ' + e + ' open here'); };
+
     // 2. area pages
     plan.forEach(function (p) {
-      var a = p.area, k = a.k, sid = id('section', k), vids = [];
+      var a = p.area, k = a.k, sid = id('section', k), vids = [], vidOf = {};
       p.views.forEach(function (v) {
         var vid = id('view', k + '.' + v.key), lid = id('layout', k + '.' + v.key), cells;
         if (v.kind === 'embed') cells = [cell(put('widgets', wEmbed(id('widget', k + '.' + v.key), 'Hub · ' + a.page + ' · ' + v.n, v.url)), { left: '0%', top: '0%', width: '100%', height: '100%' })];
         else {
-          var html = '<p><strong style="color: rgb(253, 184, 51); font-size: 11px;">' + esc(a.bar || 'BEACON') + '</strong></p><p><strong style="font-size: 26px; color: rgb(255, 255, 255);">' + esc(v.n) + '</strong></p><p><span style="font-size: 15px; color: rgb(214, 222, 231);">' + esc(v.d) + '</span></p><p><span style="font-size: 14px; color: rgb(169, 184, 200);">' + esc(v.why) + '</span></p>';
-          cells = [cell(put('widgets', wText(id('widget', k + '.' + v.key + '.t'), 'Hub · ' + a.page + ' · ' + v.n + ' · card', html)), { left: '6%', top: '7%', width: '88%', height: '45%' })];
+          // a tool that can't open here: one card, left-aligned at a fixed size, with its buttons under the text
+          var html = eyebrow(v.kind === 'info' ? 'Phone and iPad app' : 'Opens in a new tab') + title(v.n, 24) + body(v.d, 15, 'rgb(214, 222, 231)') + body(v.why, 13);
+          var items = [[put('widgets', wText(id('widget', k + '.' + v.key + '.t'), 'Hub · ' + a.page + ' · ' + v.n + ' · text', html)), '170px']];
           (v.links || []).forEach(function (l, i) {
-            cells.push(cell(put('widgets', wButton(id('widget', k + '.' + v.key + '.b' + i), 'Hub · ' + a.page + ' · ' + v.n + ' · ' + l.label, l.label + ' ↗', l.label + ' (opens in a new tab)', toWeb(l.url), { bg: i ? K.panel : K.gold, fg: i ? '#ffffff' : K.navy, size: '15px', radius: 8, hover: { bg: i ? K.panel2 : '#ffdba5' } })), { left: '6%', top: (55 + i * 13) + '%', width: '320px', height: '46px' }));
+            items.push([put('widgets', wButton(id('widget', k + '.' + v.key + '.b' + i), 'Hub · ' + a.page + ' · ' + v.n + ' · ' + l.label, l.label + '  ↗', l.label + ' (opens in a new tab)', toWeb(l.url), { bg: i ? K.panel : K.gold, fg: i ? '#ffffff' : K.navy, size: '14px', radius: 8, hover: { bg: i ? K.panel2 : '#ffd479' } })), '44px']);
           });
+          put('layouts', column(id('layout', k + '.' + v.key + '.card'), items));
+          var cw = put('widgets', asCard(wColumn(id('widget', k + '.' + v.key + '.card'), 'Hub · ' + a.page + ' · ' + v.n + ' · card', id('layout', k + '.' + v.key + '.card'), K.card, 28, 10), K.card, 12));
+          cells = [cell(cw, { left: '40px', top: '40px', width: '560px', height: (170 + 56 + (v.links || []).length * 54) + 'px' })];
         }
         put('layouts', fixed(lid, cells));
-        cfg.views[vid] = { id: vid, label: v.label, layout: { LARGE: lid, MEDIUM: lid, SMALL: lid } }; used[vid] = 1; vids.push(vid);
+        cfg.views[vid] = { id: vid, label: v.label, layout: { LARGE: lid, MEDIUM: lid, SMALL: lid } }; used[vid] = 1; vids.push(vid); vidOf[v.key] = vid;
       });
       cfg.sections[sid] = { id: sid, label: 'Hub · ' + a.page, views: vids, defaultView: id('view', k + '.' + p.open) }; used[sid] = 1;
-      // sidebar (desktop): area name, in-Watch pages, then the tool list
-      var items = [], hd = put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', '<p><strong style="color: rgb(253, 184, 51); font-size: 11px;">' + esc((a.bar || a.page).toUpperCase()) + '</strong></p>'));
-      items.push([hd, '22px']);
+
+      // sidebar (computer): the area's name and what it covers, then its tools in groups (Apps, Dashboards, Maps, Forms…)
+      var items = [[put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', eyebrow('BEACON · ' + countOf(p)) + title(a.page, 22) + body(a.d, 12))), '118px']];
+      var heading = function (key, t) { return [put('widgets', wText(id('widget', k + '.grp.' + key), 'Hub · ' + a.page + ' · ' + t, '<p><strong style="color: rgb(169, 184, 200); font-size: 10px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>')), '30px']; };
       var links = (a.pages || []).map(function (pg) { return [pg[0], byLabel(pg[1])]; }).filter(function (pg) { return pg[1]; });
+      if ((a.pages || []).length) items.push(heading('pages', 'EM Watch pages'));
       links.forEach(function (pg, i) { items.push([put('widgets', wButton(id('widget', k + '.pg' + i), 'Hub · ' + a.page + ' · page · ' + pg[0], pg[0], pg[0] + ' (an EM Watch page)', toPage(pg[1]), { bg: K.panel, fg: '#ffffff', size: '13px', radius: 6, hover: { bg: K.panel2, fg: K.gold } })), '34px']); });
-      if ((a.pages || []).length) items.push([put('widgets', wText(id('widget', k + '.tools'), 'Hub · ' + a.page + ' · tools heading', '<p><strong style="color: rgb(253, 184, 51); font-size: 11px;">TOOLS</strong></p>')), '22px']);
-      items.push([put('widgets', wNav(id('widget', k + '.nav'), 'Hub · ' + a.page + ' · tools', sid, true)), Math.round(p.views.length * 34 + 4) + 'px']);
-      items.push([put('widgets', wText(id('widget', k + '.sub'), 'Hub · ' + a.page + ' · note', '<p><span style="font-size: 11px; color: rgb(169, 184, 200);">Tools open here, inside EM Watch. ↗ opens a new tab.</span></p>')), '44px']);
-      var side = put('widgets', wColumn(id('widget', k + '.side'), 'Hub · ' + a.page + ' · sidebar', id('layout', k + '.side'), K.navy, 10));
+      X.GROUPS.forEach(function (g) {
+        var vs = p.views.filter(function (v) { return v.grp === g[0]; }); if (!vs.length) return;
+        items.push(heading(g[0], g[1]));
+        items.push([put('widgets', wNav(id('widget', k + '.nav.' + g[0]), 'Hub · ' + a.page + ' · ' + g[1], sid, true, vs.map(function (v) { return vidOf[v.key]; }))), (vs.length * 34 + 4) + 'px']);
+      });
+      items.push([put('widgets', wText(id('widget', k + '.foot'), 'Hub · ' + a.page + ' · note', body('Everything here opens inside EM Watch except the tools under "Opens in a new tab".', 11))), '52px']);
+      var side = put('widgets', wColumn(id('widget', k + '.side'), 'Hub · ' + a.page + ' · sidebar', id('layout', k + '.side'), K.navy, 16, 4));
       put('layouts', column(id('layout', k + '.side'), items));
-      put('layouts', fixed(id('layout', k + '.L'), [cell(side, { left: '0%', top: '0%', width: '20%', height: '100%' }), scell(sid, { left: '20%', top: '0%', width: '80%', height: '100%' })]));
-      // tablet and phone: the same list as chips across the top
+      put('layouts', fixed(id('layout', k + '.L'), [cell(side, { left: '0px', top: '0px', width: '300px', height: '100%' }), scell(sid, { left: '300px', top: '0px', width: 'calc(100% - 300px)', height: '100%' })]));
+      // tablet and phone: the same tools as chips across the top
       var chips = put('widgets', wNav(id('widget', k + '.chips'), 'Hub · ' + a.page + ' · chips', sid, false));
       put('layouts', fixed(id('layout', k + '.M'), [cell(chips, { left: '0%', top: '0px', width: '100%', height: '52px' }), scell(sid, { left: '0%', top: '52px', width: '100%', height: 'calc(100% - 52px)' })]));
       var pid = id('page', k);
       cfg.pages[pid] = { id: pid, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', k + '.L'), MEDIUM: id('layout', k + '.M'), SMALL: id('layout', k + '.M') }, isDefault: false, isVisible: true, label: a.page, header: true, footer: false }; used[pid] = 1;
     });
 
-    // 3. All of BEACON: one tile per area
-    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards and checklists. Where EM Watch opens.', home]]
-      .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.d, id('page', a.k)]; }));
-    var life = byLabel('Update my lifeline'); if (life) tiles.push(['life', 'Update my lifeline', 'Report a lifeline as Stabilized, Impacted or Destabilized.', life]);
+    // 3. All of BEACON: a card per area (colour stripe, what it holds, an Open button), in a grid sized in pixels
+    var stripe = { red: K.red, gold: K.gold, indigo: K.indigo };
+    var byK = {}; plan.forEach(function (p) { byK[p.area.k] = p; });
+    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards and checklists.', home, 'Where EM Watch opens', 'gold']]
+      .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.d, id('page', a.k), countOf(byK[a.k]), a.fam]; }));
+    var life = byLabel('Update my lifeline'); if (life) tiles.push(['life', 'Update my lifeline', 'Report a lifeline as Stabilized, Impacted or Destabilized.', life, 'Lifeline report form', 'gold']);
     var tw = tiles.map(function (t) {
-      var b = put('widgets', wButton(id('widget', 'tile.' + t[0] + '.b'), 'Hub · tile · ' + t[1], t[1], t[1] + ': ' + t[2], toPage(t[3]), { bg: K.panel, fg: K.gold, size: '16px', radius: 6, hover: { bg: K.panel2, fg: '#ffffff' } }));
-      var tx = put('widgets', wText(id('widget', 'tile.' + t[0] + '.t'), 'Hub · tile · ' + t[1] + ' · text', '<p><span style="font-size: 13px; color: rgb(214, 222, 231);">' + esc(t[2]) + '</span></p>'));
-      put('layouts', column(id('layout', 'tile.' + t[0]), [[b, '42px'], [tx, '60px']]));
-      return put('widgets', wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.navy, 10, 6));
+      var s1 = put('widgets', wFill(id('widget', 'tile.' + t[0] + '.s'), 'Hub · tile · ' + t[1] + ' · stripe', stripe[t[5]] || K.gold));
+      var tx = put('widgets', wText(id('widget', 'tile.' + t[0] + '.t'), 'Hub · tile · ' + t[1] + ' · text', eyebrow(t[4]) + title(t[1], 19) + body(t[2], 13)));
+      var b = put('widgets', wButton(id('widget', 'tile.' + t[0] + '.b'), 'Hub · tile · ' + t[1], 'Open ' + t[1] + '  →', 'Open ' + t[1], toPage(t[3]), { bg: K.panel, fg: K.gold, size: '13px', radius: 6, hover: { bg: K.gold, fg: K.navy } }));
+      put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '4px'], [tx, '96px'], [b, '34px']]));
+      return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 16, 8), K.card, 10));
     });
-    var title = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', '<p><strong style="color: rgb(253, 184, 51); font-size: 11px;">BEACON</strong></p><p><strong style="font-size: 24px; color: rgb(255, 255, 255);">All of BEACON</strong><span style="font-size: 14px; color: rgb(169, 184, 200);">  Pick an area. Every tool opens here, inside EM Watch.</span></p>'));
-    var grid = function (cols, top, rowH) { return [cell(title, { left: '2%', top: '1.5%', width: '96%', height: top - 2 + '%' })].concat(tw.map(function (w, i) { var c = i % cols, r = Math.floor(i / cols), cw = (96 - (cols - 1) * 1.5) / cols; return cell(w, { left: Math.round((2 + c * (cw + 1.5)) * 100) / 100 + '%', top: Math.round((top + r * rowH) * 100) / 100 + '%', width: Math.round(cw * 100) / 100 + '%', height: (rowH - 2) + '%' }); })); };
-    var rowsL = Math.ceil(tw.length / 4), rowsM = Math.ceil(tw.length / 3);
-    put('layouts', fixed(id('layout', 'home.LARGE'), grid(4, 13, Math.floor(86 / rowsL))));
-    put('layouts', fixed(id('layout', 'home.MEDIUM'), grid(3, 11, Math.floor(88 / rowsM))));
-    put('layouts', column(id('layout', 'home.scroll'), [[title, '74px']].concat(tw.map(function (w) { return [w, '134px']; }))));
-    var scroll = put('widgets', wColumn(id('widget', 'home.scroll'), 'Hub · All of BEACON · phone list', id('layout', 'home.scroll'), K.deep, 8, 8));
+    var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. Pick an area and its tools open right here, so you never leave EM Watch.', 14)));
+    var CARD = 186, GAP = 16, TOP = 112;
+    var grid = function (cols) {
+      return [cell(head, { left: '32px', top: '24px', width: 'calc(100% - 64px)', height: '84px' })].concat(tw.map(function (w, i) {
+        var c = i % cols, r = Math.floor(i / cols);
+        return cell(w, { left: 'calc(32px + (100% - 64px - ' + (cols - 1) * GAP + 'px) / ' + cols + ' * ' + c + ' + ' + c * GAP + 'px)', top: (TOP + r * (CARD + GAP)) + 'px', width: 'calc((100% - 64px - ' + (cols - 1) * GAP + 'px) / ' + cols + ')', height: CARD + 'px' });
+      }));
+    };
+    put('layouts', fixed(id('layout', 'home.LARGE'), grid(4)));
+    put('layouts', fixed(id('layout', 'home.MEDIUM'), grid(3)));
+    put('layouts', column(id('layout', 'home.scroll'), [[head, '110px']].concat(tw.map(function (w) { return [w, CARD + 'px']; }))));
+    var scroll = put('widgets', wColumn(id('widget', 'home.scroll'), 'Hub · All of BEACON · phone list', id('layout', 'home.scroll'), K.deep, 14, 12));
     put('layouts', fixed(id('layout', 'home.SMALL'), [cell(scroll, { left: '0%', top: '0%', width: '100%', height: '100%' })]));
     var hp = id('page', 'home');
-    cfg.pages[hp] = { id: hp, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', 'home.LARGE'), MEDIUM: id('layout', 'home.MEDIUM'), SMALL: id('layout', 'home.SMALL') }, isDefault: false, isVisible: true, label: X.HOME.page, header: true, footer: false }; used[hp] = 1;
+    cfg.pages[hp] = { id: hp, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', 'home.LARGE'), MEDIUM: id('layout', 'home.MEDIUM'), SMALL: id('layout', 'home.SMALL') }, isDefault: false, isVisible: true, label: X.HOME.page, header: true, footer: false, bodyBackground: { color: K.deep, fillType: 'fill' } }; used[hp] = 1;
 
     // 4. the menu: new pages after the guide folders; the five old pages the hub replaces come off the menu (kept)
     var ps = cfg.pageStructure = cfg.pageStructure || [], at = -1;
