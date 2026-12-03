@@ -65,7 +65,7 @@
     o = o || {}; var e = { type: 'field', fieldName: name, label: label };
     if (o.desc) e.description = o.desc;
     if (o.ro) e.editableExpression = RO;
-    if (o.calc) e.valueExpression = o.calc;
+    if (o.calc) { e.valueExpression = o.calc; e.editableExpression = RO; } // calculated fields must be read-only or the form ignores the calculation
     e.inputType = o.input || { type: 'text-box', maxLength: 255, minLength: 0 };
     return e;
   }
