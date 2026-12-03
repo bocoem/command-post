@@ -146,7 +146,7 @@
 
   // ---------- view specs (EM Ops setup builds and checks these) ----------
   D.viewSpec = {
-    bo: { name: D.views.bo, title: 'BEACON Storm Follow-ups (staff)', src: D.src.bo.svc, caps: 'Query,Update,Editing', groups: ['BOCO Access 1 - Emergency Management (Full Access)'], hidden: [] },
+    bo: { name: D.views.bo, title: 'BEACON Storm Follow-ups (staff)', src: D.src.bo.svc, caps: 'Query,Update,Editing', groups: ['BOCO Access 1 - Emergency Management (Full Access)', 'BOCO Role - Building Officials'], hidden: [] },
     hc: { name: D.views.hc, title: 'BEACON House Checks (staff)', src: D.src.hc.svc, caps: 'Query,Update,Editing', groups: ['BOCO Access 1 - Emergency Management (Full Access)', 'BOCO Role - House Check Reviewers'], hidden: [] }
   };
 

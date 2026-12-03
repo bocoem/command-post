@@ -115,7 +115,7 @@
     var fd = new FormData(); fd.append('f', 'json'); fd.append('token', await A.token()); fd.append('file', new Blob([text], { type: 'application/json' }), 'config.json'); fd.append('resourcesPrefix', 'config');
     var ar = await fetch(P('/content/users/' + it.owner + '/items/' + it.id + '/addResources'), { method: 'POST', body: fd }).then(function (x) { return x.json(); });
     if (!ar.success) throw new Error('could not publish the app config');
-    await shareTo(it, ['BOCO Access 1 - Emergency Management (Full Access)', 'BOCO Role - House Check Reviewers']);
+    await shareTo(it, ['BOCO Access 1 - Emergency Management (Full Access)', 'BOCO Role - House Check Reviewers', 'BOCO Role - Building Officials']);
     st.app = it.id;
     return (r.made ? 'created' : 'updated') + ' https://experience.arcgis.com/experience/' + it.id;
   }
