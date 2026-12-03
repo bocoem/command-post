@@ -24,21 +24,22 @@
   var WHO = "var u = GetUser($layer);\nreturn IIf(IsEmpty(u), '', DefaultValue(u.fullName, u.username));";
   function logExpr(track, logField) {
     // track: [[field, label, kind]] kind: 'v' value, 'n' note, 'd' date
-    return 'var o = $originalFeature;\nvar f = $feature;\nvar parts = [];\n' +
+    // write $feature.<field> out in full: the form only re-runs a calculation when a field it names that way changes
+    return 'var parts = [];\n' +
       track.map(function (t) {
-        var a = 'f.' + t[0], b = 'o.' + t[0];
+        var a = '$feature.' + t[0], b = '$originalFeature.' + t[0];
         if (t[2] === 'n') return 'if (!IsEmpty(' + a + ') && ' + a + ' != ' + b + ') { Push(parts, \'Note: \' + ' + a + ') }';
         if (t[2] === 'd') return 'if (' + a + ' != ' + b + ') { Push(parts, \'' + t[1] + ' \' + IIf(IsEmpty(' + a + '), \'cleared\', Text(' + a + ', \'MMM D h:mm A\'))) }';
         return 'if (' + a + ' != ' + b + ') { Push(parts, \'' + t[1] + ' \' + DefaultValue(' + a + ', \'(cleared)\')) }';
       }).join('\n') +
-      "\nif (Count(parts) == 0) { return o." + logField + " }\n" +
+      "\nvar o = $originalFeature;\nif (Count(parts) == 0) { return o." + logField + " }\n" +
       "var u = GetUser($layer);\nvar who = IIf(IsEmpty(u), 'staff', DefaultValue(u.fullName, u.username));\n" +
       "var line = '[' + Text(Now(), 'MMM D h:mm A') + ' · ' + who + '] ' + Concatenate(parts, '; ');\n" +
       "var out = IIf(IsEmpty(o." + logField + "), line, o." + logField + " + TextFormatting.NewLine + line);\n" +
       "return Right(out, 8000);";
   }
   X.arcade = {
-    boAssignedDate: "var f = $feature; var o = $originalFeature;\nif (!IsEmpty(f.fu_assigned) && f.fu_assigned != o.fu_assigned) { return Now() }\nif (f.fu_status == 'Assigned' && o.fu_status != 'Assigned') { return Now() }\nreturn o.fu_assigned_date;",
+    boAssignedDate: "if (!IsEmpty($feature.fu_assigned) && $feature.fu_assigned != $originalFeature.fu_assigned) { return Now() }\nif ($feature.fu_status == 'Assigned' && $originalFeature.fu_status != 'Assigned') { return Now() }\nreturn $originalFeature.fu_assigned_date;",
     boDoneDate: "var s = $feature.fu_status;\nif (s == 'Completed' || s == 'Not needed') { if ($originalFeature.fu_status != s) { return Now() } return $originalFeature.fu_done_date }\nreturn null;",
     boLog: logExpr([['fu_status', 'Status:', 'v'], ['fu_assigned', 'Assigned to', 'v'], ['fu_notes', '', 'n']], 'fu_log'),
     hcLog: logExpr([['hc_status', 'Status:', 'v'], ['hc_assigned', 'Assigned to', 'v'], ['hc_referred_to', 'Referred to', 'v'], ['hc_recheck_due', 'Recheck by', 'd'], ['hc_notes', '', 'n']], 'hc_log'),
