@@ -80,7 +80,47 @@
     st[k].view = { id: it.id, url: url };
     return (made ? 'created' : 'checked') + (hidden.length ? ', showed ' + hidden.join(', ') : '') + ' · shared with ' + spec.groups.join(', ');
   }
-  // 4. health
+  // 4. the ArcGIS app: two staff web maps (pop-ups + form with the log calculations) and the Experience Builder app
+  var X = window.FU_APP;
+  async function findItem(title, type) { var r = await A.req(P('/search'), { q: 'title:"' + title + '" AND type:"' + type + '" AND owner:' + me(), num: 20 }); return (r.results || []).filter(function (x) { return x.title === title && x.type === type; })[0] || null; }
+  async function folderId() { var f = await A.req(P('/content/users/' + me()), {}), fid = ((f.folders || []).find(function (x) { return x.title === 'BEACON Stormwatch'; }) || {}).id; if (!fid) { var c = await A.req(P('/content/users/' + me() + '/createFolder'), { title: 'BEACON Stormwatch' }, true); fid = (c.folder || {}).id; } return fid; }
+  async function upsert(title, type, text, extra) {
+    var it = await findItem(title, type), made = false;
+    if (!it) { var fid = await folderId(); var r = await A.req(P('/content/users/' + me() + (fid ? '/' + fid : '') + '/addItem'), Object.assign({ type: type, title: title, text: text, tags: TAGS }, extra || {}), true); if (!r.success) throw new Error('could not create ' + title); it = await item(r.id); made = true; }
+    else {
+      try { var old = await A.req(P('/content/items/' + it.id + '/data'), {}); var fd = new FormData(); fd.append('f', 'json'); fd.append('token', await A.token()); fd.append('file', new Blob([JSON.stringify(old)], { type: 'application/json' }), 'before-' + new Date().toISOString().slice(0, 10) + '.json'); fd.append('resourcesPrefix', 'claudeBackup'); await fetch(P('/content/users/' + it.owner + '/items/' + it.id + '/addResources'), { method: 'POST', body: fd }); } catch (e) {}
+      await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/update'), Object.assign({ text: text }, extra || {}), true);
+    }
+    return { it: it, made: made };
+  }
+  async function shareTo(it, titles) { var gs = await groupIds(titles); var sh = await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/share'), { everyone: false, org: false, groups: gs.join(',') }, true); if ((sh.notSharedWith || []).length) throw new Error('could not share ' + it.title); if (!it.protected) await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/protect'), {}, true).catch(function () {}); }
+  async function maps(st) {
+    var out = [];
+    for (var k of ['bo', 'hc']) {
+      var v = st[k] && st[k].view; if (!v) { var it0 = await findService(D.viewSpec[k].name); v = { id: it0.id, url: it0.url.replace(/\/$/, '') }; st[k] = Object.assign(st[k] || {}, { view: v }); }
+      var json = k === 'bo' ? X.mapBo(v) : X.mapHc(v);
+      var r = await upsert(X.MAP_TITLES[k], 'Web Map', JSON.stringify(json), { snippet: k === 'bo' ? 'Staff map: open and done Building Official follow-ups, with the update form.' : 'Staff map: open and handled house checks, with the update form. Personal information.', extent: '-80.2,37.3,-79.4,37.85', typeKeywords: 'ArcGIS Online,Explorer Web Map,Map,Online Map,Web Map' });
+      await shareTo(r.it, D.viewSpec[k].groups); st[k].map = r.it.id; out.push((r.made ? 'created ' : 'updated ') + r.it.id);
+    }
+    return out.join(' · ');
+  }
+  async function app(st) {
+    var cfg = X.app({ bo: st.bo.map, hc: st.hc.map }), text = JSON.stringify(cfg);
+    var r = await upsert(X.TITLE, 'Web Experience', text, { snippet: 'Track Building Official follow-ups and house checks after a storm: status, assignment, rechecks and a log. EM staff and house check reviewers.', typeKeywords: X.typeKeywords.join(',') });
+    var it = r.it;
+    if (r.made) await A.req(P('/content/users/' + me() + '/items/' + it.id + '/update'), { url: 'https://experience.arcgis.com/experience/' + it.id }, true);
+    // published copy: config/config.json (remove + add; an in-place update once left old bytes behind)
+    await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/removeResources'), { resource: 'config/config.json' }, true).catch(function () {});
+    var fd = new FormData(); fd.append('f', 'json'); fd.append('token', await A.token()); fd.append('file', new Blob([text], { type: 'application/json' }), 'config.json'); fd.append('resourcesPrefix', 'config');
+    var ar = await fetch(P('/content/users/' + it.owner + '/items/' + it.id + '/addResources'), { method: 'POST', body: fd }).then(function (x) { return x.json(); });
+    if (!ar.success) throw new Error('could not publish the app config');
+    await shareTo(it, ['BOCO Access 1 - Emergency Management (Full Access)', 'BOCO Role - House Check Reviewers']);
+    st.app = it.id;
+    return (r.made ? 'created' : 'updated') + ' https://experience.arcgis.com/experience/' + it.id;
+  }
+  FX.buildApp = async function (st) { st = st || {}; var a = await maps(st); var b = await app(st); return { maps: a, app: b, st: st }; };
+
+  // 5. health
   FX.health = async function (st) {
     var out = [], ok = function (g, m) { out.push([g ? 'ok' : 'bad', m]); };
     for (var k of ['bo', 'hc']) {
@@ -111,7 +151,9 @@
         await step(nm + ': public views', function () { return lockViews(kk, st); });
         await step(nm + ': staff view ' + D.viewSpec[kk].name, function () { return view(kk, st); });
       }
-      if (!failed) { var h = await FX.health(st); h.forEach(function (x) { FX.lines.push((x[0] === 'ok' ? '✓ ' : '✗ ') + x[1]); }); FX.result = { ok: h.every(function (x) { return x[0] === 'ok'; }) }; if (CP.store) CP.store.setPref('fxState', { t: Date.now(), bo: st.bo.view.id, hc: st.hc.view.id }); }
+      await step('Staff maps (pop-ups and update forms)', function () { return maps(st); });
+      await step('Experience Builder app', function () { return app(st); });
+      if (!failed) { var h = await FX.health(st); h.forEach(function (x) { FX.lines.push((x[0] === 'ok' ? '✓ ' : '✗ ') + x[1]); }); FX.result = { ok: h.every(function (x) { return x[0] === 'ok'; }) }; if (CP.store) CP.store.setPref('fxState', { t: Date.now(), bo: st.bo.view.id, hc: st.hc.view.id, app: st.app }); }
       else FX.lines.push('Stopped. Fix the line marked ✗ and run it again; it is safe to rerun.');
     } finally { FX.busy = false; paint(); if (OPS.repaint) OPS.repaint(); }
     return { st: st, failed: failed, result: FX.result };
@@ -119,8 +161,8 @@
   FX.panel = function (canPub) {
     var p = CP.store && CP.store.prefs().fxState;
     return '<div class="card" style="margin-top:14px"><h3>' + I('check') + 'Storm follow-ups' + (p ? '<span class="x">' + OPS.chip('Active') + '</span>' : '') + '</h3>' +
-      '<p class="dim" style="margin-top:0">Building Official follow-ups from the responder storm report form, and house check tracking (rechecks, handled, referred). Adds staff fields to the two form services, hides them from every public view and makes the two staff views that <a href="followups.html" target="_blank">Storm Follow-ups</a> uses. Safe to rerun.</p>' +
-      '<div class="row"><button class="btn pri" data-act="fxBuild"' + (canPub && !FX.busy ? '' : ' disabled') + '>' + I('build') + (p ? 'Check and repair follow-ups' : 'Set up follow-ups') + '</button><a class="btn ghost" target="_blank" href="followups.html">' + I('link') + 'Open Storm Follow-ups</a></div>' +
+      '<p class="dim" style="margin-top:0">Building Official follow-ups from the responder storm report form, and house check tracking (rechecks, handled, referred). Adds staff fields to the two form services, hides them from every public view and makes the two staff views, two staff maps (pop-ups and an update form that keeps the log) and the Experience Builder app <b>BEACON Storm Follow-ups</b>. Safe to rerun.</p>' +
+      '<div class="row"><button class="btn pri" data-act="fxBuild"' + (canPub && !FX.busy ? '' : ' disabled') + '>' + I('build') + (p ? 'Check and repair follow-ups' : 'Set up follow-ups') + '</button>' + (p && p.app ? '<a class="btn ghost" target="_blank" rel="noopener" href="https://experience.arcgis.com/experience/' + E(p.app) + '">' + I('link') + 'Open Storm Follow-ups</a>' : '') + '</div>' +
       '<div id="fxLog" class="mono" style="font-size:12.5px;white-space:pre-wrap;margin-top:10px">' + E(FX.lines.join('\n')) + '</div></div>';
   };
   OPS.act.fxBuild = function () { FX.run().catch(function (e) { U.toast(E(e.message), 'err'); }); };

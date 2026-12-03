@@ -1,6 +1,6 @@
 /* STORM FOLLOW-UPS — shared rules (fu.js, ops/followups.js, tests)
    Building Official follow-ups on responder storm reports, and house check tracking (rechecks, handled, referred…).
-   Responders ask for a follow-up in the Survey123 forms (no sign-in). EM staff track them in followups.html
+   Responders ask for a follow-up in the Survey123 forms (no sign-in). EM staff track them in the Experience Builder app "BEACON Storm Follow-ups"
    (county ArcGIS sign-in). Everything stays in the forms' own layers: staff fields are added to each layer and are
    only readable or editable through the staff views; the public forms stay add-only and never show them. */
 (function (root) {

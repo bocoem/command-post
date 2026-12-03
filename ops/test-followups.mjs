@@ -73,5 +73,26 @@ ok(D.recheckUpdates(h1, 'DM', t0).length === 0, 'handled earlier left alone');
 ok(D.fields.bo.every(f => f.name.startsWith('fu_')) && D.fields.hc.every(f => f.name.startsWith('hc_')), 'field prefixes');
 ok(D.fields.bo[0].domain.codedValues.length === 4 && D.fields.hc[0].domain.codedValues.length === 6, 'domains');
 
+// ArcGIS app builders
+const X = require('./followups-app.js');
+const vw = { id: 'v'.repeat(32), url: 'https://x/FeatureServer' };
+const mb = X.mapBo(vw), mh = X.mapHc(vw);
+ok(mb.operationalLayers.length === 2 && mb.operationalLayers.every(l => l.formInfo && l.popupInfo && l.layerDefinition.definitionExpression), 'bo map layers');
+ok(mh.operationalLayers[1].layerDefinition.definitionExpression === X.WHERE.hcOpen, 'hc open filter');
+const fb = X.formBo(), names = []; (function w(els) { els.forEach(e => e.formElements ? w(e.formElements) : names.push(e)); })(fb.formElements);
+ok(names.every(e => !e.valueExpression || fb.expressionInfos.some(x => x.name === e.valueExpression)), 'form calc expressions exist');
+ok(names.filter(e => e.editableExpression).every(e => fb.expressionInfos.some(x => x.name === e.editableExpression)), 'form ro expressions exist');
+ok(names.some(e => e.fieldName === 'fu_log' && e.valueExpression), 'log calculated');
+const app = X.app({ bo: 'b'.repeat(32), hc: 'c'.repeat(32) });
+const used = new Set(); Object.values(app.layouts).forEach(l => Object.values(l.content).forEach(c => used.add(c.widgetId)));
+ok(Object.keys(app.widgets).every(id => used.has(id)), 'every widget placed');
+ok([...used].every(id => app.widgets[id]), 'every placed widget exists');
+Object.values(app.widgets).forEach(w => Object.values(w.layouts || {}).forEach(v => ok(app.layouts[v.LARGE], 'list layout ' + v.LARGE)));
+Object.values(app.pages).forEach(p => ok(app.layouts[p.layout.LARGE], 'page layout ' + p.id));
+const dsids = JSON.stringify(app.widgets).match(/dataSource_[12]-fu_[a-z_]+/g);
+ok(dsids.every(d => [X.LAYER.boOpen, X.LAYER.boDone, X.LAYER.hcOpen, X.LAYER.hcDone].some(l => d.endsWith(l))), 'data source ids match map layers');
+ok(Object.values(app.widgets).filter(w => /edit/.test(w.uri)).every(w => w.config.layersConfig.every(l => !l.addRecords && !l.deleteRecords && l.layerHonorMode === 'WEBMAP')), 'edit: update only, map form');
+ok(/STORM/.test(app.widgets.widget_2.config.text), 'title');
+
 console.log(bad ? bad + ' of ' + n + ' failed' : 'all ' + n + ' passed');
 process.exit(bad ? 1 : 0);
