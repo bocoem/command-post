@@ -31,16 +31,16 @@
   // g = catalog mission areas shown in this hub area, in this order. bar = the label on the BEACON bar.
   // open = the tool the page opens on (catalog key); without it, the first tool that opens inside EM Watch.
   X.AREAS = [
-    { k: 'sit', fam: 'red', bar: 'SITUATION', page: 'Situation', d: 'Overwatch, the maps, CAD, utilities, flood watch and lifeline status.', g: ['sa', 'cad'] },
-    { k: 'inc', fam: 'red', bar: 'INCIDENT', page: 'Incident', d: 'Command Post, Command Board, EM Ops, check-in, PAR and MCI.', g: ['cmd'] },
-    { k: 'eoc', fam: 'gold', bar: 'EOC', page: 'EOC', d: 'SitReps, checklists, lifeline reports, plans, training, costs and contacts.', g: ['eoc'], pages: [['SitReps', 'SitReps'], ['Checklists', 'Checklists'], ['Update my lifeline', 'Update my lifeline']] },
-    { k: 'storm', fam: 'red', bar: 'STORM', page: 'Storm', d: 'Stormwatch, responder and dispatch storm reports, house checks and follow-ups.', g: ['storm'] },
-    { k: 'da', fam: 'indigo', bar: 'DAMAGE', page: 'Damage', d: 'Damage assessment: field collection, zone tasking, IA and PA, the VDEM report.', g: ['da'], open: 'dacmd' },
-    { k: 'care', fam: 'indigo', bar: 'MASS CARE', page: 'Mass care', d: 'Shelters, reunification, Safe & Well and access and functional needs.', g: ['care'] },
-    { k: 'log', fam: 'gold', bar: 'LOGISTICS', page: 'Logistics', d: 'Resources and requests, PODs and volunteers.', g: ['log'] },
-    { k: 'pio', fam: 'gold', bar: 'PUBLIC INFO', page: 'Public info', d: 'Public messages, the hotline, the public site and BOCO ALERT.', g: ['pio'], open: 'pem' },
-    { k: 'pp', fam: 'red', bar: 'PREPLANS', page: 'Preplans', d: 'Fire preplans and hydrants: build, review, maps and forms.', g: ['pp'] },
-    { k: 'more', fam: 'gold', bar: null, page: 'Special ops and apps', d: 'Swiftwater, SAR and UAS links, the BEACON phone and iPad apps and the Responder Directory.', g: ['spec', 'apps'] }
+    { k: 'sit', s: 'Overwatch, the maps, CAD, utilities and flood watch.', fam: 'red', bar: 'SITUATION', page: 'Situation', d: 'Overwatch, the maps, CAD, utilities, flood watch and lifeline status.', g: ['sa', 'cad'] },
+    { k: 'inc', s: 'Command Post, Command Board, check-in, PAR and MCI.', fam: 'red', bar: 'INCIDENT', page: 'Incident', d: 'Command Post, Command Board, EM Ops, check-in, PAR and MCI.', g: ['cmd'] },
+    { k: 'eoc', s: 'SitReps, lifelines, plans, training and costs.', fam: 'gold', bar: 'EOC', page: 'EOC', d: 'SitReps, checklists, lifeline reports, plans, training, costs and contacts.', g: ['eoc'], pages: [['SitReps', 'SitReps'], ['Checklists', 'Checklists'], ['Update my lifeline', 'Update my lifeline']] },
+    { k: 'storm', s: 'Stormwatch, storm reports, house checks, follow-ups.', fam: 'red', bar: 'STORM', page: 'Storm', d: 'Stormwatch, responder and dispatch storm reports, house checks and follow-ups.', g: ['storm'] },
+    { k: 'da', s: 'Field collection, tasking, IA and PA, VDEM report.', fam: 'indigo', bar: 'DAMAGE', page: 'Damage', d: 'Damage assessment: field collection, zone tasking, IA and PA, the VDEM report.', g: ['da'], open: 'dacmd' },
+    { k: 'care', s: 'Shelters, reunification, Safe & Well and AFN.', fam: 'indigo', bar: 'MASS CARE', page: 'Mass care', d: 'Shelters, reunification, Safe & Well and access and functional needs.', g: ['care'] },
+    { k: 'log', s: 'Resources and requests, PODs and volunteers.', fam: 'gold', bar: 'LOGISTICS', page: 'Logistics', d: 'Resources and requests, PODs and volunteers.', g: ['log'] },
+    { k: 'pio', s: 'Public messages, the hotline and BOCO ALERT.', fam: 'gold', bar: 'PUBLIC INFO', page: 'Public info', d: 'Public messages, the hotline, the public site and BOCO ALERT.', g: ['pio'], open: 'pem' },
+    { k: 'pp', s: 'Fire preplans and hydrants: build, review, maps.', fam: 'red', bar: 'PREPLANS', page: 'Preplans', d: 'Fire preplans and hydrants: build, review, maps and forms.', g: ['pp'] },
+    { k: 'more', s: 'Swiftwater, SAR, UAS and the BEACON apps.', fam: 'gold', bar: null, page: 'Special ops and apps', d: 'Swiftwater, SAR and UAS links, the BEACON phone and iPad apps and the Responder Directory.', g: ['spec', 'apps'] }
   ];
   X.HOME = { page: 'All of BEACON', bar: 'ALL OF BEACON' };
   // which areas sit on the bar at each screen size ('guide' = the Field Guide home page, 'home' = All of BEACON)
@@ -284,13 +284,13 @@
         else {
           // a tool that can't open here: one card, left-aligned at a fixed size, with its buttons under the text
           var html = eyebrow(v.kind === 'info' ? 'Phone and iPad app' : 'Opens in a new tab') + title(v.n, 24) + body(v.d, 15, 'rgb(214, 222, 231)') + body(v.why, 13);
-          var items = [[put('widgets', wText(id('widget', k + '.' + v.key + '.t'), 'Hub · ' + a.page + ' · ' + v.n + ' · text', html)), '170px']];
+          var items = [[put('widgets', wText(id('widget', k + '.' + v.key + '.t'), 'Hub · ' + a.page + ' · ' + v.n + ' · text', html)), '150px']];
           (v.links || []).forEach(function (l, i) {
             items.push([put('widgets', wButton(id('widget', k + '.' + v.key + '.b' + i), 'Hub · ' + a.page + ' · ' + v.n + ' · ' + l.label, l.label + '  ↗', l.label + ' (opens in a new tab)', toWeb(l.url), { bg: i ? K.panel : K.gold, fg: i ? '#ffffff' : K.navy, size: '14px', radius: 8, hover: { bg: i ? K.panel2 : '#ffd479' } })), '44px']);
           });
           put('layouts', column(id('layout', k + '.' + v.key + '.card'), items, 28, 10));
           var cw = put('widgets', asCard(wColumn(id('widget', k + '.' + v.key + '.card'), 'Hub · ' + a.page + ' · ' + v.n + ' · card', id('layout', k + '.' + v.key + '.card'), K.card, 28, 10), K.card, 12));
-          cells = [cell(cw, { left: '40px', top: '40px', width: '560px', height: (170 + 56 + (v.links || []).length * 54) + 'px' })];
+          cells = [cell(cw, { left: '40px', top: '40px', width: '560px', height: (150 + 56 + (v.links || []).length * 54) + 'px' })];
         }
         put('layouts', fixed(lid, cells));
         cfg.views[vid] = { id: vid, label: v.label, layout: { LARGE: lid, MEDIUM: lid, SMALL: lid } }; used[vid] = 1; vids.push(vid); vidOf[v.key] = vid;
@@ -322,18 +322,18 @@
     // 3. All of BEACON: a card per area (colour stripe, what it holds, an Open button), in a grid sized in pixels
     var stripe = { red: K.red, gold: K.gold, indigo: K.indigo };
     var byK = {}; plan.forEach(function (p) { byK[p.area.k] = p; });
-    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards and checklists.', home, 'Where EM Watch opens', 'gold']]
-      .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.d, id('page', a.k), countOf(byK[a.k]), a.fam]; }));
+    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards, checklists.', home, 'Where EM Watch opens', 'gold']]
+      .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.s, id('page', a.k), countOf(byK[a.k]), a.fam]; }));
     var life = byLabel('Update my lifeline'); if (life) tiles.push(['life', 'Update my lifeline', 'Report a lifeline as Stabilized, Impacted or Destabilized.', life, 'Lifeline report form', 'gold']);
     var tw = tiles.map(function (t) {
       var s1 = put('widgets', wFill(id('widget', 'tile.' + t[0] + '.s'), 'Hub · tile · ' + t[1] + ' · stripe', stripe[t[5]] || K.gold));
       var tx = put('widgets', wText(id('widget', 'tile.' + t[0] + '.t'), 'Hub · tile · ' + t[1] + ' · text', eyebrow(t[4]) + title(t[1], 19) + body(t[2], 13)));
       var b = put('widgets', wButton(id('widget', 'tile.' + t[0] + '.b'), 'Hub · tile · ' + t[1], 'Open ' + t[1] + '  →', 'Open ' + t[1], toPage(t[3]), { bg: K.panel, fg: K.gold, size: '13px', radius: 6, hover: { bg: K.gold, fg: K.navy } }));
-      put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '4px'], [tx, '100px'], [b, '34px']], 16, 8));
+      put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '3px'], [tx, '92px'], [b, '34px']], 16, 8));
       return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 16, 8), K.card, 10));
     });
     var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. Pick an area and its tools open right here, so you never leave EM Watch.', 14)));
-    var CARD = 186, GAP = 16, TOP = 112;
+    var CARD = 176, GAP = 16, TOP = 112;
     var grid = function (cols) {
       return [cell(head, { left: '32px', top: '24px', width: 'calc(100% - 64px)', height: '84px' })].concat(tw.map(function (w, i) {
         var c = i % cols, r = Math.floor(i / cols);
