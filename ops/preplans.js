@@ -192,11 +192,16 @@
       if (lv.where && (li.viewDefinitionQuery || '') !== lv.where) upd.viewDefinitionQuery = lv.where;
       var show = lv.hide.filter(function (n) { return (li.fields || []).some(function (f) { return f.name === n; }); });
       if (show.length) upd.fields = show.map(function (n) { return { name: n, visible: false }; });
+      // fields added to the source later arrive hidden in an existing view: turn on every one this view does not hide on purpose
+      var src = (S.layers.find(function (l) { return l.id === lv.id; }).fields || []).map(function (f) { return f.name; });
+      var unhide = src.filter(function (n) { return lv.hide.indexOf(n) < 0 && !(li.fields || []).some(function (f) { return f.name === n; }); });
+      if (unhide.length) upd.fields = (upd.fields || []).concat(unhide.map(function (n) { return { name: n, visible: true }; }));
       if (Object.keys(upd).length) {
         await A.req(admin(url) + '/' + id + '/updateDefinition', { updateDefinition: upd }, true); await sleep(PP.settle);
         li = await A.req(url + '/' + id, { _: Date.now() }); // read back: did ArcGIS take it?
         if (lv.where && (li.viewDefinitionQuery || '') !== lv.where) problems.push(name + ': filter not applied');
         var still = lv.hide.filter(function (n) { return (li.fields || []).some(function (f) { return f.name === n; }); }); if (still.length) problems.push(name + ' still shows ' + still.join(', '));
+        var gone = unhide.filter(function (n) { return !(li.fields || []).some(function (f) { return f.name === n; }); }); if (gone.length) problems.push(name + ' still hides ' + gone.join(', '));
       }
       if (lv.id === 0 && (v.name === S.names.intake || v.name === S.names.review) && !(li.relationships || []).length) problems.push('Preplan_Sites lost its links to the related tables in this view (the Survey123 form needs them)');
     }
