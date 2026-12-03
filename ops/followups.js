@@ -74,8 +74,8 @@
     var li = await A.req(url + '/0', { _: Date.now() }), want = staffNames(k).concat(st[k].formFields), hidden = want.filter(function (n) { return !(li.fields || []).some(function (f) { return f.name === n; }); });
     if (hidden.length) { await A.req(admin(url) + '/0/updateDefinition', { updateDefinition: { fields: hidden.map(function (n) { return { name: n, visible: true }; }) } }, true); await sleep(FX.settle); }
     var gs = await groupIds(spec.groups);
-    var sh = await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/share'), { everyone: false, org: false, groups: gs.join(',') }, true);
-    if ((sh.notSharedWith || []).length) throw new Error('could not share with ' + sh.notSharedWith.length + ' group(s)');
+    var sh = await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/share'), { everyone: false, org: false, groups: gs.join(',') }, true), miss = sh.notSharedWith || [];
+    if (miss.length) { var g = await A.req(P('/content/items/' + it.id + '/groups'), {}).catch(function () { return {}; }), have = (g.admin || []).concat(g.member || [], g.other || []).map(function (x) { return x.id; }); miss = miss.filter(function (id) { return have.indexOf(id) < 0; }); if (miss.length) throw new Error('could not share with ' + miss.length + ' group(s)'); }
     if (!it.protected) await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/protect'), {}, true).catch(function () {});
     st[k].view = { id: it.id, url: url };
     return (made ? 'created' : 'checked') + (hidden.length ? ', showed ' + hidden.join(', ') : '') + ' · shared with ' + spec.groups.join(', ');
@@ -93,7 +93,8 @@
     }
     return { it: it, made: made };
   }
-  async function shareTo(it, titles) { var gs = await groupIds(titles); var sh = await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/share'), { everyone: false, org: false, groups: gs.join(',') }, true); if ((sh.notSharedWith || []).length) throw new Error('could not share ' + it.title); if (!it.protected) await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/protect'), {}, true).catch(function () {}); }
+  async function shareTo(it, titles) { var gs = await groupIds(titles); var sh = await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/share'), { everyone: false, org: false, groups: gs.join(',') }, true), miss = sh.notSharedWith || [];
+    if (miss.length) { var g = await A.req(P('/content/items/' + it.id + '/groups'), {}).catch(function () { return {}; }), have = (g.admin || []).concat(g.member || [], g.other || []).map(function (x) { return x.id; }); miss = miss.filter(function (id) { return have.indexOf(id) < 0; }); if (miss.length) throw new Error('could not share ' + it.title); } if (!it.protected) await A.req(P('/content/users/' + it.owner + '/items/' + it.id + '/protect'), {}, true).catch(function () {}); }
   async function maps(st) {
     var out = [];
     for (var k of ['bo', 'hc']) {
