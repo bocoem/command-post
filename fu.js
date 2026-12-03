@@ -24,13 +24,16 @@
   function typeLbl(t) { return String(t || '').replace(/_/g, ' ').replace(/^\w/, function (c) { return c.toUpperCase(); }); }
   function mapLink(p) { return p ? '<a class="fubtn ghost sm" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + p[0].toFixed(6) + ',' + p[1].toFixed(6) + '">Directions</a>' : ''; }
 
+  F.gid = {};
+  function row(kind, f) { var a = f.attributes; if (a.GlobalID == null) { var k = Object.keys(a).filter(function (x) { return x.toLowerCase() === 'globalid'; })[0]; if (k) { F.gid[kind] = k; a.GlobalID = String(a[k]).replace(/[{}]/g, '').toUpperCase(); } } return { a: a, ll: ll(f) }; }
   async function all(url, where, fields) {
     var out = [], off = 0;
     for (;;) { var r = await A.req(url + '/query', { where: where, outFields: fields || '*', returnGeometry: true, outSR: 4326, resultOffset: off, resultRecordCount: 1000, orderByFields: 'CreationDate DESC' }); out = out.concat(r.features || []); if (!r.exceededTransferLimit || !(r.features || []).length) return out; off += r.features.length; }
   }
   async function save(kind, ups) {
     if (!ups.length) return;
-    var r = await A.req(URL_[kind] + '/applyEdits', { updates: ups.map(function (u) { var a = Object.assign({}, u); return { attributes: a }; }), useGlobalIds: true, rollbackOnFailure: true }, true);
+    var gf = F.gid[kind] || 'GlobalID'; // Survey123 layers name it "globalid"
+    var r = await A.req(URL_[kind] + '/applyEdits', { updates: ups.map(function (u) { var a = Object.assign({}, u); if (gf !== 'GlobalID') { a[gf] = '{' + String(a.GlobalID).replace(/[{}]/g, '') + '}'; delete a.GlobalID; } return { attributes: a }; }), useGlobalIds: true, rollbackOnFailure: true }, true);
     var bad = (r.updateResults || []).filter(function (x) { return !x.success; });
     if (bad.length) throw new Error((bad[0].error && bad[0].error.description) || 'ArcGIS refused the change');
   }
@@ -56,8 +59,8 @@
 
   F.load = async function () {
     var jobs = [];
-    if (F.can.bo) jobs.push(all(URL_.bo, F.showAll ? '1=1' : "bo_followup = 'yes' OR fu_status IS NOT NULL").then(function (fs) { F.bo = fs.map(function (f) { return { a: f.attributes, ll: ll(f) }; }); }).catch(function (e) { F.boErr = e.message; }));
-    if (F.can.hc) jobs.push(all(URL_.hc, '1=1').then(function (fs) { F.hc = fs.map(function (f) { return { a: f.attributes, ll: ll(f) }; }); F.houses = D.houses(F.hc); }).catch(function (e) { F.hcErr = e.message; }));
+    if (F.can.bo) jobs.push(all(URL_.bo, F.showAll ? '1=1' : "bo_followup = 'yes' OR fu_status IS NOT NULL").then(function (fs) { F.bo = fs.map(function (f) { return row('bo', f); }); }).catch(function (e) { F.boErr = e.message; }));
+    if (F.can.hc) jobs.push(all(URL_.hc, '1=1').then(function (fs) { F.hc = fs.map(function (f) { return row('hc', f); }); F.houses = D.houses(F.hc); }).catch(function (e) { F.hcErr = e.message; }));
     await Promise.all(jobs);
     if (F.can.hc && F.houses.length) { // a newer check at the same address closes the earlier open ones
       var now = Date.now(), ups = []; F.houses.forEach(function (h) { ups = ups.concat(D.recheckUpdates(h, me(), now)); });
