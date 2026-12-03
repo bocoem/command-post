@@ -19,7 +19,10 @@
      d     one or two sentences       b  buttons [[label, url], …] (first is the main one)
      tag   small note (offline, Survey123 app…)       only  red pill (e.g. "Preplan reviewers only")
      ask   group to ask for if it won't open           items ArcGIS item ids checked by the audit
-     note  extra sentence on the role row only */
+     note  extra sentence on the role row only
+
+   EM Watch shows this same list from the inside (ops/watch-app.js: one page per area, each tool framed in EM Watch).
+   Setup → Hub pages refreshes it together with the directory, so a tool added here appears in both. */
 (function (root) {
   'use strict';
   var BASE = 'https://beacon-web.dmurray-5fa.workers.dev/';
@@ -95,7 +98,7 @@
     { k: 'ovw', g: 'cmd', n: 'Countywide Operations Overview', ty: 'Dashboard', acc: 'group', who: ['em'], in: ['em'], only: 'Emergency Management only', items: ['2523a96edfbb4c2cb23960b627b2a751', 'b7aca471ede944179e648958835cc187'], b: [['Open', dash('2523a96edfbb4c2cb23960b627b2a751')], ['Operations map', mapv('b7aca471ede944179e648958835cc187')]], d: 'One screen for the EOC wall: six headline numbers, the county operations map, what needs attention and the latest activity across every module.' },
 
     // ---------- EOC Command & Coordination ----------
-    { k: 'emw', g: 'eoc', n: 'EM Watch', ty: 'Web app', acc: 'group', who: ['em'], in: ['em'], tag: HOME, items: ['0ed836c463984dcc86ab3e1a6d36831a'], b: [['Open EM Watch', EXB + '0ed836c463984dcc86ab3e1a6d36831a']], d: 'The EOC operating picture: field guide, lifelines, situation map, SitReps, checklists, damage assessment and Update my lifeline.' },
+    { k: 'emw', g: 'eoc', n: 'EM Watch', ty: 'Web app', acc: 'group', who: ['em'], in: ['em'], tag: HOME, items: ['0ed836c463984dcc86ab3e1a6d36831a'], b: [['Open EM Watch', EXB + '0ed836c463984dcc86ab3e1a6d36831a']], d: 'The way in to all of BEACON for Emergency Management. Opens on the field guide; the BEACON bar under the header (Situation, Incident, EOC, Storm, Damage, Mass care, Logistics, Public info, Preplans, All of BEACON) opens every area, and each tool opens inside EM Watch. Also SitReps, checklists and Update my lifeline.' },
     { k: 'sitd', g: 'eoc', n: 'EOC Situation Report', ty: 'Dashboard', acc: 'group', who: ['em', 'lead'], in: ['em', 'lead'], items: ['7fed4d180873410ba0a65c655f380605'], b: [['Open', dash('7fed4d180873410ba0a65c655f380605')]], d: 'Live SitRep board: lifeline impacts, running updates, shelter counts and damage totals.' },
     { k: 'sit', g: 'eoc', n: 'EOC Situation Report form', ty: 'Survey123 form', acc: 'group', who: ['em'], in: ['em'], tag: S1, items: ['631f7ff13dea429cbf8f04de16405a44'], b: [['Open form', S123 + '631f7ff13dea429cbf8f04de16405a44']], d: 'Write the EOC situation report (SitRep) in the VDEM format.' },
     { k: 'lls', g: 'eoc', n: 'EOC Lifeline Status', ty: 'Dashboard', acc: 'group', who: ['em', 'so', 'fire', 'disp', 'lead'], in: ['so', 'fire', 'disp', 'lead'], tag: HOME, items: ['86f6e800804d4ec09b0cd568607f7664'], b: [['Open', dash('86f6e800804d4ec09b0cd568607f7664')]], d: 'The eight community lifelines and their current status, sized for a phone.' },

@@ -59,9 +59,20 @@
   arc.signedIn = function () { var a = arc.auth(); return !!(a && a.token); };
   arc.configured = function () { return !!arc.clientId; };
 
+  // Inside another app's frame (EM Watch, the Fire Preplans app) the ArcGIS sign-in page refuses to load, so sign-in runs
+  // in a small window (signin.html) that hands the session back to the framed page and closes. A frame's storage is kept
+  // apart from the site's own, which is why the session comes by message instead of being read from localStorage.
+  arc.framed = (function () { try { return window.top !== window.self; } catch (e) { return true; } })();
+  if (arc.framed) window.addEventListener('message', function (e) { if (e.origin !== location.origin || !e.data || !e.data.cpAuth || !e.data.cpAuth.token) return; setAuth(e.data.cpAuth); location.reload(); });
+
   arc.signIn = async function () {
     if (window.BEACON_APP && window.BEACON_APP.signIn) return window.BEACON_APP.signIn(); // native app: sign-in runs in the system's sign-in sheet
     if (!arc.clientId) { CP.ui.toast('ArcGIS sign-in is not configured yet. Add the app\'s client ID in js/config.js.', 'err', 6000); return; }
+    if (arc.framed) {
+      var w = null; try { w = window.open(redirectUri() + 'signin.html', 'cpsignin', 'width=520,height=720'); } catch (e) {}
+      if (!w && CP.ui && CP.ui.toast) CP.ui.toast('Sign-in opens in a small window. Allow pop-ups for this page, or open this tool in its own tab.', 'err', 9000);
+      return;
+    }
     var v = b64url(crypto.getRandomValues(new Uint8Array(32)));
     var ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
     var st = b64url(crypto.getRandomValues(new Uint8Array(12)));

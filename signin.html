@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sign in · BEACON · Botetourt County EM</title>
+<meta name="description" content="Signs a BEACON web app in when it is open inside EM Watch or another app.">
+<meta name="theme-color" content="#0B1A2B">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="icon.png">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0B1A2B; color: #EAF0F6; font: 16px/1.5 Barlow, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .c { max-width: 380px; padding: 28px; text-align: center; }
+  .c img { width: 84px; height: 84px; }
+  h1 { font-size: 22px; margin: 14px 0 6px; }
+  p { color: #A9B8C8; margin: 0 0 16px; }
+  button, a.b { display: inline-block; background: #FDB833; color: #0E2033; border: 0; border-radius: 8px; padding: 11px 18px; font: 700 15px/1.2 inherit; font-family: inherit; cursor: pointer; text-decoration: none; }
+</style>
+</head>
+<body>
+<!-- The small sign-in window for BEACON web apps that are open inside EM Watch (or any other app's frame).
+     The ArcGIS sign-in page will not load inside a frame, so arc.js opens this page instead. It signs in the normal way
+     (or uses the sign-in this browser already has), hands the session to the page that opened it, and closes. -->
+<div class="c"><img src="seal.png" alt="Botetourt County Emergency Management seal"><h1 id="h">Signing in…</h1><p id="m">One moment.</p><div id="a"></div></div>
+<script>window.CP = { ui: { toast: function (t) { var m = document.getElementById('m'); if (m) m.textContent = String(t).replace(/<[^>]+>/g, ''); } } };</script>
+<script src="config.js?v=36"></script>
+<script src="arc.js?v=38"></script>
+<script>
+(async function () {
+  var A = CP.arc, $ = function (id) { return document.getElementById(id); };
+  var show = function (h, m, btn) { $('h').textContent = h; $('m').textContent = m; $('a').innerHTML = btn || ''; };
+  var t = null; try { t = await A.token(); } catch (e) {}          // refreshes an expired session; null when there is none
+  if (!t) { show('Sign in to BEACON', 'Use your county ArcGIS account.'); return A.signIn(); }
+  var sent = false;
+  try { if (window.opener && window.opener !== window) { window.opener.postMessage({ cpAuth: A.auth() }, location.origin); sent = true; } } catch (e) {}
+  if (sent) { show('Signed in', 'Going back to the tool you were opening. You can close this window.', '<button onclick="window.close()">Close</button>'); setTimeout(function () { window.close(); }, 900); }
+  else show('Signed in', 'Go back to the tool you were opening and choose Sign in again. If it still asks, open the tool in its own tab.', '<a class="b" href="./">Open Command Post here</a>');
+})();
+</script>
+</body>
+</html>
