@@ -173,4 +173,12 @@ const a = sample(), b = sample(); b.widgets.widget_7777 = { uri: 'widgets/common
 const shared = X.ids([a, b], cat); ok(Object.values(shared).indexOf('widget_7777') < 0 && !X.lint(X.apply(b, cat, shared)).filter(e => !/widget_7777/.test(e)).length, 'ids clear both configs');
 
 if (process.argv[2]) { const real = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')); const o = suite('real', real, false); console.log('real config: ' + Object.keys(real.widgets).length + ' → ' + Object.keys(o.widgets).length + ' widgets, ' + Object.keys(real.pages).length + ' → ' + Object.keys(o.pages).length + ' pages, +' + Math.round((JSON.stringify(o).length - JSON.stringify(real).length) / 1024) + ' KB'); }
+// build 3 looks: a Column's spacing and padding sit on its layout, its panel colour on the widget
+{
+  const base = process.argv[2] ? JSON.parse(fs.readFileSync(process.argv[2], 'utf8')) : sample();
+  const cat = require('./catalog.js'), out = X.apply(base, cat, X.ids([base], cat));
+  const cols = Object.values(out.widgets).filter(w => /^Hub · /.test(w.label) && w.uri === 'widgets/layout/column/');
+  ok(cols.length > 20 && cols.every(w => { const L = out.layouts[w.layouts.DEFAULT.LARGE]; return L.setting && L.setting.padding && L.setting.padding.unit === 'px' && w.style && w.style.background; }), 'hub columns carry layout padding and a widget background');
+}
 console.log(bad ? bad + ' of ' + n + ' failed' : 'all ' + n + ' passed'); process.exit(bad ? 1 : 0);
+

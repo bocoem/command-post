@@ -120,10 +120,10 @@
       // Experience Builder addresses a view by its label, so two views with one label would both open the first:
       // second addresses carry their tool's name (subLabel), and anything still repeated gets a number
       var seen = {}; views.forEach(function (v) { var l = v.label, i = 1; while (seen[v.label]) v.label = l + ' (' + (++i) + ')'; seen[v.label] = 1; });
+      var first = (a.open && views.filter(function (v) { return v.tool === a.open && v.kind === 'embed'; })[0]) || views.filter(function (v) { return v.kind === 'embed'; })[0] || views[0];
       views.forEach(function (v) { v.grp = X.group(v); });
       var order = {}; X.GROUPS.forEach(function (g, i) { order[g[0]] = i; });
       views = views.map(function (v, i) { return [v, i]; }).sort(function (x, y) { return (order[x[0].grp] - order[y[0].grp]) || (x[1] - y[1]); }).map(function (x) { return x[0]; });
-      var first = (a.open && views.filter(function (v) { return v.tool === a.open && v.kind === 'embed'; })[0]) || views.filter(function (v) { return v.kind === 'embed'; })[0] || views[0];
       return { area: a, views: views, open: first.key };
     });
   };
@@ -175,11 +175,12 @@
   function cell(wid, bbox, extra) { return Object.assign({ type: 'WIDGET', widgetId: wid, bbox: bbox, setting: { autoProps: { left: false, right: true, top: false, bottom: true } } }, extra || {}); }
   function scell(sid, bbox) { return { type: 'SECTION', sectionId: sid, bbox: bbox, setting: { autoProps: { left: false, right: true, top: false, bottom: true } } }; }
   function fixed(id, cells) { var c = {}, o = []; cells.forEach(function (x, i) { c[String(i)] = x; o.push(String(i)); }); return { id: id, type: 'FIXED', content: c, order: o }; }
-  function column(id, items) { var c = {}, o = []; items.forEach(function (x, i) { var k = String(i + 1); c[k] = { type: 'WIDGET', widgetId: x[0], bbox: { height: x[1] } }; o.push(k); }); return { id: id, type: 'COLUMN', label: 'Default', content: c, order: o }; }
+  // a Column widget's spacing and padding live on its layout (layout.setting), not on the widget (checked in EB 1.22's runtime)
+  function column(id, items, pad, space) { var c = {}, o = []; items.forEach(function (x, i) { var k = String(i + 1); c[k] = { type: 'WIDGET', widgetId: x[0], bbox: { height: x[1] } }; o.push(k); }); return { id: id, type: 'COLUMN', label: 'Default', content: c, order: o, setting: { space: space == null ? 0 : space, padding: { number: [pad || 0, pad || 0, pad || 0, pad || 0], unit: 'px' }, justifyContent: 'flex-start' } }; }
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function wText(id, label, html) { return { uri: 'widgets/common/text/', version: V, label: label, id: id, config: { text: html, style: { wrap: true } }, useDataSources: [] }; }
   function wEmbed(id, label, url) { return { uri: 'widgets/common/embed/', version: V, label: label, id: id, config: { embedType: 'url', expression: '<p>' + esc(url) + '</p>', enableLabel: false }, useDataSources: [] }; }
-  function wColumn(id, label, lid, bg, pad, space) { return { uri: 'widgets/layout/column/', version: V, label: label, id: id, config: { space: space == null ? 2 : space, style: { padding: { space: [pad, pad, pad, pad], unit: 'px' }, justifyContent: 'flex-start', alignItems: 'stretch', background: { color: bg, fillType: 'fill' } } }, layouts: { DEFAULT: { LARGE: lid, MEDIUM: lid, SMALL: lid } } }; }
+  function wColumn(id, label, lid, bg, pad, space) { return { uri: 'widgets/layout/column/', version: V, label: label, id: id, config: { space: space == null ? 2 : space, style: { padding: { space: [pad, pad, pad, pad], unit: 'px' }, justifyContent: 'flex-start', alignItems: 'stretch', background: { color: bg, fillType: 'fill' } } }, style: { background: { color: bg, fillType: 'fill' } }, layouts: { DEFAULT: { LARGE: lid, MEDIUM: lid, SMALL: lid } } }; }
   // a card: panel colour, hairline border, rounded corners, soft shadow (widget style + the column's own style)
   function asCard(w, bg, radius) {
     var look = { background: { color: bg, fillType: 'fill' }, border: { type: 'solid', color: K.line, width: '1px' }, borderRadius: { number: [radius, radius, radius, radius], unit: 'px' }, boxShadow: { offsetX: '0px', offsetY: '6px', blur: '18px', spread: '0px', color: 'rgba(0, 0, 0, 0.28)' } };
@@ -287,7 +288,7 @@
           (v.links || []).forEach(function (l, i) {
             items.push([put('widgets', wButton(id('widget', k + '.' + v.key + '.b' + i), 'Hub · ' + a.page + ' · ' + v.n + ' · ' + l.label, l.label + '  ↗', l.label + ' (opens in a new tab)', toWeb(l.url), { bg: i ? K.panel : K.gold, fg: i ? '#ffffff' : K.navy, size: '14px', radius: 8, hover: { bg: i ? K.panel2 : '#ffd479' } })), '44px']);
           });
-          put('layouts', column(id('layout', k + '.' + v.key + '.card'), items));
+          put('layouts', column(id('layout', k + '.' + v.key + '.card'), items, 28, 10));
           var cw = put('widgets', asCard(wColumn(id('widget', k + '.' + v.key + '.card'), 'Hub · ' + a.page + ' · ' + v.n + ' · card', id('layout', k + '.' + v.key + '.card'), K.card, 28, 10), K.card, 12));
           cells = [cell(cw, { left: '40px', top: '40px', width: '560px', height: (170 + 56 + (v.links || []).length * 54) + 'px' })];
         }
@@ -297,19 +298,19 @@
       cfg.sections[sid] = { id: sid, label: 'Hub · ' + a.page, views: vids, defaultView: id('view', k + '.' + p.open) }; used[sid] = 1;
 
       // sidebar (computer): the area's name and what it covers, then its tools in groups (Apps, Dashboards, Maps, Forms…)
-      var items = [[put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', eyebrow('BEACON · ' + countOf(p)) + title(a.page, 22) + body(a.d, 12))), '118px']];
-      var heading = function (key, t) { return [put('widgets', wText(id('widget', k + '.grp.' + key), 'Hub · ' + a.page + ' · ' + t, '<p><strong style="color: rgb(169, 184, 200); font-size: 10px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>')), '30px']; };
+      var items = [[put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', eyebrow('BEACON · ' + countOf(p)) + title(a.page, 22) + body(a.d, 12))), '124px']];
+      var heading = function (key, t) { return [put('widgets', wText(id('widget', k + '.grp.' + key), 'Hub · ' + a.page + ' · ' + t, '<p><strong style="color: rgb(169, 184, 200); font-size: 10px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>')), '34px']; };
       var links = (a.pages || []).map(function (pg) { return [pg[0], byLabel(pg[1])]; }).filter(function (pg) { return pg[1]; });
       if ((a.pages || []).length) items.push(heading('pages', 'EM Watch pages'));
       links.forEach(function (pg, i) { items.push([put('widgets', wButton(id('widget', k + '.pg' + i), 'Hub · ' + a.page + ' · page · ' + pg[0], pg[0], pg[0] + ' (an EM Watch page)', toPage(pg[1]), { bg: K.panel, fg: '#ffffff', size: '13px', radius: 6, hover: { bg: K.panel2, fg: K.gold } })), '34px']); });
       X.GROUPS.forEach(function (g) {
         var vs = p.views.filter(function (v) { return v.grp === g[0]; }); if (!vs.length) return;
         items.push(heading(g[0], g[1]));
-        items.push([put('widgets', wNav(id('widget', k + '.nav.' + g[0]), 'Hub · ' + a.page + ' · ' + g[1], sid, true, vs.map(function (v) { return vidOf[v.key]; }))), (vs.length * 34 + 4) + 'px']);
+        items.push([put('widgets', wNav(id('widget', k + '.nav.' + g[0]), 'Hub · ' + a.page + ' · ' + g[1], sid, true, vs.map(function (v) { return vidOf[v.key]; }))), (vs.length * 33 + 4) + 'px']);
       });
       items.push([put('widgets', wText(id('widget', k + '.foot'), 'Hub · ' + a.page + ' · note', body('Everything here opens inside EM Watch except the tools under "Opens in a new tab".', 11))), '52px']);
       var side = put('widgets', wColumn(id('widget', k + '.side'), 'Hub · ' + a.page + ' · sidebar', id('layout', k + '.side'), K.navy, 16, 4));
-      put('layouts', column(id('layout', k + '.side'), items));
+      put('layouts', column(id('layout', k + '.side'), items, 14, 2));
       put('layouts', fixed(id('layout', k + '.L'), [cell(side, { left: '0px', top: '0px', width: '300px', height: '100%' }), scell(sid, { left: '300px', top: '0px', width: 'calc(100% - 300px)', height: '100%' })]));
       // tablet and phone: the same tools as chips across the top
       var chips = put('widgets', wNav(id('widget', k + '.chips'), 'Hub · ' + a.page + ' · chips', sid, false));
@@ -328,7 +329,7 @@
       var s1 = put('widgets', wFill(id('widget', 'tile.' + t[0] + '.s'), 'Hub · tile · ' + t[1] + ' · stripe', stripe[t[5]] || K.gold));
       var tx = put('widgets', wText(id('widget', 'tile.' + t[0] + '.t'), 'Hub · tile · ' + t[1] + ' · text', eyebrow(t[4]) + title(t[1], 19) + body(t[2], 13)));
       var b = put('widgets', wButton(id('widget', 'tile.' + t[0] + '.b'), 'Hub · tile · ' + t[1], 'Open ' + t[1] + '  →', 'Open ' + t[1], toPage(t[3]), { bg: K.panel, fg: K.gold, size: '13px', radius: 6, hover: { bg: K.gold, fg: K.navy } }));
-      put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '4px'], [tx, '96px'], [b, '34px']]));
+      put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '4px'], [tx, '100px'], [b, '34px']], 16, 8));
       return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 16, 8), K.card, 10));
     });
     var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. Pick an area and its tools open right here, so you never leave EM Watch.', 14)));
@@ -341,7 +342,7 @@
     };
     put('layouts', fixed(id('layout', 'home.LARGE'), grid(4)));
     put('layouts', fixed(id('layout', 'home.MEDIUM'), grid(3)));
-    put('layouts', column(id('layout', 'home.scroll'), [[head, '110px']].concat(tw.map(function (w) { return [w, CARD + 'px']; }))));
+    put('layouts', column(id('layout', 'home.scroll'), [[head, '118px']].concat(tw.map(function (w) { return [w, CARD + 'px']; })), 14, 12));
     var scroll = put('widgets', wColumn(id('widget', 'home.scroll'), 'Hub · All of BEACON · phone list', id('layout', 'home.scroll'), K.deep, 14, 12));
     put('layouts', fixed(id('layout', 'home.SMALL'), [cell(scroll, { left: '0%', top: '0%', width: '100%', height: '100%' })]));
     var hp = id('page', 'home');
