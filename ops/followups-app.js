@@ -67,6 +67,8 @@
     if (o.desc) e.description = o.desc;
     if (o.ro) e.editableExpression = RO;
     if (o.calc) { e.valueExpression = o.calc; e.editableExpression = RO; } // calculated fields must be read-only or the form ignores the calculation
+    if (o.req) e.requiredExpression = o.req;
+    if (o.vis) e.visibilityExpression = o.vis;
     e.inputType = o.input || { type: 'text-box', maxLength: 255, minLength: 0 };
     return e;
   }
@@ -79,8 +81,8 @@
       formElements: [
         group('Follow-up', [
           fld('fu_status', 'Status', { input: COMBO, desc: 'Blank = new request. Assigned → Completed (or Not needed).' }),
-          fld('fu_assigned', 'Assigned to', { desc: 'Building Official, inspector name, or agency' }),
-          fld('fu_notes', 'Note', { input: AREA(2000), desc: 'What was done or decided. Each new note is added to the log.' })
+          fld('fu_assigned', 'Assigned to', { input: Object.assign({}, COMBO, { noValueOptionLabel: 'Not assigned' }), req: 'expr/fu-bo-need-who', desc: 'Required once it is Assigned.' }),
+          fld('fu_notes', 'Note', { input: AREA(2000), req: 'expr/fu-bo-need-note', desc: 'Required for Not needed. Each new note is added to the log.' })
         ]),
         group('What the responder asked', [
           fld('bo_request', 'What should the Building Official look at?', { ro: 1, input: AREA(1000) }),
@@ -100,6 +102,8 @@
         { name: 'expr/fu-now', title: 'Now', expression: 'Now()', returnType: 'date' },
         { name: 'expr/fu-who', title: 'Signed-in user', expression: WHO, returnType: 'string' },
         { name: 'expr/fu-bo-log', title: 'Log', expression: X.arcade.boLog, returnType: 'string' },
+        { name: 'expr/fu-bo-need-who', title: 'Assigned needs a name', expression: "$feature.fu_status == 'Assigned'", returnType: 'boolean' },
+        { name: 'expr/fu-bo-need-note', title: 'Not needed needs a note', expression: "$feature.fu_status == 'Not needed' && $feature.fu_notes == $originalFeature.fu_notes", returnType: 'boolean' },
         { name: 'expr/fu-bo-assigned', title: 'Assigned on', expression: X.arcade.boAssignedDate, returnType: 'date' },
         { name: 'expr/fu-bo-done', title: 'Completed on', expression: X.arcade.boDoneDate, returnType: 'date' }
       ], preserveFieldValuesWhenHidden: true };
@@ -109,10 +113,10 @@
       formElements: [
         group('Status', [
           fld('hc_status', 'Status', { input: Object.assign({}, COMBO, { noValueOptionLabel: 'New' }), desc: 'Needs recheck, Rechecked (a newer check was done), Handled, Referred or Closed.' }),
-          fld('hc_assigned', 'Assigned to', { desc: 'Crew, unit or person doing the recheck' }),
-          fld('hc_recheck_due', 'Recheck by', { input: DT }),
-          fld('hc_referred_to', 'Referred to', { desc: 'e.g. Social Services, Health Department, Red Cross, Sheriff' }),
-          fld('hc_notes', 'Note', { input: AREA(2000), desc: 'Each new note is added to the log.' })
+          fld('hc_assigned', 'Assigned to', { input: Object.assign({}, COMBO, { noValueOptionLabel: 'Not assigned' }), req: 'expr/fu-hc-recheck', desc: 'Who does the recheck. Required for Needs recheck.' }),
+          fld('hc_recheck_due', 'Recheck by', { input: DT, req: 'expr/fu-hc-recheck', vis: 'expr/fu-hc-recheck', desc: 'Required for Needs recheck.' }),
+          fld('hc_referred_to', 'Referred to', { input: Object.assign({}, COMBO, { noValueOptionLabel: 'Not referred' }), req: 'expr/fu-hc-referred', vis: 'expr/fu-hc-referred' }),
+          fld('hc_notes', 'Note', { input: AREA(2000), req: 'expr/fu-hc-need-note', desc: 'Required when it is Referred, Handled or Closed. Each new note is added to the log.' })
         ]),
         group('What the responder found', [
           fld('type', 'Result', { ro: 1 }), fld('resident_name', 'Resident', { ro: 1 }), fld('resident_phone_number', 'Phone', { ro: 1 }),
@@ -129,7 +133,10 @@
         { name: RO, title: 'Read only', expression: 'false', returnType: 'boolean' },
         { name: 'expr/fu-now', title: 'Now', expression: 'Now()', returnType: 'date' },
         { name: 'expr/fu-who', title: 'Signed-in user', expression: WHO, returnType: 'string' },
-        { name: 'expr/fu-hc-log', title: 'Log', expression: X.arcade.hcLog, returnType: 'string' }
+        { name: 'expr/fu-hc-log', title: 'Log', expression: X.arcade.hcLog, returnType: 'string' },
+        { name: 'expr/fu-hc-recheck', title: 'Needs recheck', expression: "$feature.hc_status == 'Needs recheck'", returnType: 'boolean' },
+        { name: 'expr/fu-hc-referred', title: 'Referred', expression: "$feature.hc_status == 'Referred'", returnType: 'boolean' },
+        { name: 'expr/fu-hc-need-note', title: 'Closing needs a note', expression: "Includes(['Referred', 'Handled', 'Closed'], $feature.hc_status) && $feature.hc_status != $originalFeature.hc_status && $feature.hc_notes == $originalFeature.hc_notes", returnType: 'boolean' }
       ], preserveFieldValuesWhenHidden: true };
   };
 

@@ -19,6 +19,10 @@
     HC_STATUS: ['New', 'Needs recheck', 'Rechecked', 'Handled', 'Referred', 'Closed'],
     BO_OPEN: ['Requested', 'Assigned'],
     HC_OPEN: ['New', 'Needs recheck', 'Referred'],
+    // pick lists (Daniel can edit them in ArcGIS: the staff view → Data → Fields → the field → List of values; Check and repair adds new ones but never removes)
+    BO_WHO: ['Building Official', 'Deputy Building Official', 'Building Inspector', 'Fire Marshal', 'EM staff'],
+    HC_WHO: ['Fire & EMS crew', "Sheriff's Office deputy", 'EM staff', 'CERT team', 'Social Services', 'Health Department'],
+    HC_REFER: ['Social Services', 'Adult Protective Services', 'Health Department', 'Red Cross', "Sheriff's Office", 'Fire & EMS', 'Utility company', 'Family / caregiver', 'Other (see note)'],
     SAME_HOUSE_M: 40, // house checks closer than this are the same address
     LOG_MAX: 8000
   };
@@ -29,7 +33,7 @@
   D.fields = {
     bo: [
       S('fu_status', 'Follow-up status', 32, dom('fu_status', D.BO_STATUS)),
-      S('fu_assigned', 'Assigned to', 128),
+      S('fu_assigned', 'Assigned to', 128, dom('fu_assigned', D.BO_WHO)),
       T('fu_assigned_date', 'Assigned on'),
       T('fu_done_date', 'Completed on'),
       S('fu_notes', 'Follow-up notes', 2000),
@@ -39,9 +43,9 @@
     ],
     hc: [
       S('hc_status', 'Check status', 32, dom('hc_status', D.HC_STATUS)),
-      S('hc_assigned', 'Assigned to', 128),
+      S('hc_assigned', 'Assigned to', 128, dom('hc_assigned', D.HC_WHO)),
       T('hc_recheck_due', 'Recheck due'),
-      S('hc_referred_to', 'Referred to', 128),
+      S('hc_referred_to', 'Referred to', 128, dom('hc_referred_to', D.HC_REFER)),
       S('hc_notes', 'Staff notes', 2000),
       S('hc_log', 'Check log', D.LOG_MAX),
       S('hc_parent', 'Earlier check at this address', 64),

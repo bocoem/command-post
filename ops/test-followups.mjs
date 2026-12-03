@@ -83,6 +83,10 @@ const fb = X.formBo(), names = []; (function w(els) { els.forEach(e => e.formEle
 ok(names.every(e => !e.valueExpression || fb.expressionInfos.some(x => x.name === e.valueExpression)), 'form calc expressions exist');
 ok(names.filter(e => e.editableExpression).every(e => fb.expressionInfos.some(x => x.name === e.editableExpression)), 'form ro expressions exist');
 ok(names.some(e => e.fieldName === 'fu_log' && e.valueExpression), 'log calculated');
+ok(names.filter(e => e.requiredExpression || e.visibilityExpression).every(e => [e.requiredExpression, e.visibilityExpression].filter(Boolean).every(n => fb.expressionInfos.some(x => x.name === n))), 'bo rule expressions exist');
+const fh = X.formHc(), hn = []; (function w(els) { els.forEach(e => e.formElements ? w(e.formElements) : hn.push(e)); })(fh.formElements);
+ok(hn.filter(e => e.requiredExpression || e.visibilityExpression || e.valueExpression).every(e => [e.requiredExpression, e.visibilityExpression, e.valueExpression].filter(Boolean).every(n => fh.expressionInfos.some(x => x.name === n))), 'hc rule expressions exist');
+ok(D.fields.bo.find(f => f.name === 'fu_assigned').domain.codedValues.length === D.BO_WHO.length && D.fields.hc.find(f => f.name === 'hc_referred_to').domain, 'pick lists');
 const app = X.app({ bo: 'b'.repeat(32), hc: 'c'.repeat(32) });
 const used = new Set(); Object.values(app.layouts).forEach(l => Object.values(l.content).forEach(c => used.add(c.widgetId)));
 ok(Object.keys(app.widgets).every(id => used.has(id)), 'every widget placed');

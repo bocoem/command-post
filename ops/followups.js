@@ -34,8 +34,16 @@
     var have = {}; (li.fields || []).forEach(function (f) { have[f.name] = f; });
     var add = D.fields[k].filter(function (f) { return !have[f.name]; });
     if (add.length) { var r = await A.req(admin(url) + '/0/addToDefinition', { addToDefinition: { fields: add } }, true); if (r.success === false) throw new Error('ArcGIS refused the new fields'); await sleep(FX.settle); }
+    // pick lists: add the schema's values to each list; values someone added in ArcGIS are kept
+    var codes = function (f) { return ((f && f.domain) || {}).codedValues || []; }, grow = [];
+    D.fields[k].forEach(function (f) {
+      if (!f.domain || !have[f.name]) return;
+      var cur = codes(have[f.name]), names = cur.map(function (c) { return c.code; }), extra = codes(f).filter(function (c) { return names.indexOf(c.code) < 0; });
+      if (!have[f.name].domain || extra.length) grow.push({ name: f.name, domain: { type: 'codedValue', name: f.domain.name, codedValues: cur.concat(extra) } });
+    });
+    if (grow.length) { await A.req(admin(url) + '/0/updateDefinition', { updateDefinition: { fields: grow } }, true); await sleep(FX.settle); }
     st[k] = { src: it, url: url, layerName: li.name, formFields: D.formFields[k].filter(function (n) { return have[n]; }) };
-    return add.length ? 'added ' + add.map(function (f) { return f.name; }).join(', ') : 'all ' + D.fields[k].length + ' staff fields there';
+    return (add.length ? 'added ' + add.map(function (f) { return f.name; }).join(', ') : 'all ' + D.fields[k].length + ' staff fields there') + (grow.length ? '; pick lists: ' + grow.map(function (g) { return g.name; }).join(', ') : '');
   }
   // 2. every existing view of the source: staff fields hidden where anonymous users can read or write
   async function lockViews(k, st) {
