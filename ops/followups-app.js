@@ -60,7 +60,7 @@
   };
 
   // ---------- forms (Map Viewer / Field Maps form JSON) ----------
-  var RO = 'expr/fu-readonly';
+  var RO = 'expr/system/false'; // the name Map Viewer uses for 'Editable' switched off (a custom name reads as a condition)
   function fld(name, label, o) {
     o = o || {}; var e = { type: 'field', fieldName: name, label: label };
     if (o.desc) e.description = o.desc;
