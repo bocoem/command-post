@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sign in · BEACON · Botetourt County EM</title>
-<meta name="description" content="Signs a BEACON web app in when it is open inside EM Watch or another app.">
+<meta name="description" content="Signs a BEACON web app in when it is open inside EM Operations or another app.">
 <meta name="theme-color" content="#0B1A2B">
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="icon.png">
@@ -18,13 +18,13 @@
 </style>
 </head>
 <body>
-<!-- The small sign-in window for BEACON web apps that are open inside EM Watch (or any other app's frame).
+<!-- The small sign-in window for BEACON web apps that are open inside EM Operations (or any other app's frame).
      The ArcGIS sign-in page will not load inside a frame, so arc.js opens this page instead. It signs in the normal way
      (or uses the sign-in this browser already has), hands the session to the page that opened it, and closes. -->
 <div class="c"><img src="seal.png" alt="Botetourt County Emergency Management seal"><h1 id="h">Signing in…</h1><p id="m">One moment.</p><div id="a"></div></div>
 <script>window.CP = { ui: { toast: function (t) { var m = document.getElementById('m'); if (m) m.textContent = String(t).replace(/<[^>]+>/g, ''); } } };</script>
 <script src="config.js?v=36"></script>
-<script src="arc.js?v=38"></script>
+<script src="arc.js?v=39"></script>
 <script>
 (async function () {
   var A = CP.arc, $ = function (id) { return document.getElementById(id); };

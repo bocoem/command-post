@@ -3,7 +3,7 @@
    - two staff web maps, each with open / done layers on the staff view, pop-ups, and a Map Viewer form whose calculated
      fields keep the running log, who changed it and when (the Edit widget honours the map's form: layerHonorMode WEBMAP)
    - the Experience Builder app "BEACON Storm Follow-ups": Building Official page and House checks page, each a list of
-     open items, the map, and an Edit panel. EM Watch / Stormwatch Responder header pattern (seal, title, menu, topo art).
+     open items, the map, and an Edit panel. EM Operations / Stormwatch Responder header pattern (seal, title, menu, topo art).
    ops/followups.js creates or refreshes the items. Tests: node ops/test-followups.mjs */
 (function (root) {
   'use strict';

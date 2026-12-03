@@ -3,7 +3,7 @@
    section, the "All tools" catalog, the role tile counts and the access table; then each tool's sharing is checked. Public site (bocoem.org): adds the public information hotline number to the
    911 strip (only while the hotline is active) and a "Questions people are asking" tile linking to the public answers page.
    Everything this adds sits between markers, so running it again replaces it instead of duplicating it.
-   Also refreshes the EM Watch hub (ops/watch.js), which is built from the same catalog, when the catalog changed.
+   Also refreshes the EM Operations hub (ops/watch.js), which is built from the same catalog, when the catalog changed.
    Also makes the public answers view: PIO-approved hotline answers only (no incident or staff details), read-only, public. */
 (function (CP) {
   'use strict';
@@ -109,7 +109,7 @@
     await step('Public answers view', HB.publicView);
     await step('Responder Operations Directory', HB.directory);
     await step('Directory check against ArcGIS sharing', async function () { var f = await HB.audit(); out.push.apply(out, f.length ? f.map(function (x) { return '    ' + x; }) : ['    every tool\'s sharing matches the page']); return f.filter(function (x) { return x[0] === '✗'; }).length + ' problem(s)'; });
-    if (OPS.watch) await step('EM Watch hub (same tool list, inside EM Watch)', OPS.watch.refresh);
+    if (OPS.watch) await step('EM Operations hub (same tool list, inside EM Operations)', OPS.watch.refresh);
     await step('Public site (bocoem.org)', function () { return HB.site(o); });
     out.push('\nDone.'); log(); U.toast('Hub pages updated', 'ok');
   };

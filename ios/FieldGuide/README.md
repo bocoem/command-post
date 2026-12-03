@@ -11,7 +11,7 @@ Experience Builder item (c7e098280d1c497c9b387ea3fe85a90e), **published** versio
 - the HTML of every guide page
 - the "Update my lifeline" page and its Survey123 form address
 
-To change the guide: edit **EM Watch** first, make the same change in **EM Field Guide**, and
+To change the guide: edit **EM Operations** first, make the same change in **EM Field Guide**, and
 **publish** both. Unpublished drafts never reach the app. The next time the app opens with signal it
 sees the item changed, downloads the new version and swaps it in. Renamed, added, moved or removed
 pages follow automatically. No new app build is needed.

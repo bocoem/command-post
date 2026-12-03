@@ -57,7 +57,7 @@ final class ContactDirectory: ObservableObject {
 
 /// Builds the Contacts list from the guide itself, so ArcGIS stays the one place numbers are kept:
 /// the Key Contacts page first (in its order), then any other number a guide page mentions.
-/// Add a number to the Key Contacts page in EM Watch/EM Field Guide, publish, and it shows here.
+/// Add a number to the Key Contacts page in EM Operations/EM Field Guide, publish, and it shows here.
 enum ContactExtractor {
     private static let blockTags: Set<String> = ["div", "p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "summary", "td", "th",
                                                  "tr", "br", "ol", "ul", "details", "section", "table", "article", "header", "footer"]

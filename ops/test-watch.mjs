@@ -1,4 +1,4 @@
-// node ops/test-watch.mjs [path/to/a/real/config.json] — the EM Watch hub builder (ops/watch-app.js) against ops/catalog.js.
+// node ops/test-watch.mjs [path/to/a/real/config.json] — the EM Operations hub builder (ops/watch-app.js) against ops/catalog.js.
 // With a path it also runs the same checks on a real Experience Builder config (e.g. the public EM Field Guide's).
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -8,7 +8,7 @@ let n = 0, bad = 0;
 const ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// a small config with the same skeleton as EM Watch: header in three sizes, the guide home page with a section,
+// a small config with the same skeleton as EM Operations: header in three sizes, the guide home page with a section,
 // guide link pages and a folder, the old pages the hub replaces, SitReps / Checklists / Update my lifeline
 function sample() {
   const w = (id, uri, config, extra) => Object.assign({ uri, version: '1.22.0', label: id, config: config || {}, id }, extra || {});
@@ -140,7 +140,7 @@ function suite(name, cfg0, full) {
 
 // the plan
 const plan = X.plan(cat), all = plan.reduce((a, p) => a.concat(p.views), []);
-ok(cat.TOOLS.every(t => t.k === 'emw' || all.some(v => v.tool === t.k)), 'every catalog tool is in the hub (except EM Watch itself)');
+ok(cat.TOOLS.every(t => t.k === 'emw' || all.some(v => v.tool === t.k)), 'every catalog tool is in the hub (except EM Operations itself)');
 ok(new Set(all.map(v => v.key)).size === all.length, 'view keys are unique');
 ok(all.every(v => v.kind !== 'embed' || /^https:\/\//.test(v.url)), 'framed addresses are https');
 ok(!all.some(v => v.kind === 'embed' && X.kind(v.url) !== 'embed'), 'nothing unframeable is framed');
@@ -153,7 +153,7 @@ ok(plan.find(p => p.area.k === 'sit').views[0].tool === 'ow', 'Situation opens o
 ok(Object.values(X.BARS).every(b => b.every(k => k === 'guide' || k === 'home' || X.AREAS.some(a => a.k === k && a.bar))), 'bar entries are real areas');
 ok(X.AREAS.every(a => a.g.every(g => cat.AREAS.some(c => c[0] === g))) && cat.AREAS.every(c => X.AREAS.some(a => a.g.indexOf(c[0]) >= 0)), 'every catalog mission area belongs to a hub area');
 
-plan.forEach(p => { ok(new Set(p.views.map(v => v.label)).size === p.views.length, p.area.k + ': view labels are unique (Experience Builder opens a view by its label)'); ok(p.views.find(v => v.key === p.open).kind === 'embed', p.area.k + ': opens on a tool that shows inside EM Watch'); });
+plan.forEach(p => { ok(new Set(p.views.map(v => v.label)).size === p.views.length, p.area.k + ': view labels are unique (Experience Builder opens a view by its label)'); ok(p.views.find(v => v.key === p.open).kind === 'embed', p.area.k + ': opens on a tool that shows inside EM Operations'); });
 ok(plan.find(p => p.area.k === 'sit').views.filter(v => /Staff map/.test(v.label)).map(v => v.label).join('|') === 'Critical Infrastructure · Staff map|Flood Watch · Staff map', 'second addresses carry their tool name');
 ok(plan.every(p => p.views.every(v => !/[↳↗]/.test(v.label))), 'no arrows in tool names');
 ok(plan.every(p => p.views.every((v, i) => i === 0 || X.GROUPS.findIndex(g => g[0] === p.views[i - 1].grp) <= X.GROUPS.findIndex(g => g[0] === v.grp))), 'tools listed group by group');

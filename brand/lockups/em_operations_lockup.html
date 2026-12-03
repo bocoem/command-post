@@ -1,0 +1,14 @@
+<!doctype html><html><head><style>
+@font-face{font-family:M;src:url("file:///usr/share/fonts/truetype/google-fonts/ofl/montserrat/Montserrat[wght].ttf");font-weight:100 900}
+html,body{margin:0;background:transparent}
+#c{width:1316px;height:240px;position:relative;font-family:M;overflow:hidden}
+.t{position:absolute;left:0;white-space:nowrap}
+#a{top:6px;font-weight:700;font-size:46px;color:#FDB833;letter-spacing:1.5px}
+#b{top:52px;font-weight:800;font-size:124px;color:#fff;line-height:1;letter-spacing:1px}
+#d{top:186px;font-weight:700;font-size:38px;color:#FDB833;letter-spacing:7px}
+</style></head><body><div id="c">
+<div class="t" id="a">BOTETOURT COUNTY EMERGENCY MANAGEMENT</div>
+<div class="t" id="b">EM OPERATIONS</div>
+<div class="t" id="d">SITUATIONAL AWARENESS</div></div>
+<script>document.fonts.ready.then(()=>{const c=document.getElementById('c');for(const id of ['a','b','d']){const e=document.getElementById(id);let s=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>1310&&s>10){s-=1;e.style.fontSize=s+'px'}}document.title='ready:'+[...'abd'].map(i=>document.getElementById(i==='d'?'d':i).scrollWidth+'/'+getComputedStyle(document.getElementById(i)).fontSize).join(',')})</script>
+</body></html>

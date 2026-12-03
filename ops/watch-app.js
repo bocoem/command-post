@@ -1,10 +1,10 @@
-/* EM WATCH — the BEACON hub (pure builders, no network). Dec 3, 2026.
-   EM Watch (Experience Builder 0ed836c463984dcc86ab3e1a6d36831a) lands on the Field Guide. This adds, to its config:
+/* EM OPERATIONS — the BEACON hub (pure builders, no network). Dec 3, 2026.
+   EM Operations (Experience Builder 0ed836c463984dcc86ab3e1a6d36831a) lands on the Field Guide. This adds, to its config:
    - a BEACON bar under the header on every page and every screen size (Guide · Situation · Incident · EOC · … · All of BEACON)
    - an "All of BEACON" page: one card per area (colour stripe, tool count, what it holds, an Open button)
    - one page per area: the area's name and tools down the left, grouped (Apps, Dashboards, Maps, Forms, Pages,
      Opens in a new tab, Phone and iPad apps; chips across the top on a tablet or phone) and the
-     chosen tool opened INSIDE EM Watch (an Embed widget per tool). Tools that refuse to be framed, native apps and
+     chosen tool opened INSIDE EM Operations (an Embed widget per tool). Tools that refuse to be framed, native apps and
      outside logins get a card with an "opens in a new tab" button instead.
    The tool list is ops/catalog.js (master doc rule 13): add a tool there and it shows up here on the next rebuild.
 
@@ -29,7 +29,7 @@
 
   // ---------- what goes where ----------
   // g = catalog mission areas shown in this hub area, in this order. bar = the label on the BEACON bar.
-  // open = the tool the page opens on (catalog key); without it, the first tool that opens inside EM Watch.
+  // open = the tool the page opens on (catalog key); without it, the first tool that opens inside EM Operations.
   X.AREAS = [
     { k: 'sit', s: 'Overwatch, the maps, CAD, utilities and flood watch.', fam: 'red', bar: 'SITUATION', page: 'Situation', d: 'Overwatch, the maps, CAD, utilities, flood watch and lifeline status.', g: ['sa', 'cad'] },
     { k: 'inc', s: 'Command Post, Command Board, check-in, PAR and MCI.', fam: 'red', bar: 'INCIDENT', page: 'Incident', d: 'Command Post, Command Board, EM Ops, check-in, PAR and MCI.', g: ['cmd'] },
@@ -45,7 +45,7 @@
   X.HOME = { page: 'All of BEACON', bar: 'ALL OF BEACON' };
   // which areas sit on the bar at each screen size ('guide' = the Field Guide home page, 'home' = All of BEACON)
   X.BARS = { LARGE: ['guide', 'sit', 'inc', 'eoc', 'storm', 'da', 'care', 'log', 'pio', 'pp', 'home'], MEDIUM: ['guide', 'sit', 'inc', 'eoc', 'storm', 'home'], SMALL: ['guide', 'sit', 'home'] };
-  // old EM Watch pages the hub replaces in the menu (kept, only taken off the menu). id: label it must still have.
+  // old EM Operations pages the hub replaces in the menu (kept, only taken off the menu). id: label it must still have.
   X.REPLACED = { page_8: 'Map', page_17: 'Damage Assessment', page_18: 'DA Tasking', page_19: 'Command Post', page_20: 'Incident Monitor' };
   // per-tool exceptions (catalog key): skip = not shown, link = always a new-tab card
   var OVERRIDE = { emw: 'skip', users: 'link', fg: 'link' };
@@ -57,7 +57,7 @@
   var EXTRA = { cp: [['Incident Monitor', WEB + '?view=monitor']] };
   var DIRECTORY = ['Responder Directory', 'https://bocoem-botetourt.hub.arcgis.com/pages/responder-directory-x7k2', 'Every BEACON tool for every agency, by role, with who can open each one (bocoem.org/responder).'];
 
-  // Can this address be shown inside EM Watch? Checked live Dec 3, 2026 from inside the app: ArcGIS apps, Survey123,
+  // Can this address be shown inside EM Operations? Checked live Dec 3, 2026 from inside the app: ArcGIS apps, Survey123,
   // Hub pages, beacon-web, CalTopo and Google Calendar load in a frame; Everbridge, MapNova and the field apps do not.
   X.kind = function (url) {
     url = String(url || '');
@@ -80,8 +80,8 @@
     if (WHY[t.k]) return WHY[t.k];
     if (t.acc === 'pilot') return 'An iPhone and iPad app on TestFlight; it does not run in a browser. Ask Emergency Management for an invite.';
     if (links.some(function (l) { return /fieldmaps\.arcgis\.app|quickcapture\.arcgis\.app/.test(l.url); })) return 'Opens the ArcGIS field app on this phone or tablet.';
-    if (t.acc === 'own') return 'An outside service with its own login. Its site does not allow being shown inside another app, so it opens in a new tab; EM Watch stays open here.';
-    return 'This one does not allow being shown inside another app, so it opens in a new tab; EM Watch stays open here.';
+    if (t.acc === 'own') return 'An outside service with its own login. Its site does not allow being shown inside another app, so it opens in a new tab; EM Operations stays open here.';
+    return 'This one does not allow being shown inside another app, so it opens in a new tab; EM Operations stays open here.';
   }
 
   // How an area's tool list is grouped (sidebar headings), in this order
@@ -210,7 +210,7 @@
     var cfg = clone(cfg0), m = X.manifest(cfg);
     if (!m) {
       var stray = Object.keys(cfg.widgets || {}).filter(function (id) { return /^Hub · /.test(cfg.widgets[id].label || ''); });
-      if (stray.length) throw new Error('EM Watch has hub pieces but no record of them (' + stray.length + ' widgets labelled "Hub · …"); not touching it');
+      if (stray.length) throw new Error('EM Operations has hub pieces but no record of them (' + stray.length + ' widgets labelled "Hub · …"); not touching it');
       return cfg;
     }
     var mine = {}; Object.keys(m.ids || {}).forEach(function (k) { mine[m.ids[k]] = k.split(':')[0]; });
@@ -235,11 +235,11 @@
   X.apply = function (cfg0, cat, ids, opt) {
     opt = opt || {};
     var cfg = X.strip(cfg0), plan = X.plan(cat);
-    if (!cfg.header || !cfg.header.layout) throw new Error('EM Watch has no header layout');
-    var home = Object.keys(cfg.pages).filter(function (p) { return cfg.pages[p].isDefault; })[0]; if (!home) throw new Error('EM Watch has no home page');
+    if (!cfg.header || !cfg.header.layout) throw new Error('EM Operations has no header layout');
+    var home = Object.keys(cfg.pages).filter(function (p) { return cfg.pages[p].isDefault; })[0]; if (!home) throw new Error('EM Operations has no home page');
     var id = function (kind, key) { var v = ids[kind + ':' + key]; if (!v) throw new Error('no id for ' + kind + ':' + key); return v; };
     var W = cfg.widgets, L = cfg.layouts, used = {};
-    var put = function (coll, o) { if (cfg[coll][o.id]) throw new Error('id already in EM Watch: ' + o.id); cfg[coll][o.id] = o; used[o.id] = 1; return o.id; };
+    var put = function (coll, o) { if (cfg[coll][o.id]) throw new Error('id already in EM Operations: ' + o.id); cfg[coll][o.id] = o; used[o.id] = 1; return o.id; };
     var byLabel = function (label) { return Object.keys(cfg.pages).filter(function (p) { return cfg.pages[p].label === label && cfg.pages[p].type === 'NORMAL'; })[0]; };
     var pageOf = function (k) { return k === 'guide' ? home : k === 'home' ? id('page', 'home') : id('page', k); };
     var barLabel = function (k) { return k === 'guide' ? 'GUIDE' : k === 'home' ? X.HOME.bar : X.AREAS.filter(function (a) { return a.k === k; })[0].bar; };
@@ -301,14 +301,14 @@
       var items = [[put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', eyebrow('BEACON · ' + countOf(p)) + title(a.page, 22) + body(a.d, 12))), '124px']];
       var heading = function (key, t) { return [put('widgets', wText(id('widget', k + '.grp.' + key), 'Hub · ' + a.page + ' · ' + t, '<p><strong style="color: rgb(169, 184, 200); font-size: 10px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>')), '34px']; };
       var links = (a.pages || []).map(function (pg) { return [pg[0], byLabel(pg[1])]; }).filter(function (pg) { return pg[1]; });
-      if ((a.pages || []).length) items.push(heading('pages', 'EM Watch pages'));
-      links.forEach(function (pg, i) { items.push([put('widgets', wButton(id('widget', k + '.pg' + i), 'Hub · ' + a.page + ' · page · ' + pg[0], pg[0], pg[0] + ' (an EM Watch page)', toPage(pg[1]), { bg: K.panel, fg: '#ffffff', size: '13px', radius: 6, hover: { bg: K.panel2, fg: K.gold } })), '34px']); });
+      if ((a.pages || []).length) items.push(heading('pages', 'EM Operations pages'));
+      links.forEach(function (pg, i) { items.push([put('widgets', wButton(id('widget', k + '.pg' + i), 'Hub · ' + a.page + ' · page · ' + pg[0], pg[0], pg[0] + ' (an EM Operations page)', toPage(pg[1]), { bg: K.panel, fg: '#ffffff', size: '13px', radius: 6, hover: { bg: K.panel2, fg: K.gold } })), '34px']); });
       X.GROUPS.forEach(function (g) {
         var vs = p.views.filter(function (v) { return v.grp === g[0]; }); if (!vs.length) return;
         items.push(heading(g[0], g[1]));
         items.push([put('widgets', wNav(id('widget', k + '.nav.' + g[0]), 'Hub · ' + a.page + ' · ' + g[1], sid, true, vs.map(function (v) { return vidOf[v.key]; }))), (vs.length * 33 + 4) + 'px']);
       });
-      items.push([put('widgets', wText(id('widget', k + '.foot'), 'Hub · ' + a.page + ' · note', body('Everything here opens inside EM Watch except the tools under "Opens in a new tab".', 11))), '52px']);
+      items.push([put('widgets', wText(id('widget', k + '.foot'), 'Hub · ' + a.page + ' · note', body('Everything here opens inside EM Operations except the tools under "Opens in a new tab".', 11))), '52px']);
       var side = put('widgets', wColumn(id('widget', k + '.side'), 'Hub · ' + a.page + ' · sidebar', id('layout', k + '.side'), K.navy, 16, 4));
       put('layouts', column(id('layout', k + '.side'), items, 14, 2));
       put('layouts', fixed(id('layout', k + '.L'), [cell(side, { left: '0px', top: '0px', width: '300px', height: '100%' }), scell(sid, { left: '300px', top: '0px', width: 'calc(100% - 300px)', height: '100%' })]));
@@ -322,7 +322,7 @@
     // 3. All of BEACON: a card per area (colour stripe, what it holds, an Open button), in a grid sized in pixels
     var stripe = { red: K.red, gold: K.gold, indigo: K.indigo };
     var byK = {}; plan.forEach(function (p) { byK[p.area.k] = p; });
-    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards, checklists.', home, 'Where EM Watch opens', 'gold']]
+    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards, checklists.', home, 'Where EM Operations opens', 'gold']]
       .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.s, id('page', a.k), countOf(byK[a.k]), a.fam]; }));
     var life = byLabel('Update my lifeline'); if (life) tiles.push(['life', 'Update my lifeline', 'Report a lifeline as Stabilized, Impacted or Destabilized.', life, 'Lifeline report form', 'gold']);
     var tw = tiles.map(function (t) {
@@ -332,7 +332,7 @@
       put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '3px'], [tx, '92px'], [b, '34px']], 16, 8));
       return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 16, 8), K.card, 10));
     });
-    var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. Pick an area and its tools open right here, so you never leave EM Watch.', 14)));
+    var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. Pick an area and its tools open right here, so you never leave EM Operations.', 14)));
     var CARD = 176, GAP = 16, TOP = 112;
     var grid = function (cols) {
       return [cell(head, { left: '32px', top: '24px', width: 'calc(100% - 64px)', height: '84px' })].concat(tw.map(function (w, i) {

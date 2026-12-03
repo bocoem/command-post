@@ -209,7 +209,7 @@
     ['565be72ebd21458b83e678e9dbec50e2', 'Storm Reports - Public Map (Stormwatch, Stormwatch Responder)']
   ];
   UT.MAPS = [
-    ['e54a8b90191947ad938ba6ece3d7a696', 'Emergency Management-Internal Map (Overwatch, EM Watch)'],
+    ['e54a8b90191947ad938ba6ece3d7a696', 'Emergency Management-Internal Map (Overwatch, EM Operations)'],
     ['940cb2e85c464cea9f70940d3d08e922', 'EM Operations Map'],
     ['c52f211def554d27aff2348a9bf6da52', 'Emergency Management-Internal Map (Fire & EMS Dashboard)'],
     ['643f5ee7b44c4be0881e0d43d415f2a6', 'EM Leadership Map'],

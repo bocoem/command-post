@@ -2712,7 +2712,7 @@ window.CP = window.CP || {};
   arc.signedIn = function () { var a = arc.auth(); return !!(a && a.token); };
   arc.configured = function () { return !!arc.clientId; };
 
-  // Inside another app's frame (EM Watch, the Fire Preplans app) the ArcGIS sign-in page refuses to load, so sign-in runs
+  // Inside another app's frame (EM Operations, the Fire Preplans app) the ArcGIS sign-in page refuses to load, so sign-in runs
   // in a small window (signin.html) that hands the session back to the framed page and closes. A frame's storage is kept
   // apart from the site's own, which is why the session comes by message instead of being read from localStorage.
   arc.framed = (function () { try { return window.top !== window.self; } catch (e) { return true; } })();

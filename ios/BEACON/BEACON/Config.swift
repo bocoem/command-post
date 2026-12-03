@@ -4,7 +4,7 @@ import Foundation
 /// the app holds no guide text of its own beyond a first-launch copy.
 enum Config {
     /// The public "EM Field Guide" Experience Builder item. Publishing it in ArcGIS
-    /// is what updates the app (EM Watch stays the master; copy changes into this one and publish).
+    /// is what updates the app (EM Operations stays the master; copy changes into this one and publish).
     static let guideItem = "c7e098280d1c497c9b387ea3fe85a90e"
 
     static let sharing = "https://www.arcgis.com/sharing/rest/content/items/"
