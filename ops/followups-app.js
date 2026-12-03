@@ -199,7 +199,7 @@
   function text(id, label, html, extra) { var w = { uri: 'widgets/common/text/', version: V, label: label, id: id, config: { text: html, style: { verticalAlign: 'start', wrap: true, overflow: 'auto', padding: 'p-1' } }, useDataSources: [] }; return Object.assign(w, extra || {}); }
   function cell(wid, bbox, lock) { return { type: 'WIDGET', widgetId: wid, bbox: bbox, setting: Object.assign({ autoProps: { left: false, right: true, top: false, bottom: true }, vCenter: false, hCenter: false }, lock ? { lockParent: true } : {}), isPending: false }; }
   function fixed(id, cells, label) { var c = {}, o = []; cells.forEach(function (x, i) { c[String(i)] = x; o.push(String(i)); }); return { id: id, type: 'FIXED', content: c, order: o, label: label || 'Fixed' }; }
-  var CARD = { cardSize: { LARGE: { width: 360, height: 92 } } };
+  var CARD = { cardSize: { LARGE: { width: 360, height: 92 }, MEDIUM: { width: 300, height: 104 }, SMALL: { width: 360, height: 104 } } };
   function listCfg(searchHint, sorts) {
     return { maxItems: 500, space: 6, itemsPerPage: 20, isItemStyleConfirm: true, isInitialed: true, pageStyle: 'SCROLL', itemStyle: 'STYLE6', hoverType: 'HOVER0', selectedStyle: 'STYLE0', differentOddEven: false, scrollBarOpen: true, direction: 'VERTICAL', alignType: 'CENTER', scrollStep: 2,
       cardConfigs: {
@@ -235,7 +235,7 @@
       add(text(p.w + '1', p.label + ' intro', '<p style="margin:0"><span style="font-size: 18px; color: #ffffff;"><strong>' + p.heading + '</strong></span></p><p style="margin:0"><span style="font-size: 13px; color: #A9B8C8;">' + p.intro + '</span></p>'));
       var card = add(text(p.w + '2', p.label + ' card', p.card, { useDataSources: [useDs(p.dsOpen, p.root, p.cardFields)], useDataSourcesEnabled: true }));
       L[p.l + 'c'] = fixed(p.l + 'c', [cell(card, { left: '0%', top: '0%', width: '100%', height: '100%' }, true)], 'Regular');
-      W[p.w + '3'] = { uri: 'widgets/common/list/', version: V, label: p.label + ' list', id: p.w + '3', config: listCfg('', p.sorts), layouts: { DEFAULT: { LARGE: p.l + 'c' } }, useDataSourcesEnabled: true, useDataSources: [useDs(p.dsOpen, p.root, p.listFields)], enableDataAction: false };
+      W[p.w + '3'] = { uri: 'widgets/common/list/', version: V, label: p.label + ' list', id: p.w + '3', config: listCfg('', p.sorts), layouts: { DEFAULT: { LARGE: p.l + 'c', MEDIUM: p.l + 'c', SMALL: p.l + 'c' } }, useDataSourcesEnabled: true, useDataSources: [useDs(p.dsOpen, p.root, p.listFields)], enableDataAction: false };
       add(mapW(p.w + '4', p.label + ' map', p.root));
       W[p.w + '5'] = { uri: 'widgets/common/edit/', version: V, label: p.label + ' update', id: p.w + '5', config: editCfg(p.edit, p.editNote), useMapWidgetIds: [p.w + '4'], useDataSources: p.edit.map(function (l) { return useDs(l.ds, l.root); }), style: { border: { type: 'solid', color: '#24405f', width: '1px' } } };
       L[p.l] = fixed(p.l, [
@@ -244,7 +244,19 @@
         cell(p.w + '4', { left: '28.2%', top: '1%', width: '42%', height: '98%' }),
         cell(p.w + '5', { left: '70.8%', top: '1%', width: '28.6%', height: '98%' })
       ]);
-      return { id: p.id, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: p.l }, isDefault: !!p.def, isVisible: true, label: p.label, header: true, footer: false, bodyBackgroundColor: '#0a1828' };
+      // iPad (MEDIUM): list on the left, map over the update panel on the right
+      L[p.l + 'm'] = fixed(p.l + 'm', [
+        cell(p.w + '1', { left: '1%', top: '1%', width: '38%', height: '8%' }),
+        cell(p.w + '3', { left: '1%', top: '9.5%', width: '38%', height: '89.5%' }),
+        cell(p.w + '4', { left: '40%', top: '1%', width: '59%', height: '33%' }),
+        cell(p.w + '5', { left: '40%', top: '35%', width: '59%', height: '64%' })
+      ]);
+      // phone (SMALL): list on top, update panel below; the map stays on the bigger screens (Field Maps on a phone)
+      L[p.l + 's'] = fixed(p.l + 's', [
+        cell(p.w + '3', { left: '0%', top: '0%', width: '100%', height: '37%' }),
+        cell(p.w + '5', { left: '0%', top: '38%', width: '100%', height: '62%' })
+      ]);
+      return { id: p.id, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: p.l, MEDIUM: p.l + 'm', SMALL: p.l + 's' }, isDefault: !!p.def, isVisible: true, label: p.label, header: true, footer: false, bodyBackgroundColor: '#0a1828' };
     }
     var pBo = page({ id: 'page_bo', w: 'widget_1', l: 'layout_bo', label: 'Building Official', def: 1, root: dsBo, dsOpen: boO,
       heading: 'Building Official follow-ups', intro: 'Open requests from the responder storm report form. Pick one, set Assigned → Completed and add a note. Done ones: map layers.',
@@ -270,7 +282,7 @@
         dataSource_2: { id: dsHc, type: 'WEB_MAP', sourceLabel: X.MAP_TITLES.hc, itemId: maps.hc, portalUrl: PORTAL }
       },
       pageStructure: [{ page_bo: [] }, { page_hc: [] }],
-      header: { layout: { LARGE: 'layout_h1', SMALL: 'layout_h2' }, height: { LARGE: 88, SMALL: '108px' }, sticky: true, backgroundColor: '#0e2033' },
+      header: { layout: { LARGE: 'layout_h1', MEDIUM: 'layout_h1', SMALL: 'layout_h2' }, height: { LARGE: 88, MEDIUM: 88, SMALL: '108px' }, sticky: true, backgroundColor: '#0e2033' },
       footer: { layout: {}, height: {} }, widgetsManifest: {}
     };
   };

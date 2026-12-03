@@ -88,7 +88,8 @@ const used = new Set(); Object.values(app.layouts).forEach(l => Object.values(l.
 ok(Object.keys(app.widgets).every(id => used.has(id)), 'every widget placed');
 ok([...used].every(id => app.widgets[id]), 'every placed widget exists');
 Object.values(app.widgets).forEach(w => Object.values(w.layouts || {}).forEach(v => ok(app.layouts[v.LARGE], 'list layout ' + v.LARGE)));
-Object.values(app.pages).forEach(p => ok(app.layouts[p.layout.LARGE], 'page layout ' + p.id));
+Object.values(app.pages).forEach(p => ['LARGE', 'MEDIUM', 'SMALL'].forEach(z => ok(app.layouts[p.layout[z]], 'page layout ' + p.id + ' ' + z)));
+Object.values(app.pages).forEach(p => ok(Object.values(app.layouts[p.layout.SMALL].content).some(c => /5$/.test(c.widgetId)), 'phone layout has the update panel ' + p.id));
 const dsids = JSON.stringify(app.widgets).match(/dataSource_[12]-fu_[a-z_]+/g);
 ok(dsids.every(d => [X.LAYER.boOpen, X.LAYER.boDone, X.LAYER.hcOpen, X.LAYER.hcDone].some(l => d.endsWith(l))), 'data source ids match map layers');
 ok(Object.values(app.widgets).filter(w => /edit/.test(w.uri)).every(w => w.config.layersConfig.every(l => !l.addRecords && !l.deleteRecords && l.layerHonorMode === 'WEBMAP')), 'edit: update only, map form');
