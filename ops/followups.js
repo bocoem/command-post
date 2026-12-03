@@ -99,7 +99,7 @@
     var out = [];
     for (var k of ['bo', 'hc']) {
       var v = st[k] && st[k].view; if (!v) { var it0 = await findService(D.viewSpec[k].name); v = { id: it0.id, url: it0.url.replace(/\/$/, '') }; st[k] = Object.assign(st[k] || {}, { view: v }); }
-      var json = k === 'bo' ? X.mapBo(v) : X.mapHc(v);
+      var json = k === 'bo' ? X.mapBo(v) : X.mapHc(v), lf = await A.req(v.url + '/0', { _: Date.now() }); X.fitMap(json, lf.fields);
       var r = await upsert(X.MAP_TITLES[k], 'Web Map', JSON.stringify(json), { snippet: k === 'bo' ? 'Staff map: open and done Building Official follow-ups, with the update form.' : 'Staff map: open and handled house checks, with the update form. Personal information.', extent: '-80.2,37.3,-79.4,37.85', typeKeywords: 'ArcGIS Online,Explorer Web Map,Map,Online Map,Web Map' });
       await shareTo(r.it, D.viewSpec[k].groups); st[k].map = r.it.id; out.push((r.made ? 'created ' : 'updated ') + r.it.id);
     }

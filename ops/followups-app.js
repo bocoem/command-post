@@ -176,6 +176,14 @@
     ], baseMap: basemap(), initialState: { viewpoint: { targetGeometry: EXT } }, spatialReference: { wkid: 102100, latestWkid: 3857 }, authoringApp: 'BEACON EM Ops', authoringAppVersion: '1', version: '2.31' };
   };
 
+  // Map Viewer rejects a text box whose max length is longer than the field: clamp to the layer's real field lengths
+  X.fitForm = function (form, fields) {
+    var len = {}; (fields || []).forEach(function (f) { if (f.type === 'esriFieldTypeString') len[f.name] = f.length; });
+    (function walk(els) { els.forEach(function (e) { if (e.formElements) return walk(e.formElements); var t = e.inputType; if (t && t.maxLength && len[e.fieldName]) t.maxLength = Math.min(t.maxLength, len[e.fieldName]); }); })(form.formElements);
+    return form;
+  };
+  X.fitMap = function (map, fields) { map.operationalLayers.forEach(function (l) { if (l.formInfo) X.fitForm(l.formInfo, fields); }); return map; };
+
   // ---------- Experience Builder app ----------
   var V = '1.22.0';
   var seq = 0; function uniq() { seq++; var s = ('00000000' + seq.toString(16)).slice(-8); return s + '_aaaa_bbbb_cccc_' + ('000000000000' + (seq * 7919).toString(16)).slice(-12); }
