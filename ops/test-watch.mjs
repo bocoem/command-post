@@ -92,7 +92,9 @@ function suite(name, cfg0, full) {
   ok(Object.values(out.pages).some(p => p.label === X.HOME.page), name + ': All of BEACON page');
   plan.forEach((p, i) => {
     const pg = areaPages[i], L = out.layouts[pg.layout.LARGE], M = out.layouts[pg.layout.MEDIUM];
-    const sec = out.sections[Object.values(L.content).find(c => c.type === 'SECTION').sectionId];
+    const sbw = out.widgets[Object.values(L.content)[0].widgetId];
+    ok(sbw.uri === 'widgets/layout/sidebar/' && sbw.config.collapseSide === 'FIRST' && sbw.config.toggleBtn.visible && out.widgets[Object.values(out.layouts[sbw.layouts.FIRST.LARGE].content)[0].widgetId].uri === 'widgets/layout/column/', name + ': ' + p.area.k + ' tool list is in a sidebar that can be hidden');
+    const sec = out.sections[Object.values(out.layouts[sbw.layouts.SECOND.LARGE].content).find(c => c.type === 'SECTION').sectionId];
     ok(sec.views.length === p.views.length && out.views[sec.defaultView].label === p.views.find(v => v.key === p.open).label, name + ': ' + p.area.k + ' has ' + p.views.length + ' tools');
     ok(Object.values(M.content).some(c => c.type === 'SECTION' && c.sectionId === sec.id) && pg.layout.SMALL === pg.layout.MEDIUM, name + ': ' + p.area.k + ' tablet/phone layout shows the same tools');
     p.views.forEach((v, j) => {
@@ -114,7 +116,7 @@ function suite(name, cfg0, full) {
   if (full) {
     ok(Object.keys(X.REPLACED).every(p => out.pages[p].isVisible === false), name + ': the five replaced pages are off the menu');
     ok(out.pages.page_5.isVisible && out.pages.page_22.isVisible && out.pages.page_13.isDefault, name + ': SitReps, Update my lifeline and the home page are as before');
-    const eoc = areaPages[X.AREAS.findIndex(a => a.k === 'eoc')], side = out.widgets[Object.values(out.layouts[eoc.layout.LARGE].content).find(c => c.type === 'WIDGET').widgetId];
+    const eoc = areaPages[X.AREAS.findIndex(a => a.k === 'eoc')], sbw = out.widgets[Object.values(out.layouts[eoc.layout.LARGE].content).find(c => c.type === 'WIDGET').widgetId], side = out.widgets[Object.values(out.layouts[sbw.layouts.FIRST.LARGE].content)[0].widgetId];
     const kids = Object.values(out.layouts[side.layouts.DEFAULT.LARGE].content).map(c => out.widgets[c.widgetId]);
     ok(kids.filter(k => k.uri === 'widgets/common/button/').map(k => k.config.functionConfig.linkParam.value).join() === 'page_5,page_16,page_22', name + ': EOC sidebar links SitReps, Checklists, Update my lifeline');
   }

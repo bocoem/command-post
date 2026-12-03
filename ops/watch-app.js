@@ -2,7 +2,7 @@
    EM Operations (Experience Builder 0ed836c463984dcc86ab3e1a6d36831a) lands on the Field Guide. This adds, to its config:
    - a BEACON bar under the header on every page and every screen size (Guide · Situation · Incident · EOC · … · All of BEACON)
    - an "All of BEACON" page: one card per area (colour stripe, tool count, what it holds, an Open button)
-   - one page per area: the area's name and tools down the left, grouped (Apps, Dashboards, Maps, Forms, Pages,
+   - one page per area: the area's name and tools down the left in a sidebar that can be hidden, grouped (Apps, Dashboards, Maps, Forms, Pages,
      Opens in a new tab, Phone and iPad apps; chips across the top on a tablet or phone) and the
      chosen tool opened INSIDE EM Operations (an Embed widget per tool). Tools that refuse to be framed, native apps and
      outside logins get a card with an "opens in a new tab" button instead.
@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 3 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 4 };
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
@@ -147,7 +147,7 @@
     ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.s'); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
     X.plan(cat).forEach(function (p) {
       var a = p.area.k;
-      add('page', a); add('section', a); add('layout', a + '.L'); add('layout', a + '.M'); add('widget', a + '.side'); add('layout', a + '.side');
+      add('page', a); add('section', a); add('layout', a + '.L'); add('layout', a + '.M'); add('widget', a + '.side'); add('layout', a + '.side'); add('widget', a + '.sb'); add('layout', a + '.sbA'); add('layout', a + '.sbB');
       add('widget', a + '.head'); add('widget', a + '.chips'); add('widget', a + '.foot');
       (p.area.pages || []).forEach(function (pg, i) { add('widget', a + '.pg' + i); });
       if ((p.area.pages || []).length) add('widget', a + '.grp.pages');
@@ -200,6 +200,18 @@
       ? { default: { size: '13px', color: K.ink, borderRadius: '6px' }, hover: { bg: K.panel, color: '#ffffff', borderRadius: '6px' }, active: { bg: K.panel2, color: K.gold, bold: true, size: '13px', borderRadius: '6px' } }
       : { default: { bg: K.panel, color: K.ink, size: '13px', borderRadius: '16px' }, hover: { bg: K.panel2, color: '#ffffff', borderRadius: '16px' }, active: { bg: K.gold, color: K.navy, bold: true, size: '14px', borderRadius: '16px' } };
     return { uri: 'widgets/common/navigator/', version: V, label: label, id: id, config: { data: views ? { type: 'CUSTOM', section: sid, views: views } : { type: 'AUTO', section: sid, views: [] }, display: { advanced: true, vertical: !!vertical, type: 'nav', navStyle: 'default', standard: { scrollable: !vertical, textAlign: vertical ? 'left' : 'center', gap: vertical ? '2px' : '6px', showText: true, showIcon: false, iconPosition: 'start' }, variant: { root: { bg: vertical ? K.navy : K.deep }, item: item } } } };
+  }
+  // Experience Builder's Sidebar widget: FIRST panel (the tool list) folds away with the tab on its edge; SECOND fills the rest
+  function wSidebar(id, label, first, second, size) {
+    var cl = function (c, theme) { return { useTheme: false, color: c }; };
+    return { uri: 'widgets/layout/sidebar/', version: V, label: label, id: id, config: {
+      direction: 'HORIZONTAL', collapseSide: 'FIRST', overlay: false, size: size, resizable: false, defaultState: 1,
+      divider: { visible: true, lineStyle: { type: 'solid', color: K.line, width: '1px' } },
+      toggleBtn: { visible: true, iconSource: 0, icon: 'LEFT', offsetX: 18, offsetY: 0, position: 'CENTER', iconSize: 14, width: 18, height: 64,
+        border: { type: 'solid', color: K.line, width: '1px' },
+        color: { normal: { icon: cl(K.gold), bg: cl(K.panel) }, hover: { icon: cl(K.navy), bg: cl(K.gold) } },
+        expandStyle: { style: { borderRadius: '0 10px 10px 0' } }, collapseStyle: { style: { borderRadius: '0 10px 10px 0' } } } },
+      layouts: { FIRST: { LARGE: first, MEDIUM: first, SMALL: first }, SECOND: { LARGE: second, MEDIUM: second, SMALL: second } } };
   }
   function px(v) { var m = /^(-?\d+(\.\d+)?)(px)?$/.exec(String(v == null ? '' : v).trim()); return m ? +m[1] : NaN; }
   function pct(v) { var m = /^(-?\d+(\.\d+)?)%$/.exec(String(v == null ? '' : v).trim()); return m ? +m[1] : NaN; }
@@ -311,7 +323,11 @@
       items.push([put('widgets', wText(id('widget', k + '.foot'), 'Hub · ' + a.page + ' · note', body('Everything here opens inside EM Operations except the tools under "Opens in a new tab".', 11))), '52px']);
       var side = put('widgets', wColumn(id('widget', k + '.side'), 'Hub · ' + a.page + ' · sidebar', id('layout', k + '.side'), K.navy, 16, 4));
       put('layouts', column(id('layout', k + '.side'), items, 14, 2));
-      put('layouts', fixed(id('layout', k + '.L'), [cell(side, { left: '0px', top: '0px', width: '300px', height: '100%' }), scell(sid, { left: '300px', top: '0px', width: 'calc(100% - 300px)', height: '100%' })]));
+      // the tool list sits in a Sidebar widget so it can be hidden (the tab on its edge) and the tool gets the full width
+      put('layouts', fixed(id('layout', k + '.sbA'), [cell(side, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      put('layouts', fixed(id('layout', k + '.sbB'), [scell(sid, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      var sb = put('widgets', wSidebar(id('widget', k + '.sb'), 'Hub · ' + a.page + ' · sidebar (can be hidden)', id('layout', k + '.sbA'), id('layout', k + '.sbB'), '300px'));
+      put('layouts', fixed(id('layout', k + '.L'), [cell(sb, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
       // tablet and phone: the same tools as chips across the top
       var chips = put('widgets', wNav(id('widget', k + '.chips'), 'Hub · ' + a.page + ' · chips', sid, false));
       put('layouts', fixed(id('layout', k + '.M'), [cell(chips, { left: '0%', top: '0px', width: '100%', height: '52px' }), scell(sid, { left: '0%', top: '52px', width: '100%', height: 'calc(100% - 52px)' })]));
