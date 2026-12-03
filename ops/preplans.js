@@ -33,7 +33,7 @@
   function fix(spec) { return slimFieldViews(approvedOnly(spec)); }
   PP.loadSpec = function () {
     if (OPS.PREPLAN_SPEC) return Promise.resolve(S = fix(OPS.PREPLAN_SPEC));
-    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=6'; s.onload = function () { S = OPS.PREPLAN_SPEC && fix(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
+    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=7'; s.onload = function () { S = OPS.PREPLAN_SPEC && fix(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
   };
   // the joined approved-only views (built by hand Nov 30; ArcGIS allows one joined layer per view). Checked, never rebuilt here; parked in the recycle bin and restored when fields are added (PP.parkJoined).
   var RESTRICTED = "site_occupancy NOT IN ('Ambulatory health care', 'Critical infrastructure / utility', 'Day care', 'Detention / correctional', 'Educational (school)', 'Government', 'Health care (hospital, nursing home)', 'Residential board and care')";
