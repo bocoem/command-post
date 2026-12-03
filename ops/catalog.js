@@ -210,6 +210,8 @@
   // ArcGIS items that are BEACON's but deliberately not on the directory (the audit won't flag them as missing)
   var NOT_LISTED = {
     '5ecff01e8e89459eb7a7a4d0f3ef980a': 'Feed Health dashboard: owner only',
+    '988a899dd5b14ff288bff0f86c2ef416': 'Storm Follow-ups Building Official staff map (inside the Storm Follow-ups app)',
+    '38090bddf2a54b04888cc81941847fa1': 'Storm Follow-ups house checks staff map (inside the Storm Follow-ups app)',
     '5e6d74ec7ec14461ae06386267056541': 'Command Post app item (the web app is listed)',
     'ccdd14fa866e4b7883f714b817407c55': 'Preplans crew builder map (kept, not used by the app since Dec 2)',
     'a15306f28560414bbbb4f48c93b9f4f6': 'this directory page'
