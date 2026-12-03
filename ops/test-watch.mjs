@@ -93,7 +93,7 @@ function suite(name, cfg0, full) {
   plan.forEach((p, i) => {
     const pg = areaPages[i], L = out.layouts[pg.layout.LARGE], M = out.layouts[pg.layout.MEDIUM];
     const sec = out.sections[Object.values(L.content).find(c => c.type === 'SECTION').sectionId];
-    ok(sec.views.length === p.views.length && sec.defaultView === sec.views[0], name + ': ' + p.area.k + ' has ' + p.views.length + ' tools');
+    ok(sec.views.length === p.views.length && out.views[sec.defaultView].label === p.views.find(v => v.key === p.open).label, name + ': ' + p.area.k + ' has ' + p.views.length + ' tools');
     ok(Object.values(M.content).some(c => c.type === 'SECTION' && c.sectionId === sec.id) && pg.layout.SMALL === pg.layout.MEDIUM, name + ': ' + p.area.k + ' tablet/phone layout shows the same tools');
     p.views.forEach((v, j) => {
       const vw = out.views[sec.views[j]], vl = out.layouts[vw.layout.LARGE], ws = Object.values(vl.content).map(c => out.widgets[c.widgetId]);
@@ -149,6 +149,14 @@ ok(plan.find(p => p.area.k === 'sit').views[0].tool === 'ow', 'Situation opens o
 ok(Object.values(X.BARS).every(b => b.every(k => k === 'guide' || k === 'home' || X.AREAS.some(a => a.k === k && a.bar))), 'bar entries are real areas');
 ok(X.AREAS.every(a => a.g.every(g => cat.AREAS.some(c => c[0] === g))) && cat.AREAS.every(c => X.AREAS.some(a => a.g.indexOf(c[0]) >= 0)), 'every catalog mission area belongs to a hub area');
 
+plan.forEach(p => { ok(new Set(p.views.map(v => v.label)).size === p.views.length, p.area.k + ': view labels are unique (Experience Builder opens a view by its label)'); ok(p.views.find(v => v.key === p.open).kind === 'embed', p.area.k + ': opens on a tool that shows inside EM Watch'); });
+ok(plan.find(p => p.area.k === 'sit').views.filter(v => /Staff map/.test(v.label)).map(v => v.label).join('|') === '↳ Staff map · Critical Infrastructure|↳ Staff map · Flood Watch', 'repeated sub-labels carry their tool name');
+ok(plan.find(p => p.area.k === 'da').open === 'dacmd.0' && plan.find(p => p.area.k === 'pio').open === 'pem.0' && plan.find(p => p.area.k === 'sit').open === 'ow.0', 'areas open on the right tool');
+{ // live vs builder draft
+  const live = sample(), dr = sample(); live.widgets.widget_30.config.embedCode = '<div style="color:red">guide</div>'; dr.widgets.widget_30.config.embedCode = "<div style=''>guide</div>"; dr.widgets.widget_extra = { id: 'widget_extra', uri: 'widgets/common/text/', config: {} };
+  const d = X.diff(X.apply(live, cat, X.ids([live, dr], cat)), dr); ok(d.n === 2 && d.parts.widgets === 2 && d.unstyled === 1, 'diff ignores the hub and counts real differences');
+  ok(X.diff(X.apply(live, cat, X.ids([live], cat)), live).n === 0, 'a config and its hub version do not differ');
+}
 suite('sample', sample(), true);
 // refuses to guess when hub pieces exist with no record
 const lost = X.apply(sample(), cat, X.ids([sample()], cat)); delete lost.attributes[X.KEY];

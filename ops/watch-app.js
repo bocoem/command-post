@@ -15,27 +15,29 @@
    X.apply(cfg, catalog, ids) -> new config (input untouched). Safe to rerun: it removes its own earlier output first.
    X.strip(cfg)               -> config with the hub removed and every recorded change put back.
    X.ids([cfg, …], catalog)   -> stable ids for everything generated (kept in cfg.attributes.beaconHub.ids), so the
-                                 draft and the published config get the same ids and deep links keep working.
+                                 live app (item data) and the builder draft (config/config.json) get the same ids.
+   X.diff(live, draft)        -> how the two differ outside the hub (the builder strips styling from the guide pages).
    X.lint(cfg)                -> dangling references anywhere in a config (used before/after, so a bad build is never saved).
    Tests: node ops/test-watch.mjs */
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 1 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 2 };
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', gold: '#fdb833', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
   // ---------- what goes where ----------
   // g = catalog mission areas shown in this hub area, in this order. bar = the label on the BEACON bar.
+  // open = the tool the page opens on (catalog key); without it, the first tool that opens inside EM Watch.
   X.AREAS = [
     { k: 'sit', bar: 'SITUATION', page: 'Situation', d: 'Overwatch, the maps, CAD, utilities, flood watch and lifeline status.', g: ['sa', 'cad'] },
     { k: 'inc', bar: 'INCIDENT', page: 'Incident', d: 'Command Post, Command Board, EM Ops, check-in, PAR and MCI.', g: ['cmd'] },
     { k: 'eoc', bar: 'EOC', page: 'EOC', d: 'SitReps, checklists, lifeline reports, plans, training, costs and contacts.', g: ['eoc'], pages: [['SitReps', 'SitReps'], ['Checklists', 'Checklists'], ['Update my lifeline', 'Update my lifeline']] },
     { k: 'storm', bar: 'STORM', page: 'Storm', d: 'Stormwatch, responder and dispatch storm reports, house checks and follow-ups.', g: ['storm'] },
-    { k: 'da', bar: 'DAMAGE', page: 'Damage', d: 'Damage assessment: field collection, zone tasking, IA and PA, the VDEM report.', g: ['da'] },
+    { k: 'da', bar: 'DAMAGE', page: 'Damage', d: 'Damage assessment: field collection, zone tasking, IA and PA, the VDEM report.', g: ['da'], open: 'dacmd' },
     { k: 'care', bar: 'MASS CARE', page: 'Mass care', d: 'Shelters, reunification, Safe & Well and access and functional needs.', g: ['care'] },
     { k: 'log', bar: 'LOGISTICS', page: 'Logistics', d: 'Resources and requests, PODs and volunteers.', g: ['log'] },
-    { k: 'pio', bar: 'PUBLIC INFO', page: 'Public info', d: 'Public messages, the hotline, the public site and BOCO ALERT.', g: ['pio'] },
+    { k: 'pio', bar: 'PUBLIC INFO', page: 'Public info', d: 'Public messages, the hotline, the public site and BOCO ALERT.', g: ['pio'], open: 'pem' },
     { k: 'pp', bar: 'PREPLANS', page: 'Preplans', d: 'Fire preplans and hydrants: build, review, maps and forms.', g: ['pp'] },
     { k: 'more', bar: null, page: 'Special ops and apps', d: 'Swiftwater, SAR and UAS links, the BEACON phone and iPad apps and the Responder Directory.', g: ['spec', 'apps'] }
   ];
@@ -99,12 +101,18 @@
         });
       });
       if (a.k === 'more') views.unshift({ key: 'directory.0', tool: 'directory', label: DIRECTORY[0], kind: 'embed', url: DIRECTORY[1], n: DIRECTORY[0], d: DIRECTORY[2] });
-      return { area: a, views: views };
+      // Experience Builder addresses a view by its label, so two views with one label would both open the first:
+      // repeated sub-labels ("↳ Staff map") get their tool's name, and anything still repeated gets a number
+      var count = {}; views.forEach(function (v) { count[v.label] = (count[v.label] || 0) + 1; });
+      views.forEach(function (v) { if (count[v.label] > 1 && v.label.charAt(0) === '↳') { var t = cat.TOOLS.filter(function (x) { return x.k === v.tool; })[0]; if (t) v.label += ' · ' + t.n; } });
+      var seen = {}; views.forEach(function (v) { var l = v.label, i = 1; while (seen[v.label]) v.label = l + ' (' + (++i) + ')'; seen[v.label] = 1; });
+      var first = (a.open && views.filter(function (v) { return v.tool === a.open && v.kind === 'embed'; })[0]) || views.filter(function (v) { return v.kind === 'embed'; })[0] || views[0];
+      return { area: a, views: views, open: first.key };
     });
   };
   // short fingerprint of the plan: tells a stale hub (catalog changed since it was built) from a current one
   X.sig = function (cat) {
-    var s = JSON.stringify(X.plan(cat).map(function (p) { return [p.area.k, p.views.map(function (v) { return [v.key, v.label, v.kind, v.url || '', (v.links || []).map(function (l) { return l.url; })]; })]; })) + '|' + X.BUILD;
+    var s = JSON.stringify(X.plan(cat).map(function (p) { return [p.area.k, p.open, p.views.map(function (v) { return [v.key, v.label, v.kind, v.url || '', (v.links || []).map(function (l) { return l.url; })]; })]; })) + '|' + X.BUILD;
     var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
     return h.toString(36);
   };
@@ -209,7 +217,7 @@
     var byLabel = function (label) { return Object.keys(cfg.pages).filter(function (p) { return cfg.pages[p].label === label && cfg.pages[p].type === 'NORMAL'; })[0]; };
     var pageOf = function (k) { return k === 'guide' ? home : k === 'home' ? id('page', 'home') : id('page', k); };
     var barLabel = function (k) { return k === 'guide' ? 'GUIDE' : k === 'home' ? X.HOME.bar : X.AREAS.filter(function (a) { return a.k === k; })[0].bar; };
-    var barTip = function (k) { return k === 'guide' ? 'Field Guide (home)' : k === 'home' ? 'Every BEACON area on one page' : X.AREAS.filter(function (a) { return a.k === k; })[0].d; };
+    var barTip = function (k) { return k === 'guide' ? 'Guide: the Field Guide (home)' : k === 'home' ? 'All of BEACON: every area on one page' : (function (a) { return a.page + ': ' + a.d; })(X.AREAS.filter(function (a) { return a.k === k; })[0]); };
     var saved = { height: clone(cfg.header.height || {}), cells: {}, visible: {} };
 
     // 1. the BEACON bar: a row of buttons under the header art, on every page
@@ -245,18 +253,18 @@
           var html = '<p><strong style="color: rgb(253, 184, 51); font-size: 11px;">' + esc(a.bar || 'BEACON') + '</strong></p><p><strong style="font-size: 26px; color: rgb(255, 255, 255);">' + esc(v.n) + '</strong></p><p><span style="font-size: 15px; color: rgb(214, 222, 231);">' + esc(v.d) + '</span></p><p><span style="font-size: 14px; color: rgb(169, 184, 200);">' + esc(v.why) + '</span></p>';
           cells = [cell(put('widgets', wText(id('widget', k + '.' + v.key + '.t'), 'Hub · ' + a.page + ' · ' + v.n + ' · card', html)), { left: '6%', top: '7%', width: '88%', height: '45%' })];
           (v.links || []).forEach(function (l, i) {
-            cells.push(cell(put('widgets', wButton(id('widget', k + '.' + v.key + '.b' + i), 'Hub · ' + a.page + ' · ' + v.n + ' · ' + l.label, l.label + ' ↗', 'Opens in a new tab', toWeb(l.url), { bg: i ? K.panel : K.gold, fg: i ? '#ffffff' : K.navy, size: '15px', radius: 8, hover: { bg: i ? K.panel2 : '#ffdba5' } })), { left: '6%', top: (55 + i * 13) + '%', width: '320px', height: '46px' }));
+            cells.push(cell(put('widgets', wButton(id('widget', k + '.' + v.key + '.b' + i), 'Hub · ' + a.page + ' · ' + v.n + ' · ' + l.label, l.label + ' ↗', l.label + ' (opens in a new tab)', toWeb(l.url), { bg: i ? K.panel : K.gold, fg: i ? '#ffffff' : K.navy, size: '15px', radius: 8, hover: { bg: i ? K.panel2 : '#ffdba5' } })), { left: '6%', top: (55 + i * 13) + '%', width: '320px', height: '46px' }));
           });
         }
         put('layouts', fixed(lid, cells));
         cfg.views[vid] = { id: vid, label: v.label, layout: { LARGE: lid, MEDIUM: lid, SMALL: lid } }; used[vid] = 1; vids.push(vid);
       });
-      cfg.sections[sid] = { id: sid, label: 'Hub · ' + a.page, views: vids, defaultView: vids[0] }; used[sid] = 1;
+      cfg.sections[sid] = { id: sid, label: 'Hub · ' + a.page, views: vids, defaultView: id('view', k + '.' + p.open) }; used[sid] = 1;
       // sidebar (desktop): area name, in-Watch pages, then the tool list
       var items = [], hd = put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', '<p><strong style="color: rgb(253, 184, 51); font-size: 11px;">' + esc((a.bar || a.page).toUpperCase()) + '</strong></p>'));
       items.push([hd, '22px']);
       var links = (a.pages || []).map(function (pg) { return [pg[0], byLabel(pg[1])]; }).filter(function (pg) { return pg[1]; });
-      links.forEach(function (pg, i) { items.push([put('widgets', wButton(id('widget', k + '.pg' + i), 'Hub · ' + a.page + ' · page · ' + pg[0], pg[0], 'An EM Watch page', toPage(pg[1]), { bg: K.panel, fg: '#ffffff', size: '13px', radius: 6, hover: { bg: K.panel2, fg: K.gold } })), '34px']); });
+      links.forEach(function (pg, i) { items.push([put('widgets', wButton(id('widget', k + '.pg' + i), 'Hub · ' + a.page + ' · page · ' + pg[0], pg[0], pg[0] + ' (an EM Watch page)', toPage(pg[1]), { bg: K.panel, fg: '#ffffff', size: '13px', radius: 6, hover: { bg: K.panel2, fg: K.gold } })), '34px']); });
       if ((a.pages || []).length) items.push([put('widgets', wText(id('widget', k + '.tools'), 'Hub · ' + a.page + ' · tools heading', '<p><strong style="color: rgb(253, 184, 51); font-size: 11px;">TOOLS</strong></p>')), '22px']);
       items.push([put('widgets', wNav(id('widget', k + '.nav'), 'Hub · ' + a.page + ' · tools', sid, true)), Math.round(p.views.length * 34 + 4) + 'px']);
       items.push([put('widgets', wText(id('widget', k + '.sub'), 'Hub · ' + a.page + ' · note', '<p><span style="font-size: 11px; color: rgb(169, 184, 200);">Tools open here, inside EM Watch. ↗ opens a new tab.</span></p>')), '44px']);
@@ -275,7 +283,7 @@
       .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.d, id('page', a.k)]; }));
     var life = byLabel('Update my lifeline'); if (life) tiles.push(['life', 'Update my lifeline', 'Report a lifeline as Stabilized, Impacted or Destabilized.', life]);
     var tw = tiles.map(function (t) {
-      var b = put('widgets', wButton(id('widget', 'tile.' + t[0] + '.b'), 'Hub · tile · ' + t[1], t[1], t[2], toPage(t[3]), { bg: K.panel, fg: K.gold, size: '16px', radius: 6, hover: { bg: K.panel2, fg: '#ffffff' } }));
+      var b = put('widgets', wButton(id('widget', 'tile.' + t[0] + '.b'), 'Hub · tile · ' + t[1], t[1], t[1] + ': ' + t[2], toPage(t[3]), { bg: K.panel, fg: K.gold, size: '16px', radius: 6, hover: { bg: K.panel2, fg: '#ffffff' } }));
       var tx = put('widgets', wText(id('widget', 'tile.' + t[0] + '.t'), 'Hub · tile · ' + t[1] + ' · text', '<p><span style="font-size: 13px; color: rgb(214, 222, 231);">' + esc(t[2]) + '</span></p>'));
       put('layouts', column(id('layout', 'tile.' + t[0]), [[b, '42px'], [tx, '60px']]));
       return put('widgets', wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.navy, 10, 6));
@@ -323,6 +331,18 @@
     if (cfg.header) lay(cfg.header.layout, 'header');
     if (cfg.footer) lay(cfg.footer.layout, 'footer');
     return e;
+  };
+  // How two configs differ outside the hub (the live app vs the Experience Builder draft): changed/missing object counts,
+  // and how many code embeds have lost their inline styles in b (what the builder's sanitizer does to the guide pages).
+  X.diff = function (a0, b0) {
+    var a = X.strip(a0), b = X.strip(b0), out = { n: 0, parts: {}, unstyled: 0 };
+    ['pages', 'widgets', 'layouts', 'views', 'sections', 'dialogs', 'dataSources'].forEach(function (c) {
+      var A = a[c] || {}, B = b[c] || {}, d = 0; Object.keys(A).forEach(function (k) { if (JSON.stringify(A[k]) !== JSON.stringify(B[k])) d++; }); Object.keys(B).forEach(function (k) { if (!(k in A)) d++; });
+      if (d) { out.parts[c] = d; out.n += d; }
+    });
+    ['header', 'footer', 'pageStructure', 'theme', 'customThemeOptions'].forEach(function (c) { if (JSON.stringify(a[c]) !== JSON.stringify(b[c])) { out.parts[c] = 1; out.n++; } });
+    Object.keys(a.widgets || {}).forEach(function (k) { var x = a.widgets[k], y = (b.widgets || {})[k], cx = x && x.config && x.config.embedCode, cy = y && y.config && y.config.embedCode; if (cx && cy && cx !== cy && /style="[^"]/.test(cx) && !/style="[^"]/.test(cy)) out.unstyled++; });
+    return out;
   };
   // what a config's hub holds, for the health check and the log line
   X.summary = function (cfg, cat) {
