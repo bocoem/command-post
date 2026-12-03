@@ -235,7 +235,7 @@
       kidChanges(kind).forEach(function (r) {
         if (r.del) { if (r.gid) dels.push(r.gid); return; }
         var at = attrsOf(r);
-        if (r.isNew) { at.GlobalID = guid(); at.parentglobalid = gid; if (s.status === 'Approved') { at[spec.stamp[0]] = 'Approved'; at[spec.stamp[1]] = rs; } /* approval stamps the rest */ var ad = { attributes: at }; if (spec.geom) ad.geometry = geom(r); adds.push(ad); return; }
+        if (r.isNew) { at.GlobalID = guid(); at.parentglobalid = gid; if (s.status === 'Approved' || s.status === 'Assigned') { at[spec.stamp[0]] = s.status; at[spec.stamp[1]] = rs; } /* approval stamps the rest */ var ad = { attributes: at }; if (spec.geom) ad.geometry = geom(r); adds.push(ad); return; }
         at.GlobalID = r.gid; var up = { attributes: at }; if (spec.geom) up.geometry = geom(r); ups.push(up);
       });
       if (restrChanged && s.status === 'Approved') { // keep every child's restricted stamp in step with the site

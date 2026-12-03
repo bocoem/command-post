@@ -204,3 +204,9 @@
 .ppephotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .ppephotos figure{margin:0;display:flex;flex-direction:column;gap:6px}.ppephotos img{width:100%;height:150px;object-fit:cover;border-radius:8px}
 .ppebot{display:flex;justify-content:flex-end;gap:10px;margin:6px 0 30px}
+/* preplan codes and assignments */
+.pprcode{font:700 13px IBM Plex Mono,ui-monospace,monospace;letter-spacing:.5px;padding:2px 8px;border-radius:6px;background:#0c1626;border:1px solid var(--gold);color:var(--gold);vertical-align:middle}
+.pprchip.s-Assigned{background:var(--gold);color:#241800}
+.pprbigcode{font:800 44px/1.1 Barlow Condensed,sans-serif;letter-spacing:2px;color:var(--gold);margin:4px 0 8px}
+.pprasg p{font-size:14px;margin:0 0 10px}.pprasg .pprl{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px;color:var(--dim);font-weight:600}
+.pid small{display:block;font-size:10px;color:#667;letter-spacing:.5px}

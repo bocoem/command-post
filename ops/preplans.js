@@ -33,7 +33,7 @@
   function fix(spec) { return slimFieldViews(approvedOnly(spec)); }
   PP.loadSpec = function () {
     if (OPS.PREPLAN_SPEC) return Promise.resolve(S = fix(OPS.PREPLAN_SPEC));
-    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=5'; s.onload = function () { S = OPS.PREPLAN_SPEC && fix(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
+    return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=6'; s.onload = function () { S = OPS.PREPLAN_SPEC && fix(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
   };
   // the joined approved-only views (built by hand Nov 30; ArcGIS allows one joined layer per view). Checked, never rebuilt here.
   var RESTRICTED = "site_occupancy NOT IN ('Ambulatory health care', 'Critical infrastructure / utility', 'Day care', 'Detention / correctional', 'Educational (school)', 'Government', 'Health care (hospital, nursing home)', 'Residential board and care')";
@@ -192,6 +192,7 @@
   function sharePlan(st) {
     var g = st.groups, both = [g.protected, g.review], N = S.names, t = st.tactical, p = {};
     p[N.intake] = { everyone: true };
+    if (N.assigned) p[N.assigned] = { everyone: true }; // crews open assigned preplans with the preplan code, no sign-in
     p[N.protected] = { groups: both };
     p[N.review] = { groups: [g.review] };
     p[N.tactical] = t === 'everyone' ? { everyone: true, groups: both } : t === 'org' ? { org: true, groups: both } : { groups: both };
@@ -258,6 +259,17 @@
       ok(!leak.length, leak.length ? 'Intake: someone with no sign-in could set ' + leak.join(', ') + ' (must be hidden)' : 'Intake: someone with no sign-in cannot set status or any review field');
       var ph = await anon(V[N.intake].url + '/' + S.layers.find(function (l) { return l.hasAttachments; }).id); ok(!!ph.hasAttachments, 'Intake: photos can be attached');
     } catch (e) { ok(false, 'Intake is not public yet, so crews could not submit (' + e.message + ')'); }
+    if (N.assigned && V[N.assigned]) { // assigned preplans: crews read them with no sign-in, but nothing sensitive and no editing
+      var av = V[N.assigned].url, a0 = await anon(av).catch(function () { return null; });
+      ok(!!a0 && await readable(N.assigned), 'Assigned view: crews can open an assigned preplan with its code, no sign-in');
+      if (a0) {
+        ok(capsSame(a0.capabilities, 'Query'), 'Assigned view: read-only (nobody can change an assignment through it)');
+        var names = (a0.layers || []).concat(a0.tables || []).map(function (x) { return x.name; });
+        ok(names.indexOf('Preplan_Contacts') < 0 && names.indexOf('Preplan_Photos') < 0, 'Assigned view: no contacts and no photos');
+        var as0 = await anon(av + '/0').catch(function () { return {}; }), want0 = S.views.find(function (v) { return v.name === N.assigned; }).layers[0];
+        ok((as0.viewDefinitionQuery || '') === want0.where && !want0.hide.some(function (n) { return (as0.fields || []).some(function (f) { return f.name === n; }); }), 'Assigned view: only assigned preplans, without Knox, gate codes, occupant or reviewer notes');
+      }
+    }
     var pub = await readable(N.tactical);
     ok(pub === (st.tactical === 'everyone'), 'Field view: ' + (pub ? 'open with no sign-in' : 'needs a sign-in') + ' (set to: ' + ({ everyone: 'anyone, no sign-in', org: 'anyone signed in to the county', groups: 'Preplans groups only' })[st.tactical] + ')');
     for (var n of [N.protected, N.review]) ok(!(await readable(n)), n.replace('BOCO_Preplans_', '') + ' view needs a sign-in');

@@ -29,7 +29,10 @@
   function gq(g) { return String(g || '').replace(/[^0-9A-Fa-f{}-]/g, ''); }
   function sq(s) { return String(s).replace(/'/g, "''"); }
   function newId() { var d = new Date(), h = ''; for (var k = 0; k < 4; k++) h += (Math.random() * 16 | 0).toString(16); return 'PP-' + String(d.getFullYear()).slice(2) + CP.pad(d.getMonth() + 1) + '-' + h; }
-  PB.idOk = function (v) { return /^PP-\d{4}-[0-9a-fA-F]{4}$/.test(String(v || '').trim()); };
+  PB.idOk = function (v) { return /^PP-\d{4}-[0-9a-fA-F]{4}$/i.test(String(v || '').trim()) || PB.codeOk(v); };
+  // preplan codes: <fire district>-<yy>-<street number>, e.g. 2-26-123 (2-26-123B when two buildings would share one)
+  PB.codeOk = function (v) { return /^(\d{1,2}|RC)-\d{2}-\d+[A-Z]?$/i.test(String(v || '').trim()); };
+  PB.normCode = function (v) { return String(v || '').trim().toUpperCase().replace(/\s+/g, '').replace(/[–—_.]/g, '-'); };
   function restrictedOf(s) { return s.restricted === 'Yes' || S.restricted.indexOf(s.occupancy) >= 0 ? 'Yes' : 'No'; }
   function flow(s) { return +s.footprint_sqft > 0 ? Math.round(+s.footprint_sqft / 3) : null; }
   function when(ms) { return ms ? new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : ''; }
@@ -67,7 +70,7 @@
     var s = d.site, miss = [], warn = [];
     Object.keys(S.site).forEach(function (k) { var f = S.site[k]; if (!f.req || k === 'replaces_site_id' || k === 'submit_type') return; if (s[k] == null || s[k] === '') miss.push(f.l); });
     if (!d.ll) miss.push('Building pin on the map');
-    if (s.submit_type && s.submit_type !== 'New' && !PB.idOk(s.replaces_site_id)) miss.push('ID of the preplan being updated (like PP-2611-a3f9)');
+    if (s.submit_type && s.submit_type !== 'New' && !PB.idOk(s.replaces_site_id)) miss.push('Code of the preplan being updated (like 2-26-123)');
     var sides = d.feats.filter(function (f) { return /^side_/.test(f.feature_type); }).length;
     if (sides < 4) warn.push(sides ? 'Only ' + sides + ' of 4 building sides placed' : 'No building sides (A–D) placed');
     if (d.feats.length - sides < 1) warn.push('No map features placed (FDC, shutoffs, hydrants…)');
@@ -293,12 +296,12 @@
 
   // ----- home -----
   function draftCard(d) {
-    return '<button class="pbcard" data-pb="open" data-a="' + E(d.id) + '"><b>' + E(d.site.site_name || 'Unnamed building') + '</b><span>' + E(d.site.address || 'No address yet') + '</span><em>' + stateChip(d) + ' <i>' + E(d.site.site_id || '') + ' · edited ' + E(CP.fmtDT(d.u)) + '</i></em></button>';
+    return '<button class="pbcard" data-pb="open" data-a="' + E(d.id) + '"><b>' + E(d.site.site_name || 'Unnamed building') + '</b><span>' + E(d.site.address || 'No address yet') + '</span><em>' + stateChip(d) + ' <i>' + E((d.asg && d.asg.code) || d.site.site_id || '') + ' · edited ' + E(CP.fmtDT(d.u)) + '</i></em></button>';
   }
   function remoteCard(a, sub) { return '<button class="pbcard' + (a._old ? ' warn' : '') + '" data-pb="ropen" data-a="' + E(a.GlobalID) + '"><b>' + E(a.site_name || 'Unnamed building') + '</b><span>' + E(a.address || '') + '</span><em>' + chip(a.status, a.status === 'Approved' ? 'ok' : 'gold') + ' <i>' + E([a.site_id, sub].filter(Boolean).join(' · ')) + '</i></em>' + ((a._flags || []).length ? '<u>' + a._flags.map(E).join('<br>') + '</u>' : '') + (a._old ? '<u>Older version still approved. Use Fix now above, or open it and retire it.</u>' : '') + (a._due ? '<u>' + E(a._due) + '</u>' : '') + '</button>'; }
   function home() {
     var mine = PB.drafts.filter(function (d) { return d.state !== 'remote'; }).sort(function (a, b) { return a.u < b.u ? 1 : -1; });
-    var h = '<div class="pbhome"><div class="pbhero"><div><div class="pbkick">Botetourt County Fire &amp; EMS</div><h1>Know the building <i>before the call</i></h1><p>Walk it, tap the map to place what crews need to find, add photos, send it. An approver checks it before it reaches the Command Board.</p></div><div class="pbherob"><button class="btn pri pbbig" data-pb="new">' + I('plus') + 'New preplan</button><button class="btn pbbig" data-pb="newupd">' + I('copy') + 'Update a preplan</button>' + (CP.hy ? '<button class="btn pbbig" data-pb="hy">' + I('target') + 'Hydrants</button>' : '') + '</div></div>';
+    var h = '<div class="pbhome"><div class="pbhero"><div><div class="pbkick">Botetourt County Fire &amp; EMS</div><h1>Know the building <i>before the call</i></h1><p>Walk it, tap the map to place what crews need to find, add photos, send it. An approver checks it before it reaches the Command Board.</p></div><div class="pbherob"><button class="btn pri pbbig" data-pb="new">' + I('plus') + 'New preplan</button><button class="btn pbbig" data-pb="newupd">' + I('copy') + 'Update a preplan</button><button class="btn pbbig" data-pb="code">' + I('qr') + 'I have a code</button>' + (CP.hy ? '<button class="btn pbbig" data-pb="hy">' + I('target') + 'Hydrants</button>' : '') + '</div></div>';
     h += '<section class="pbsec"><h2>On this iPad <span>' + mine.length + '</span></h2>' + (mine.length ? '<div class="pbcards">' + mine.map(draftCard).join('') + '</div>' : '<div class="empty">Nothing here yet. Tap <b>New preplan</b> to start one. It saves on this iPad as you go, with or without a connection.</div>') + '</section>';
     h += '<section class="pbsec"><h2>Also</h2><div class="pbways">' +
       '<a class="pbway" target="_top" href="' + APP + '"><b>' + I('home') + 'Fire Preplans home</b><span>Field guide, approved preplans, approvers</span></a>' +
@@ -312,7 +315,7 @@
   function count(k) { var d = PB.d; return k === 'map' ? d.feats.length : k === 'photos' ? d.photos.length : k === 'contacts' ? d.contacts.length : k === 'hazards' ? d.haz.length : 0; }
   function editor() {
     var d = PB.d, c = PB.check(d);
-    var h = '<div class="pbx' + (PB.ro ? ' ro' : '') + '"><div class="pbtop"><div class="pbname"><b>' + E(d.site.site_name || 'Unnamed building') + '</b><span>' + E(d.site.address || 'No address yet') + ' · ' + E(d.site.site_id || '') + '</span></div>' + stateChip(d) + '<span id="pbSave" class="pbsave"></span></div>' +
+    var h = '<div class="pbx' + (PB.ro ? ' ro' : '') + '"><div class="pbtop"><div class="pbname"><b>' + E(d.site.site_name || 'Unnamed building') + '</b><span>' + E(d.site.address || 'No address yet') + ' · ' + E((d.asg && d.asg.code) || d.site.site_id || '') + '</span></div>' + stateChip(d) + '<span id="pbSave" class="pbsave"></span></div>' + (d.asg ? '<div class="pbasg"><b>Assigned preplan ' + E(d.asg.code || '') + '</b>' + (d.asg.to ? ' · ' + E(d.asg.to) : '') + (d.asg.by ? ' · from ' + E(d.asg.by) : '') + (d.asg.notes ? '<span>' + E(d.asg.notes) + '</span>' : '') + '</div>' : '') +
       '<nav class="pbtabs">' + TABS.map(function (t) { var n = count(t[0]); return '<button class="' + (PB.tab === t[0] ? 'on' : '') + '" data-pb="tab" data-a="' + t[0] + '">' + E(t[1]) + (n ? ' <span>' + n + '</span>' : '') + (t[0] === 'finish' && !PB.ro && d.state === 'draft' && c.miss.length ? ' <span class="need">' + c.miss.length + '</span>' : '') + '</button>'; }).join('') + '</nav>';
     h += PB.tab === 'map' ? mapView() : '<div class="pbpage">' + (PB.tab === 'photos' ? photosView() : PB.tab === 'contacts' ? rowsView('Preplan_Contacts', 'Contacts and key holders', 'Add contact', 'Owner, key holder, alarm company. Tap a number on the Command Board to call it.') : PB.tab === 'finish' ? finishView() : formView(PB.tab)) + '</div>';
     return h + '</div>';
@@ -590,13 +593,48 @@
   act.seg = function (a) { if (PB.ro && !/^row\|/.test(a)) return; var p = a.split('|'), obj = p[0] === 'row' ? PB.rowTmp : PB.d.site; obj[p[1]] = obj[p[1]] === p[2] && !(S.site[p[1]] || {}).req ? '' : p[2]; if (p[0] === 'row') return PB.rowPaint && PB.rowPaint(); touch(true); render(); };
   act.calc = function () { if (!CP.calc) return; var st = (PB.d && PB.d.site) || {}; CP.calc.open({ tab: 'flow', sqft: +st.footprint_sqft || null, stories: +st.stories_above || null }); };
   act.newupd = function () { return act.new('update'); };
+  // An approver started this preplan in Preplan Review and gave the crew its code: load what's been done and carry on.
+  // Read from the public, read-only Assigned view (assigned preplans only; no Knox, codes, contacts or photos in it).
+  act.code = function (pre) {
+    U.modal('Open an assigned preplan', '<label class="f"><span>Preplan code from your approver</span><input class="in big" id="pbCode" maxlength="20" placeholder="2-26-123" autocapitalize="characters" autocomplete="off"><small>District, year and street number, like 2-26-123.</small></label>',
+      [{ label: 'Cancel', cls: 'ghost' }, { label: 'Open', cls: 'pri', fn: function (bg) {
+        var c = PB.normCode(bg.querySelector('#pbCode').value); if (!PB.idOk(c)) { U.toast('Enter the code like 2-26-123', 'err'); return false; }
+        PB.openCode(c).catch(function (e) { U.toast(E(e.message), 'err', 8000); });
+      } }]);
+    setTimeout(function () { var el = document.getElementById('pbCode'); if (el && typeof pre === 'string') el.value = pre; }, 0);
+  };
+  PB.openCode = async function (code) {
+    var have = PB.drafts.find(function (x) { return x.asg && x.asg.code === code && x.state !== 'submitted'; });
+    if (have) { openDraft(have); render(); U.toast('Opened your draft of ' + code + ' on this iPad.', 'ok', 5000); return have; }
+    if (!navigator.onLine) throw new Error('Opening an assigned preplan needs a connection the first time. After that it works offline.');
+    var url = URLS.assigned; if (!url) throw new Error('Assigned preplans aren\'t set up yet. Ask Emergency Management.');
+    var get = function (lid, where, geom) { return fetch(url + '/' + lid + '/query?' + new URLSearchParams({ f: 'json', where: where, outFields: '*', returnGeometry: !!geom, outSR: 4326, resultRecordCount: 2000 }), { credentials: 'omit', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error.message || 'not available'); return j.features || []; }); };
+    var q = "ref_code = '" + code.replace(/'/g, "''") + "'" + (/^PP-/i.test(code) ? " OR site_id = '" + code.replace(/'/g, "''") + "'" : '');
+    var hits; try { hits = await get(0, q, true); } catch (e) { throw new Error('Could not look the code up (' + e.message + '). Check the connection, or ask Emergency Management.'); }
+    var f = hits[0]; if (!f) throw new Error('No assigned preplan has the code ' + code + '. Check it with the approver who sent it (it stops working once the preplan is sent in or the assignment is cancelled).');
+    var at = f.attributes, d = PB.blank(at.site_name, at.address), me = CP.store.prefs().pbMe || {};
+    Object.keys(S.site).forEach(function (k) { if (S.review.indexOf(k) >= 0 || at[k] == null) return; d.site[k] = at[k]; });
+    d.site.site_id = at.site_id; d.site.submit_type = 'New'; d.site.replaces_site_id = null;
+    d.site.prepared_by = me.by || ''; d.site.prepared_unit = me.unit || ''; d.site.prepared_date = Date.now(); if (!d.site.first_due && me.due) d.site.first_due = me.due;
+    d.ll = f.geometry && f.geometry.y != null ? [+f.geometry.y.toFixed(6), +f.geometry.x.toFixed(6)] : null;
+    d.asg = { code: at.ref_code || code, to: at.assigned_to || '', notes: at.assign_notes || '', by: at.reviewer || at.prepared_by || '' };
+    var w = "parentglobalid = '" + String(at.GlobalID).replace(/[^0-9A-Fa-f{}-]/g, '') + "'";
+    var feats = await get(1, w, true).catch(function () { return []; }), fps = await get(2, w, true).catch(function () { return []; }), haz = await get(3, w, false).catch(function () { return []; });
+    var pick = function (a, t) { var o = { gid: guid() }; Object.keys(S.child[t].f).forEach(function (k) { if (a[k] != null) o[k] = a[k]; }); return o; };
+    d.feats = feats.map(function (x) { var o = pick(x.attributes, 'Preplan_Features'); o.ll = x.geometry ? [x.geometry.y, x.geometry.x] : null; return o; }).filter(function (o) { return o.ll; });
+    d.outline = fps.map(function (x) { var o = pick(x.attributes, 'Preplan_Footprints'); o.ring = x.geometry && x.geometry.rings && x.geometry.rings[0] ? x.geometry.rings[0].slice(0, -1).map(function (p) { return [p[1], p[0]]; }) : []; return o; }).filter(function (o) { return o.ring.length > 2; });
+    d.haz = haz.map(function (x) { return pick(x.attributes, 'Preplan_Hazmat'); });
+    await PB.store.put(d); PB.drafts.push(d); openDraft(d); PB.tab = 'map'; render();
+    U.toast('Opened ' + (d.asg.code || code) + ': ' + (at.site_name || '') + '. Carry on from what\'s been done and send it when you\'re finished.', 'ok', 7000);
+    return d;
+  };
   act.new = function (mode, pre) {
     var upd = mode === 'update'; pre = pre || {};
-    U.modal(upd ? 'Update a preplan' : 'New preplan', (upd ? '<label class="f"><span>Preplan ID being updated</span><input class="in big" id="pbNewId" maxlength="20" placeholder="PP-2611-a3f9" autocapitalize="characters"><small>Top right of the printed preplan. You walk the building again; the approver retires the old version when this one is approved.</small></label>' : '') + '<label class="f"><span>Building or business name</span><input class="in big" id="pbNewN" maxlength="120" placeholder="e.g. Daleville Hardware"></label><label class="f"><span>Street address, as dispatch would say it</span><input class="in big" id="pbNewA" maxlength="160" placeholder="e.g. 123 Roanoke Rd, Daleville"></label><p class="dim" style="font-size:13px">The app looks the address up to start the map there. You set the exact spot on the front door, and the county address, size and hydrants fill in from it.</p>',
+    U.modal(upd ? 'Update a preplan' : 'New preplan', (upd ? '<label class="f"><span>Preplan code being updated</span><input class="in big" id="pbNewId" maxlength="20" placeholder="2-26-123" autocapitalize="characters"><small>Top right of the printed preplan (district-year-number, like 2-26-123; an older ID like PP-2611-a3f9 works too). You walk the building again; the approver retires the old version when this one is approved.</small></label>' : '') + '<label class="f"><span>Building or business name</span><input class="in big" id="pbNewN" maxlength="120" placeholder="e.g. Daleville Hardware"></label><label class="f"><span>Street address, as dispatch would say it</span><input class="in big" id="pbNewA" maxlength="160" placeholder="e.g. 123 Roanoke Rd, Daleville"></label><p class="dim" style="font-size:13px">The app looks the address up to start the map there. You set the exact spot on the front door, and the county address, size and hydrants fill in from it.</p>',
       [{ label: 'Cancel', cls: 'ghost' }, { label: 'Start', cls: 'pri', fn: function (bg) {
         var n = bg.querySelector('#pbNewN').value.trim(), a = bg.querySelector('#pbNewA').value.trim(), idEl = bg.querySelector('#pbNewId'), rid = idEl ? idEl.value.trim() : ''; if (!n) { U.toast('Give the building a name', 'err'); return false; }
-        if (idEl && !PB.idOk(rid)) { U.toast('Enter the preplan ID like PP-2611-a3f9', 'err'); return false; }
-        var d = PB.blank(n, a); if (idEl) { d.site.submit_type = 'Update'; d.site.replaces_site_id = rid.replace(/^pp/i, 'PP'); d.site.site_id = d.site.replaces_site_id; } PB.store.put(d).then(function () { PB.drafts.push(d); openDraft(d); PB.tab = 'map'; render(); if (a && navigator.onLine) geocode(a).then(function (g) { if (g && PB.d === d && PB.map && !d.ll) { PB.map.setView(g, 19); U.toast('Map moved to the address. Tap the front door to set the pin.', 'ok', 6000); } }).catch(function () {}); });
+        if (idEl && !PB.idOk(rid)) { U.toast('Enter the preplan code like 2-26-123', 'err'); return false; }
+        var d = PB.blank(n, a); if (idEl) { d.site.submit_type = 'Update'; d.site.replaces_site_id = PB.codeOk(rid) ? PB.normCode(rid) : rid.replace(/^pp/i, 'PP'); d.site.site_id = d.site.replaces_site_id; } PB.store.put(d).then(function () { PB.drafts.push(d); openDraft(d); PB.tab = 'map'; render(); if (a && navigator.onLine) geocode(a).then(function (g) { if (g && PB.d === d && PB.map && !d.ll) { PB.map.setView(g, 19); U.toast('Map moved to the address. Tap the front door to set the pin.', 'ok', 6000); } }).catch(function () {}); });
       } }]);
     setTimeout(function () { var f = function (id, v) { var el = document.getElementById(id); if (el && v) el.value = v; }; f('pbNewId', String(pre.id || '').slice(0, 20)); f('pbNewN', String(pre.n || '').slice(0, 120)); f('pbNewA', String(pre.a || '').slice(0, 160)); }, 0);
   };
@@ -672,6 +710,7 @@
     await loadDrafts(); render();
     var qs = new URLSearchParams(location.search), want = qs.get('review') || qs.get('open'), upd = qs.get('update'), start = qs.get('start');
     if (start === 'new' || start === 'update') { var pre = { id: qs.get('id') || '', n: qs.get('name') || '', a: qs.get('addr') || '' }; history.replaceState(null, '', location.pathname); act.new(start, pre); }
+    if (start === 'code') { var cc = PB.normCode(qs.get('pp') || ''); history.replaceState(null, '', location.pathname); if (PB.idOk(cc)) PB.openCode(cc).catch(function (e) { U.toast(E(e.message), 'err', 8000); act.code(cc); }); else act.code(); }
     if (start === 'hydrants' && act.hy) { history.replaceState(null, '', location.pathname); act.hy(); }
     if (A.signedIn()) { await A.connect(); await access(); render(); refresh(); }
     if (want || upd) {

@@ -45,6 +45,44 @@
   function L(name) { if (R.mode === 'library' && JOIN[name]) return S.base + JOIN[name] + '/FeatureServer/0'; return base() + '/' + R.ids[base()][name]; }
   async function all(layer, where, o) { o = o || {}; var out = [], off = 0; for (;;) { var r = await A.req(layer + '/query', Object.assign({ where: where, outFields: o.fields || '*', returnGeometry: !!o.geom, outSR: 4326, resultOffset: off, resultRecordCount: 1000, orderByFields: o.order || '' }, o.extra || {})); out = out.concat(r.features || []); if (!r.exceededTransferLimit || !(r.features || []).length) return out; off += r.features.length; } }
 
+  // ---------- preplan codes: <fire district>-<yy>-<street number>, e.g. 2-26-123 (Daniel, Dec 2) ----------
+  // district = the first-due company number of the county's Emergency Fire Zones layer at the pin (Co2 -> 2, Iron Gate/Co6 -> 6,
+  // Roanoke County -> RC, outside every zone -> 0); yy = the year the preplan was started; number = the street number (0 if none).
+  // One code per building: updates and a crew's work on an assigned preplan keep the code of the preplan they continue. Two
+  // different buildings that would get the same code: the second gets a letter (2-26-123B).
+  var ZONES = 'https://services6.arcgis.com/6h5xc2eGkGuRiFia/arcgis/rest/services/Emergency___Fire_Zones/FeatureServer/0';
+  R.codeOk = function (v) { return /^(\d{1,2}|RC)-\d{2}-\d+[A-Z]?$/i.test(String(v || '').trim()); };
+  R.normCode = function (v) { return String(v || '').trim().toUpperCase().replace(/\s+/g, '').replace(/[–—_.]/g, '-'); };
+  R.zoneOf = function (first) { var m = String(first || '').match(/Co\s*(\d+)\s*$/i) || String(first || '').match(/Co\s*(\d+)/i); return m ? String(+m[1]) : /roanoke/i.test(first || '') ? 'RC' : '0'; };
+  R.codeBase = function (dist, a) { var m = String(a.address || '').trim().match(/^(\d+)/), t = a.CreationDate || a.prepared_date || Date.now(); return dist + '-' + String(new Date(t).getFullYear()).slice(2) + '-' + (m ? String(+m[1]) : '0'); };
+  var zc = {};
+  async function district(p) {
+    if (!p) return '0'; var k = p[0].toFixed(5) + ',' + p[1].toFixed(5); if (zc[k]) return zc[k];
+    var j = await fetch(ZONES + '/query?' + new URLSearchParams({ f: 'json', geometry: p[1] + ',' + p[0], geometryType: 'esriGeometryPoint', inSR: 4326, spatialRel: 'esriSpatialRelIntersects', outFields: 'FIRST_FIRE', returnGeometry: false }), { credentials: 'omit' }).then(function (r) { return r.json(); });
+    return (zc[k] = R.zoneOf(((j.features || [])[0] || { attributes: {} }).attributes.FIRST_FIRE));
+  }
+  function fam(a) { return String((a.submit_type && a.submit_type !== 'New' && a.replaces_site_id) || a.site_id || '').toUpperCase(); }
+  function sameBuilding(a, o) { if (gk(a.GlobalID) === gk(o.GlobalID)) return false; var f = fam(a), g = fam(o), oc = String(o.ref_code || '').toUpperCase(); return !!f && (f === g || f === String(o.site_id || '').toUpperCase() || (!!oc && f === oc)); }
+  // pure, for tests: the code a record should get, given every other record
+  R.pickCode = function (a, list, dist) {
+    var kin = list.filter(function (o) { return o.ref_code && sameBuilding(a, o); })[0]; if (kin) return kin.ref_code;
+    var base = R.codeBase(dist, a), used = {}; list.forEach(function (o) { if (o.ref_code && gk(o.GlobalID) !== gk(a.GlobalID) && !sameBuilding(a, o)) used[String(o.ref_code).toUpperCase()] = 1; });
+    if (!used[base.toUpperCase()]) return base;
+    for (var i = 1; i < 26; i++) { var c = base + String.fromCharCode(65 + i); if (!used[c.toUpperCase()]) return c; }
+    return base + '-' + String(a.OBJECTID || Date.now() % 1000);
+  };
+  async function ensureCodes() { // every preplan gets a code (Survey123 and Builder submissions arrive without one)
+    if (R.mode !== 'review' || !R.fld || !R.fld.ref_code) return 0;
+    var need = R.list.filter(function (a) { return !a.ref_code && (a._ll || R.list.some(function (o) { return o.ref_code && sameBuilding(a, o); })); }); if (!need.length) return 0;
+    need.sort(function (x, y) { return (x.CreationDate || 0) - (y.CreationDate || 0); }); // the older building keeps the plain code
+    var ups = [];
+    for (var a of need) { try { a.ref_code = R.pickCode(a, R.list, await district(a._ll)); ups.push({ attributes: { GlobalID: a.GlobalID, ref_code: a.ref_code } }); } catch (e) {} }
+    if (ups.length) await A.req(SVC.review + '/applyEdits', { edits: [{ id: R.ids[SVC.review].Preplan_Sites, updates: ups }], useGlobalIds: true }, true).catch(function () {});
+    return ups.length;
+  }
+  R.ensureCodes = ensureCodes;
+  function codeChip(a) { return a.ref_code ? '<span class="pprcode" title="Preplan code">' + E(a.ref_code) + '</span>' : ''; }
+
   // ---------- boot and access ----------
   R.boot = async function () {
     if (R.framed) document.body.classList.add('pprframed');
@@ -70,6 +108,7 @@
     } catch (e) { done(); if (/token|Invalid|expired/i.test(e.message)) { A.signOut(); return signInCard(); } return msgCard('Could not reach ArcGIS', E(e.message), true); }
     done();
     if (!R.mode) return msgCard('No access to preplans yet', 'Signed in as <b>' + E(me()) + '</b>, but this account isn\'t in a preplan group. Approvers need <b>BOCO Role – Preplans (Review)</b> (with a Survey123 user type); chiefs and ICs need <b>BOCO Role – Preplans (Protected)</b>. Ask Emergency Management to add you.', true);
+    try { var l0 = await A.req(base() + '/' + R.ids[base()].Preplan_Sites, {}); R.fld = {}; (l0.fields || []).forEach(function (f) { R.fld[f.name] = 1; }); } catch (e) { R.fld = {}; }
     nav(); await load(); route();
     if (R.mode === 'review' && CP.hyr) CP.hyr.access().then(function (ok) { if (ok && !CP.hyr.list.length) return CP.hyr.load().then(nav); }).catch(function () {});
   };
@@ -82,24 +121,28 @@
 
   // ---------- the list ----------
   async function load() {
-    var url = L('Preplan_Sites'), where = R.mode === 'review' ? '1=1' : "status = 'Approved'";
-    var rows = await all(url, where, { geom: true, fields: 'OBJECTID,GlobalID,CreationDate,EditDate,site_id,submit_type,replaces_site_id,status,reviewer,reviewed_date,review_months,site_name,address,community,first_due,occupancy,restricted,prepared_by,prepared_unit,prepared_date', order: 'CreationDate DESC' });
+    var url = L('Preplan_Sites'), where = R.mode === 'review' ? '1=1' : "status = 'Approved'", extra = ['ref_code', 'assigned_to', 'assign_notes'].filter(function (k) { return R.fld && R.fld[k]; });
+    var rows = await all(url, where, { geom: true, fields: 'OBJECTID,GlobalID,CreationDate,EditDate,site_id,submit_type,replaces_site_id,status,reviewer,reviewed_date,review_months,site_name,address,community,first_due,occupancy,restricted,prepared_by,prepared_unit,prepared_date' + (extra.length ? ',' + extra.join(',') : ''), order: 'CreationDate DESC' });
     var cnt = {};
     await Promise.all(['Preplan_Features', 'Preplan_Photos', 'Preplan_Contacts'].map(function (t) {
       return A.req(L(t) + '/query', { where: '1=1', outStatistics: [{ statisticType: 'count', onStatisticField: 'OBJECTID', outStatisticFieldName: 'n' }], groupByFieldsForStatistics: 'parentglobalid' })
         .then(function (r) { (r.features || []).forEach(function (f) { var k = gk(f.attributes.parentglobalid); (cnt[k] = cnt[k] || {})[t] = f.attributes.n; }); }, function () {});
     }));
     R.list = rows.map(function (f) { var a = f.attributes; a._ll = ll(f); a._n = cnt[gk(a.GlobalID)] || {}; return a; });
+    await ensureCodes();
     var appr = R.list.filter(function (a) { return a.status === 'Approved'; }), best = {};
     appr.forEach(function (a) { var k = String(a.site_id || '').toUpperCase(), t = a.reviewed_date || a.EditDate || 0; if (k && (!best[k] || t > best[k])) best[k] = t; });
     R.list.forEach(function (a) {
       var fl = [], sid = String(a.site_id || '').toUpperCase(), rep = String(a.replaces_site_id || '').toUpperCase();
       if (a.status === 'Approved') { if (sid && (a.reviewed_date || a.EditDate || 0) < best[sid]) fl.push(['warn', 'Older version still approved: set it to Superseded']); var d = dueOf(a); if (d) fl.push(d); }
       if (WAIT.indexOf(a.status) >= 0) {
-        if (a.submit_type && a.submit_type !== 'New') { var hit = appr.find(function (o) { var k = String(o.site_id || '').toUpperCase(); return k && (k === rep || k === sid); }); fl.push(hit ? ['info', 'Update to ' + (hit.site_id || '') + (hit.site_name ? ' · ' + hit.site_name : '')] : ['warn', 'Says it updates ' + (a.replaces_site_id || a.site_id || '(no ID)') + ', but no approved preplan has that ID']); }
+        var asg = R.list.find(function (o) { return o.status === 'Assigned' && gk(o.GlobalID) !== gk(a.GlobalID) && String(o.site_id || '').toUpperCase() === sid; });
+        if (asg) fl.push(['info', 'Finishes assigned preplan ' + (asg.ref_code || asg.site_id || '') + (asg.assigned_to ? ' (' + asg.assigned_to + ')' : '')]);
+        if (a.submit_type && a.submit_type !== 'New') { var hit = appr.find(function (o) { var k = String(o.site_id || '').toUpperCase(), oc = String(o.ref_code || '').toUpperCase(); return (k && (k === rep || k === sid)) || (oc && oc === rep); }); fl.push(hit ? ['info', 'Update to ' + (hit.site_id || '') + (hit.site_name ? ' · ' + hit.site_name : '')] : ['warn', 'Says it updates ' + (a.replaces_site_id || a.site_id || '(no ID)') + ', but no approved preplan has that ID']); }
         else appr.forEach(function (o) { if ((addrKey(o.address) && addrKey(o.address) === addrKey(a.address)) || meters(a._ll, o._ll) < 75) fl.push(['warn', 'Possible duplicate of ' + (o.site_id || '') + ' ' + (o.site_name || '')]); });
         if (!a._ll) fl.push(['bad', 'No map location']);
       }
+      if (a.status === 'Assigned') { fl.push(['info', 'Assigned' + (a.assigned_to ? ' to ' + a.assigned_to : '') + (a.ref_code ? ' · code ' + a.ref_code : ' · code comes when the pin is set')]); if (!a._ll) fl.push(['warn', 'No pin yet: open it, Edit preplan, set the pin']); }
       a._flags = fl;
     });
   }
@@ -120,23 +163,23 @@
   }
   function listView() {
     var tab = R.tab || (R.mode === 'review' ? 'wait' : 'appr'), q = (R.q || '').toLowerCase();
-    var groups = { wait: R.list.filter(function (a) { return WAIT.indexOf(a.status) >= 0; }), appr: R.list.filter(function (a) { return a.status === 'Approved'; }), past: R.list.filter(function (a) { return a.status === 'Superseded' || a.status === 'Retired'; }) };
+    var groups = { asg: R.list.filter(function (a) { return a.status === 'Assigned'; }), wait: R.list.filter(function (a) { return WAIT.indexOf(a.status) >= 0; }), appr: R.list.filter(function (a) { return a.status === 'Approved'; }), past: R.list.filter(function (a) { return a.status === 'Superseded' || a.status === 'Retired'; }) };
     groups.wait.sort(function (x, y) { return (x.CreationDate || 0) - (y.CreationDate || 0); }); groups.appr.sort(function (x, y) { return String(x.site_name || '').localeCompare(String(y.site_name || '')); });
-    var tabs = R.mode === 'review' ? [['wait', 'Waiting for review'], ['appr', 'Approved'], ['past', 'Superseded / retired']] : [['appr', 'Approved preplans']];
-    var rows = groups[tab].filter(function (a) { return !q || [a.site_name, a.address, a.site_id, a.community, a.occupancy, a.prepared_by, a.prepared_unit].join(' ').toLowerCase().indexOf(q) >= 0; });
+    var tabs = R.mode === 'review' ? [['wait', 'Waiting for review'], ['asg', 'Assigned to crews'], ['appr', 'Approved'], ['past', 'Superseded / retired']] : [['appr', 'Approved preplans']];
+    var rows = groups[tab].filter(function (a) { return !q || [a.site_name, a.address, a.site_id, a.ref_code, a.assigned_to, a.community, a.occupancy, a.prepared_by, a.prepared_unit].join(' ').toLowerCase().indexOf(q) >= 0; });
     var due = groups.appr.filter(function (a) { return a._flags.some(function (f) { return /Review (due|overdue)|Older version/.test(f[1]); }); }).length;
     document.getElementById('pprMain').innerHTML =
       (R.mode === 'review' ? '<div class="pprstats"><div class="pprstat"><b>' + groups.wait.filter(function (a) { return a.status !== 'Needs Changes'; }).length + '</b><span>Waiting</span></div><div class="pprstat"><b>' + groups.wait.filter(function (a) { return a.status === 'Needs Changes'; }).length + '</b><span>Sent back</span></div><div class="pprstat ok"><b>' + groups.appr.length + '</b><span>Approved</span></div><div class="pprstat' + (due ? ' warn' : '') + '"><b>' + due + '</b><span>Need attention</span></div></div>' : '') +
-      '<div class="pprtabs">' + tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + E(t[1]) + ' <i>' + groups[t[0]].length + '</i></button>'; }).join('') + '<input class="pprin pprsearch" id="pprQ" placeholder="Search name, address, ID, crew" value="' + E(R.q || '') + '"><button class="pprbtn ghost" data-a="reload" title="Refresh">' + I('refresh') + '</button></div>' +
-      '<div class="pprlist">' + (rows.length ? rows.map(cardHtml).join('') : '<div class="pprempty">' + (tab === 'wait' ? 'Nothing is waiting for review.' : 'No preplans here yet.') + '</div>') + '</div>';
+      '<div class="pprtabs">' + tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + E(t[1]) + ' <i>' + groups[t[0]].length + '</i></button>'; }).join('') + '<input class="pprin pprsearch" id="pprQ" placeholder="Search name, address, code, crew" value="' + E(R.q || '') + '"><button class="pprbtn ghost" data-a="reload" title="Refresh" aria-label="Refresh">' + I('refresh') + '</button>' + (R.mode === 'review' ? '<button class="pprbtn pri" data-a="startpp">' + I('plus') + 'Start a preplan</button>' : '') + '</div>' +
+      '<div class="pprlist">' + (rows.length ? rows.map(cardHtml).join('') : '<div class="pprempty">' + (tab === 'wait' ? 'Nothing is waiting for review.' : tab === 'asg' ? 'Nothing assigned. <b>Start a preplan</b> to begin one and hand it to a crew.' : 'No preplans here yet.') + '</div>') + '</div>';
     if (R.focusQ) { var qi = document.getElementById('pprQ'); qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); R.focusQ = false; }
   }
   function chip(st) { return '<span class="pprchip s-' + E(String(st || '').replace(/\W+/g, '')) + '">' + E(st || '—') + '</span>'; }
   function cardHtml(a) {
     var n = a._n, sides = '';
-    return '<a class="pprrow" href="#open/' + E(gq(a.GlobalID)) + '"><div class="pprrowm"><div class="pprrowt"><b>' + E(a.site_name || '(no name)') + '</b>' + chip(a.status) + (a.submit_type && a.submit_type !== 'New' ? '<span class="pprchip s-upd">' + E(a.submit_type) + '</span>' : '') + (restrictedOf(a) === 'Yes' ? '<span class="pprchip s-res">Restricted</span>' : '') + '</div>' +
+    return '<a class="pprrow" href="#open/' + E(gq(a.GlobalID)) + '"><div class="pprrowm"><div class="pprrowt"><b>' + E(a.site_name || '(no name)') + '</b>' + codeChip(a) + chip(a.status) + (a.submit_type && a.submit_type !== 'New' ? '<span class="pprchip s-upd">' + E(a.submit_type) + '</span>' : '') + (restrictedOf(a) === 'Yes' ? '<span class="pprchip s-res">Restricted</span>' : '') + '</div>' +
       '<div class="pprrowd">' + E([a.address, a.community].filter(Boolean).join(', ')) + (a.occupancy ? ' · ' + E(a.occupancy) : '') + '</div>' +
-      '<div class="pprrowd dim">' + E(a.site_id || '') + ' · ' + (a.status === 'Approved' || a.status === 'Superseded' || a.status === 'Retired' ? 'approved ' + E(day(a.reviewed_date)) + (a.reviewer ? ' by ' + E(a.reviewer) : '') : 'sent ' + E(dtm(a.CreationDate)) + (a.prepared_by || a.prepared_unit ? ' by ' + E([a.prepared_by, a.prepared_unit].filter(Boolean).join(', ')) : '')) + '</div>' +
+      '<div class="pprrowd dim">' + E(a.site_id || '') + ' · ' + (a.status === 'Assigned' ? 'started ' + E(day(a.CreationDate)) + (a.prepared_by ? ' by ' + E(a.prepared_by) : '') + ' · assigned to ' + E(a.assigned_to || '(no one yet)') : a.status === 'Approved' || a.status === 'Superseded' || a.status === 'Retired' ? 'approved ' + E(day(a.reviewed_date)) + (a.reviewer ? ' by ' + E(a.reviewer) : '') : 'sent ' + E(dtm(a.CreationDate)) + (a.prepared_by || a.prepared_unit ? ' by ' + E([a.prepared_by, a.prepared_unit].filter(Boolean).join(', ')) : '')) + '</div>' +
       (a._flags.length ? '<div class="pprflags">' + a._flags.map(function (f) { return '<span class="pprflag ' + f[0] + '">' + E(f[1]) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
       '<div class="pprrowc"><span><b>' + (n.Preplan_Features || 0) + '</b> map items</span><span><b>' + (n.Preplan_Photos || 0) + '</b> photos</span><span><b>' + (n.Preplan_Contacts || 0) + '</b> contacts</span></div>' + sides + '</a>';
   }
@@ -169,7 +212,7 @@
         R.cur.old = null;
         var rep = R.cur.site.replaces_site_id || (R.cur.site.submit_type !== 'New' && R.cur.site.site_id);
         if (R.mode === 'review' && rep && WAIT.indexOf(R.cur.site.status) >= 0) {
-          var o = R.list.filter(function (x) { return x.status === 'Approved' && String(x.site_id || '').toUpperCase() === String(rep).toUpperCase() && gk(x.GlobalID) !== gk(gid); })[0];
+          var o = R.list.filter(function (x) { return x.status === 'Approved' && (String(x.site_id || '').toUpperCase() === String(rep).toUpperCase() || (x.ref_code && String(x.ref_code).toUpperCase() === String(rep).toUpperCase())) && gk(x.GlobalID) !== gk(gid); })[0];
           if (o) try { R.cur.old = await fetchSite(o.GlobalID, base()); } catch (e) {}
         }
         R.tok = await A.token();
@@ -269,11 +312,11 @@
     var total = cks.length, ticked = cks.filter(function (c) { return st[c.k] || c.st === 'na'; }).length, bad = cks.filter(function (c) { return c.st === 'bad'; }).length;
     var secs = []; cks.forEach(function (c) { if (secs.indexOf(c.sec) < 0) secs.push(c.sec); });
     var pages = S.pages.map(function (p) { return '<section class="pprcard" id="sec-' + p.k + '"><h3>' + E(p.t) + '</h3><div class="pprfields">' + fieldRows(d, p.f) + '</div></section>'; }).join('');
-    var head = '<div class="pprtop"><a class="pprbtn ghost" href="#">' + I('list') + '<span>Back</span></a><div class="pprtitle"><div class="k">' + E(s.site_id || '') + ' · ' + E(s.submit_type || 'New') + (s.replaces_site_id ? ' of ' + E(s.replaces_site_id) : '') + '</div><h1>' + E(s.site_name || '(no name)') + '</h1><div class="pprsub">' + E([s.address, s.community].filter(Boolean).join(', ')) + ' ' + chip(s.status) + (restrictedOf(s) === 'Yes' ? '<span class="pprchip s-res">Restricted</span>' : '') + '</div></div><span style="flex:1"></span>' +
+    var head = '<div class="pprtop"><a class="pprbtn ghost" href="#">' + I('list') + '<span>Back</span></a><div class="pprtitle"><div class="k">' + (s.ref_code ? 'Code ' + E(s.ref_code) + ' · ' : '') + E(s.site_id || '') + ' · ' + E(s.submit_type || 'New') + (s.replaces_site_id ? ' of ' + E(s.replaces_site_id) : '') + '</div><h1>' + E(s.site_name || '(no name)') + '</h1><div class="pprsub">' + E([s.address, s.community].filter(Boolean).join(', ')) + ' ' + chip(s.status) + (restrictedOf(s) === 'Yes' ? '<span class="pprchip s-res">Restricted</span>' : '') + '</div></div><span style="flex:1"></span>' +
       '<div class="pprtopb"><button class="pprbtn" data-a="print" data-v="full">' + I('print') + '<span>Print / PDF</span></button>' + (restrictedOf(s) === 'No' ? '<button class="pprbtn ghost" data-a="print" data-v="field">' + I('print') + '<span>Field copy</span></button>' : '') +
       (can && s.status !== 'Superseded' && s.status !== 'Retired' && CP.ppe ? '<button class="pprbtn pri" data-a="edit" title="Change any field, move or add map items, fix the outline, hazmat and contacts">' + I('forms') + '<span>Edit preplan</span></button>' : '') +
       (can ? '<a class="pprbtn ghost" target="_blank" rel="noopener" href="https://survey123.arcgis.com/share/' + REVIEW_FORM + '?mode=edit&objectId=' + s.OBJECTID + '" title="Fix a field in the Survey123 review form">' + I('forms') + '<span>Survey123</span></a>' : '') + '</div></div>';
-    var meta = '<div class="pprmeta"><span>Sent ' + E(dtm(s.CreationDate)) + '</span>' + (s.prepared_by || s.prepared_unit ? '<span>by ' + E([s.prepared_by, s.prepared_unit].filter(Boolean).join(', ')) + (s.prepared_date ? ' · walked ' + E(day(s.prepared_date)) : '') + '</span>' : '') + (s.reviewer ? '<span>' + (s.status === 'Approved' ? 'Approved' : 'Reviewer') + ': ' + E(s.reviewer) + (s.reviewed_date ? ', ' + E(day(s.reviewed_date)) : '') + '</span>' : '') + (s.review_notes ? '<span class="pprnote">Notes: ' + E(s.review_notes) + '</span>' : '') + (d.old ? '<span class="pprchg">Update: changed fields are marked <b>changed</b>, with the approved value beside them. Approved version: ' + d.old.feats.length + ' map items, ' + d.old.pho.length + ' photos, ' + d.old.con.length + ' contacts, ' + d.old.haz.length + ' hazmat.</span>' : '') + '</div>';
+    var meta = '<div class="pprmeta"><span>' + (s.status === 'Assigned' ? 'Started ' : 'Sent ') + E(dtm(s.CreationDate)) + '</span>' + (s.prepared_by || s.prepared_unit ? '<span>by ' + E([s.prepared_by, s.prepared_unit].filter(Boolean).join(', ')) + (s.prepared_date ? ' · walked ' + E(day(s.prepared_date)) : '') + '</span>' : '') + (s.reviewer ? '<span>' + (s.status === 'Approved' ? 'Approved' : 'Reviewer') + ': ' + E(s.reviewer) + (s.reviewed_date ? ', ' + E(day(s.reviewed_date)) : '') + '</span>' : '') + (s.review_notes ? '<span class="pprnote">Notes: ' + E(s.review_notes) + '</span>' : '') + (d.old ? '<span class="pprchg">Update: changed fields are marked <b>changed</b>, with the approved value beside them. Approved version: ' + d.old.feats.length + ' map items, ' + d.old.pho.length + ' photos, ' + d.old.con.length + ' contacts, ' + d.old.haz.length + ' hazmat.</span>' : '') + '</div>';
     var ck = '<aside class="pprside"><div class="pprcard pprck"><h3>Review checklist <span class="pprprog"><b>' + ticked + '</b>/' + total + '</span></h3><div class="pprbar"><i style="width:' + Math.round(ticked / total * 100) + '%"></i></div>' +
       secs.map(function (sec) { return '<div class="pprcks"><div class="pprcksh">' + E(sec) + '</div>' + cks.filter(function (c) { return c.sec === sec; }).map(function (c) { var on = st[c.k] || c.st === 'na'; return '<label class="pprcki ' + c.st + (on ? ' on' : '') + '"><input type="checkbox" data-ck="' + c.k + '"' + (on ? ' checked' : '') + (c.st === 'na' || !can || !waiting ? ' disabled' : '') + '><span class="dot"></span><span><b>' + E(c.label) + '</b><small>' + E(c.det) + '</small></span></label>'; }).join('') + '</div>'; }).join('') +
       (can && waiting ? '<div class="pprdec"><label class="pprl">Review again in<select class="pprin" id="pprMonths">' + [6, 12, 24, 36].map(function (m) { return '<option value="' + m + '"' + ((s.review_months || 12) === m ? ' selected' : '') + '>' + m + ' months</option>'; }).join('') + '</select></label>' +
@@ -284,6 +327,7 @@
         (bad ? '<div class="pprhint bad">' + bad + ' red item' + (bad > 1 ? 's' : '') + ': usually a send-back.</div>' : ticked < total ? '<div class="pprhint">Tick each item as you check it. Approve asks before approving with items unticked.</div>' : '<div class="pprhint ok">Everything checked.</div>') + '</div>'
         : can && s.status === 'Approved' ? '<div class="pprdec"><button class="pprbtn ghost wide" data-a="renew">' + I('clock') + 'Reviewed again: restart the ' + (s.review_months || 12) + '-month clock</button><button class="pprbtn ghost wide" data-a="supold">' + I('refresh') + 'Supersede older approved versions</button><button class="pprbtn warn wide" data-a="retire">' + I('trash') + 'Retire (building gone / no longer needed)</button></div>'
         : '') + '</div></aside>';
+    if (s.status === 'Assigned') ck = '<aside class="pprside">' + asgPanel(d, can) + '</aside>';
     var body = '<div class="pprgrid"><div class="pprcol">' + meta +
       '<section class="pprcard"><h3>Map <span class="dim">' + d.feats.length + ' items · ' + d.fps.length + ' outline' + (d.fps.length === 1 ? '' : 's') + '</span></h3><div id="pprMap" class="pprmap"></div>' + featList(d) + '</section>' +
       pages +
@@ -293,6 +337,21 @@
       '</div>' + ck + '</div>';
     document.getElementById('pprMain').innerHTML = head + body;
     drawMap(d);
+  }
+  function crewLink(code) { return location.origin + location.pathname.replace(/preplan-review\.html.*$/, '') + 'preplan.html?start=code&pp=' + encodeURIComponent(code || ''); }
+  function crewMsg(s) { return 'Preplan assigned to you: ' + (s.site_name || '') + (s.address ? ', ' + s.address : '') + '.\nCode: ' + (s.ref_code || '(set the pin first)') + '\nOpen the Preplan Builder or the Preplans app, tap "I have a code" and enter it, or open: ' + crewLink(s.ref_code) + (s.assign_notes ? '\nNotes: ' + s.assign_notes : ''); }
+  R.crewMsg = crewMsg;
+  function asgPanel(d, can) {
+    var s = d.site;
+    return '<div class="pprcard pprasg"><h3>Assigned to a crew</h3>' +
+      '<div class="pprbigcode">' + (s.ref_code ? E(s.ref_code) : '<span class="dim">Code comes when the pin is set</span>') + '</div>' +
+      '<p class="dim">The crew opens it with this code (Preplan Builder or Preplans app → <b>I have a code</b>), finishes the walk and sends it. It comes back here under <b>Waiting for review</b>, marked as finishing this one. They see the map and building details you started, but not Knox, codes, occupant notes or contacts; those are added back when you approve.</p>' +
+      (can ? '<label class="pprl">Assigned to (crew / unit)<input class="pprin" id="pprAsgTo" maxlength="80" value="' + E(s.assigned_to || '') + '" placeholder="e.g. Engine 2, B shift"></label>' +
+        '<label class="pprl">Notes for the crew<textarea class="pprin" id="pprAsgNotes" rows="3" maxlength="300" placeholder="What to focus on, who to meet, when">' + E(s.assign_notes || '') + '</textarea></label>' +
+        '<button class="pprbtn ghost wide" data-a="asgsave">' + I('check') + 'Save crew and notes</button>' +
+        '<button class="pprbtn pri wide" data-a="asgcopy"' + (s.ref_code ? '' : ' disabled') + '>' + I('copy') + 'Copy the message for the crew</button>' +
+        '<div class="pprhint">Use <b>Edit preplan</b> (top) to set the pin, outline and anything you already know before you send the code.</div>' +
+        '<button class="pprbtn warn wide" data-a="asgcancel">' + I('trash') + 'Cancel this assignment</button>' : '') + '</div>';
   }
   function drawMap(d) {
     var el = document.getElementById('pprMap'); if (!el || !window.L) return;
@@ -312,8 +371,8 @@
 
   // ---------- decisions (same writes as the Survey123 review form, plus superseding) ----------
   async function apply(edits) {
-    var r = await A.req(SVC.review + '/applyEdits', { edits: edits.filter(function (e) { return (e.updates || []).length; }), useGlobalIds: true, rollbackOnFailure: true }, true);
-    var bad = []; (r || []).forEach(function (l) { (l.updateResults || []).forEach(function (x) { if (!x.success) bad.push((x.error && x.error.description) || 'update failed'); }); });
+    var r = await A.req(SVC.review + '/applyEdits', { edits: edits.filter(function (e) { return (e.updates || []).length || (e.adds || []).length; }), useGlobalIds: true, rollbackOnFailure: true }, true);
+    var bad = []; (r || []).forEach(function (l) { ['addResults', 'updateResults'].forEach(function (k) { (l[k] || []).forEach(function (x) { if (!x.success) bad.push((x.error && x.error.description) || 'save failed'); }); }); });
     if (bad.length) throw new Error(bad[0]);
     return r;
   }
@@ -326,7 +385,21 @@
     var id = R.ids[SVC.review];
     return TABLES.filter(function (t) { return id[t] != null && kids[t].length; }).map(function (t) { var stp = S.child[t].stamp; return { id: id[t], updates: kids[t].map(function (k) { var a = { GlobalID: k.attributes.GlobalID }; a[stp[0]] = status; if (restricted) a[stp[1]] = restricted; return { attributes: a }; }) }; });
   }
-  function merge(edits) { var by = {}; edits.forEach(function (e) { (by[e.id] = by[e.id] || { id: e.id, updates: [] }).updates = by[e.id].updates.concat(e.updates); }); return Object.keys(by).map(function (k) { return by[k]; }); }
+  function merge(edits) { var by = {}; edits.forEach(function (e) { var b = (by[e.id] = by[e.id] || { id: e.id, updates: [], adds: [] }); b.updates = b.updates.concat(e.updates || []); b.adds = b.adds.concat(e.adds || []); }); return Object.keys(by).map(function (k) { var b = by[k]; if (!b.adds.length) delete b.adds; return b; }); }
+  function newGid() { var c = window.crypto, u = c && c.randomUUID ? c.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (ch) { var r = Math.random() * 16 | 0; return (ch === 'x' ? r : (r & 3 | 8)).toString(16); }); return '{' + u.toUpperCase() + '}'; }
+  // A crew's preplan that finishes an assignment: approving it retires the assignment (Superseded) and brings back what the crew
+  // never saw (Knox location, gate code, occupant notes, contacts, Knox and other sensitive map items), unless the crew added them.
+  R.carryOver = function (d, a, site, ids) {
+    var edits = [], gid = d.site.GlobalID, rs = restrictedOf(Object.assign({}, d.site, site));
+    ['knox_location', 'gate_code', 'occupant_notes'].forEach(function (k) { if (!d.site[k] && a.site[k]) site[k] = a.site[k]; });
+    var stamp = function (t, at) { var sp = S.child[t].stamp; at[sp[0]] = 'Approved'; at[sp[1]] = rs; at.parentglobalid = gid; at.GlobalID = newGid(); return at; };
+    var pick = function (o, keys) { var r = {}; keys.forEach(function (k) { if (o[k] != null) r[k] = o[k]; }); return r; };
+    var cons = a.con.filter(function (c) { return !d.con.some(function (x) { return String(x.contact_name || '').toLowerCase() === String(c.contact_name || '').toLowerCase() && String(x.contact_phone || '') === String(c.contact_phone || ''); }); });
+    if (cons.length && ids.Preplan_Contacts != null) edits.push({ id: ids.Preplan_Contacts, adds: cons.map(function (c) { return { attributes: stamp('Preplan_Contacts', pick(c, Object.keys(S.child.Preplan_Contacts.f))) }; }) });
+    var sens = a.feats.filter(function (f) { return (f.feature_type === 'knox' || f.feat_sensitive === 'Yes') && f._ll && !d.feats.some(function (x) { return x.feature_type === f.feature_type && meters(x._ll, f._ll) < 4; }); });
+    if (sens.length && ids.Preplan_Features != null) edits.push({ id: ids.Preplan_Features, adds: sens.map(function (f) { return { attributes: stamp('Preplan_Features', pick(f, Object.keys(S.child.Preplan_Features.f))), geometry: { x: f._ll[1], y: f._ll[0], spatialReference: { wkid: 4326 } } }; }) });
+    return { edits: edits, cons: cons.length, feats: sens.length };
+  };
   async function decide(status, notes, extra) {
     var d = R.cur, s = d.site, id = R.ids[SVC.review], site = { GlobalID: s.GlobalID, status: status, reviewer: me() };
     if (notes != null) site.review_notes = String(notes).slice(0, 1000);
@@ -336,8 +409,16 @@
     if (status === 'Approved' || status === 'Retired' || status === 'Needs Changes') edits = edits.concat(stampEdits(await kidsOf([s.GlobalID]), status, restrictedOf(s)));
     if (status === 'Approved') {
       var key = String(site.site_id || s.site_id || '').toUpperCase(), rep = String(s.replaces_site_id || '').toUpperCase();
-      var olds = R.list.filter(function (o) { var k = String(o.site_id || '').toUpperCase(); return o.status === 'Approved' && gk(o.GlobalID) !== gk(s.GlobalID) && k && (k === key || k === rep); });
-      if (rep && !site.site_id && olds.length && key !== rep) site.site_id = s.replaces_site_id; // an update keeps the preplan's ID
+      var olds = R.list.filter(function (o) { var k = String(o.site_id || '').toUpperCase(), oc = String(o.ref_code || '').toUpperCase(); return o.status === 'Approved' && gk(o.GlobalID) !== gk(s.GlobalID) && ((k && (k === key || k === rep)) || (oc && oc === rep)); });
+      if (rep && olds.length && String(olds[0].site_id || '').toUpperCase() !== key) site.site_id = olds[0].site_id; // an update keeps the preplan's ID (also when the crew typed its code)
+      if (olds.length && olds[0].ref_code && R.fld && R.fld.ref_code) site.ref_code = olds[0].ref_code;
+      var asgs = R.list.filter(function (o) { return o.status === 'Assigned' && gk(o.GlobalID) !== gk(s.GlobalID) && String(o.site_id || '').toUpperCase() === key; });
+      for (var ao of asgs) {
+        var ad = await fetchSite(ao.GlobalID, SVC.review), co = R.carryOver(d, ad, site, id);
+        edits = edits.concat(co.edits); edits[0].updates.push({ attributes: { GlobalID: ao.GlobalID, status: 'Superseded' } });
+        edits = edits.concat(stampEdits(await kidsOf([ao.GlobalID]), 'Superseded'));
+        if (ao.ref_code && R.fld && R.fld.ref_code) site.ref_code = ao.ref_code;
+      }
       if (olds.length) { sup = olds.length; olds.forEach(function (o) { edits[0].updates.push({ attributes: { GlobalID: o.GlobalID, status: 'Superseded' } }); }); edits = edits.concat(stampEdits(await kidsOf(olds.map(function (o) { return o.GlobalID; })), 'Superseded')); }
     }
     await apply(merge(edits));
@@ -369,9 +450,36 @@
       var bad = checks(d).filter(function (c) { return c.st === 'bad'; });
       return U.confirm('Approve this preplan?', (left.length ? '<b>' + left.length + ' item' + (left.length > 1 ? 's are' : ' is') + ' not ticked:</b><br>' + left.map(function (c) { return '· ' + E(c.label); }).join('<br>') + '<br><br>' : '') + (bad.length ? '<b class="pprred">' + bad.length + ' red item' + (bad.length > 1 ? 's' : '') + '.</b> ' : '') + 'Approving puts it on the field maps and the Command Board right away' + (restrictedOf(d.site) === 'Yes' ? ' (restricted: Protected map and Command+ only)' : '') + '.' + (d.old ? ' The approved version it updates becomes Superseded.' : ''), left.length ? 'Approve anyway' : 'Approve', go, !!left.length);
     }
+    if (a === 'startpp') return startPreplan();
+    if (a === 'asgsave') { var to = (document.getElementById('pprAsgTo') || {}).value || '', nn = (document.getElementById('pprAsgNotes') || {}).value || ''; return run('Saving…', function () { return apply([{ id: R.ids[SVC.review].Preplan_Sites, updates: [{ attributes: { GlobalID: d.site.GlobalID, assigned_to: to.trim().slice(0, 80) || null, assign_notes: nn.trim().slice(0, 300) || null } }] }]); }, 'Saved.'); }
+    if (a === 'asgcopy') { var msg = crewMsg(d.site); try { navigator.clipboard.writeText(msg); U.toast('Copied. Paste it into a text, Teams or email to the crew.', 'ok', 5000); } catch (e) { U.modal('Message for the crew', '<textarea class="pprin" rows="6" readonly>' + E(msg) + '</textarea>', [{ label: 'Close', cls: 'pri' }]); } return; }
+    if (a === 'asgcancel') return U.confirm('Cancel this assignment?', 'The crew\'s code stops working. The record stays in ArcGIS as Retired.', 'Cancel assignment', function () { run('Cancelling…', function () { return decide('Retired', d.site.review_notes || null); }, 'Assignment cancelled.'); }, true);
     if (a === 'renew') return run('Saving…', function () { return apply([{ id: R.ids[SVC.review].Preplan_Sites, updates: [{ attributes: { GlobalID: d.site.GlobalID, reviewed_date: Date.now(), reviewer: me() } }] }]); }, 'Review date restarted.');
     if (a === 'supold') return run('Checking…', function () { return decide('Approved', d.site.review_notes || null, { reviewed_date: d.site.reviewed_date, reviewer: d.site.reviewer, review_months: d.site.review_months }); }, null, function (sup) { U.toast(sup ? sup + ' older version' + (sup > 1 ? 's' : '') + ' superseded.' : 'No older approved version of this preplan ID.', 'ok', 5000); });
     if (a === 'retire') return U.confirm('Retire this preplan?', 'It comes off the field maps and the Command Board. The record stays in ArcGIS (status Retired).', 'Retire', function () { run('Retiring…', function () { return decide('Retired', d.site.review_notes || null); }, 'Retired.'); }, true);
+  }
+  // ---------- start a preplan and hand it to a crew ----------
+  var GEO = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer';
+  function newSiteId() { var d = new Date(), h = ''; for (var k = 0; k < 4; k++) h += (Math.random() * 16 | 0).toString(16); return 'PP-' + String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, '0') + '-' + h; }
+  function startPreplan() {
+    if (!R.fld || !R.fld.assigned_to || !R.fld.ref_code) { U.toast('Assignments aren\'t set up in ArcGIS yet: run EM Ops → Setup → Fire preplans → Check and repair once.', 'err', 9000); return; }
+    U.modal('Start a preplan', '<label class="pprl">Building or business name<input class="pprin" id="pprSN" maxlength="120" placeholder="e.g. Daleville Hardware"></label><label class="pprl">Street address, as dispatch would say it<input class="pprin" id="pprSA" maxlength="160" placeholder="e.g. 123 Roanoke Rd, Daleville"></label><label class="pprl">Assign to (crew / unit)<input class="pprin" id="pprST" maxlength="80" placeholder="e.g. Engine 2, B shift (you can add this later)"></label><label class="pprl">Notes for the crew<textarea class="pprin" id="pprSO" rows="3" maxlength="300"></textarea></label><p class="dim">It gets a preplan code from the fire district, the year and the street number. You can then set the pin, outline and anything you know, and send the crew the code.</p>',
+      [{ label: 'Cancel', cls: 'ghost' }, { label: 'Start', cls: 'pri', fn: function (bg) {
+        var v = function (id) { return (bg.querySelector('#' + id).value || '').trim(); }, n = v('pprSN'), ad = v('pprSA');
+        if (!n) { U.toast('Give the building a name.', 'err'); return false; }
+        (async function () {
+          wait('Starting the preplan…');
+          try {
+            var ll = null; if (ad) { try { var g = await fetch(GEO + '/findAddressCandidates?' + new URLSearchParams({ f: 'json', countryCode: 'USA', location: '-79.85,37.55', SingleLine: ad, maxLocations: 1 })).then(function (r) { return r.json(); }); var c = (g.candidates || [])[0]; if (c && c.score >= 80) ll = [+c.location.y.toFixed(6), +c.location.x.toFixed(6)]; } catch (e) {} }
+            var gid = newGid(), at = { GlobalID: gid, site_id: newSiteId(), submit_type: 'New', status: 'Assigned', site_name: n, address: ad || null, assigned_to: v('pprST') || null, assign_notes: v('pprSO') || null, target_hazard: 'No', restricted: 'No', prepared_by: me(), prepared_date: Date.now(), reviewer: me() };
+            var add = { attributes: at }; if (ll) add.geometry = { x: ll[1], y: ll[0], spatialReference: { wkid: 4326 } };
+            var r = await A.req(SVC.review + '/applyEdits', { edits: [{ id: R.ids[SVC.review].Preplan_Sites, adds: [add] }], useGlobalIds: true, rollbackOnFailure: true }, true);
+            var ok = (r || []).some(function (l) { return (l.addResults || []).some(function (x) { return x.success; }); }); if (!ok) throw new Error('ArcGIS did not take the new preplan');
+            await load(); done(); R.cur = null; location.hash = 'open/' + gq(gid);
+            setTimeout(function () { if (R.cur && CP.ppe) { CP.ppe.start(); U.toast(ll ? 'Started. Drag the pin onto the front door, add what you know, Save, then copy the message for the crew.' : 'Started. Set the pin on the front door (the code needs it), add what you know, Save, then copy the message for the crew.', 'ok', 9000); } }, 900);
+          } catch (e) { done(); U.toast('Not started: ' + E(e.message), 'err', 8000); }
+        })();
+      } }]);
   }
   async function run(msg, fn, ok, after) {
     wait(msg);
@@ -429,7 +537,7 @@
     var stamp = s.status === 'Approved' ? 'APPROVED ' + day(s.reviewed_date) + (s.reviewer ? ' · ' + s.reviewer : '') : 'NOT APPROVED · ' + String(s.status || '').toUpperCase() + ' · DRAFT';
     var keyLoc = [['FDC', s.fdc_location], ['Sprinkler riser', s.riser_location], ['Alarm panel', s.facp_location]].concat(field ? [] : [['Knox box', s.knox_location], ['Gate / door code', s.gate_code]]);
     var foot = '<div class="pfoot"><span>Botetourt County Fire &amp; EMS · Fire Preplan ' + E(s.site_id || '') + '</span><span>' + (field ? 'FIELD COPY: no Knox, codes, contacts or photos' : 'PROTECTED: contains Knox, codes and contacts. Don\'t post or share outside the department.') + '</span><span>Printed ' + E(dtm(Date.now())) + (due ? ' · review due ' + E(due) : '') + '</span></div>';
-    var hdr = function (sub) { return '<div class="phead"><img src="patch.png" alt=""><div class="pht"><div class="k">Botetourt County Fire &amp; EMS · Fire Preplan</div><h1>' + E(s.site_name || '') + '</h1><div class="pa">' + E([s.address, s.community].filter(Boolean).join(', ')) + (s.first_due ? ' · First due ' + E(s.first_due) : '') + '</div></div><div class="pid"><b>' + E(s.site_id || '') + '</b><span class="' + (s.status === 'Approved' ? 'ok' : 'bad') + '">' + E(stamp) + '</span>' + (sub ? '<i>' + E(sub) + '</i>' : '') + '</div></div><div class="pband"><i></i><i></i></div>'; };
+    var hdr = function (sub) { return '<div class="phead"><img src="patch.png" alt=""><div class="pht"><div class="k">Botetourt County Fire &amp; EMS · Fire Preplan</div><h1>' + E(s.site_name || '') + '</h1><div class="pa">' + E([s.address, s.community].filter(Boolean).join(', ')) + (s.first_due ? ' · First due ' + E(s.first_due) : '') + '</div></div><div class="pid"><b>' + E(s.ref_code || s.site_id || '') + '</b>' + (s.ref_code ? '<small>' + E(s.site_id || '') + '</small>' : '') + '<span class="' + (s.status === 'Approved' ? 'ok' : 'bad') + '">' + E(stamp) + '</span>' + (sub ? '<i>' + E(sub) + '</i>' : '') + '</div></div><div class="pband"><i></i><i></i></div>'; };
     var p1 = '<section class="ppage">' + hdr(field ? 'Field copy' : 'Full preplan') +
       '<div class="pfacts">' + fact('Occupancy', s.occupancy + (s.occupancy_detail ? ' · ' + s.occupancy_detail : '')) + fact('Construction', s.construction) + fact('Roof', [s.roof, s.roof_struct].filter(has).join(' · ')) + fact('Stories', [s.stories_above && s.stories_above + ' above', s.stories_below && s.stories_below + ' below'].filter(Boolean).join(', ')) + fact('Square feet', (s.total_sqft || s.footprint_sqft) && (s.total_sqft || s.footprint_sqft).toLocaleString()) + fact('Fire flow', s.fire_flow_gpm && s.fire_flow_gpm.toLocaleString() + ' gpm') + fact('Sprinkler', s.sprinkler + (s.sprinkler_type && /Full|Partial/.test(s.sprinkler) ? ' · ' + s.sprinkler_type : '')) + fact('Standpipe', s.standpipe) + fact('Alarm', s.alarm) + fact('Water', s.water_supply) + fact('Occupants', [s.occ_day && s.occ_day + ' day', s.occ_night && s.occ_night + ' night'].filter(Boolean).join(' / ')) + fact('Target hazard', s.target_hazard === 'Yes' ? 'Yes' : '') + '</div>' +
       (siteMap || '<div class="pempty">No map location on this preplan.</div>') + '<div class="plegend">' + legend(d, o) + '<span><i class="pfp"></i>Building outline</span><span><i class="ppin"></i>Preplan pin</span></div>' +

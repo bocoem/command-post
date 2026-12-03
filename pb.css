@@ -77,3 +77,5 @@ body.pbfit .cbmaphost{min-height:0}
 /* inside the Fire Preplans Experience Builder app: its header carries the branding */
 .pbframed .pbhead .cbbadge,.pbframed .pbhead .cblock{display:none}
 .pbframed .pbhead{min-height:0;padding-top:6px;padding-bottom:6px}
+/* an assigned preplan (opened with a code) */
+.pbasg{margin:0 0 10px;padding:9px 14px;border:1px solid var(--gold,#FDB833);border-radius:12px;background:rgba(253,184,51,.08);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.pbasg b{color:var(--gold,#FDB833);font-family:'Barlow Condensed',sans-serif;letter-spacing:.5px;text-transform:uppercase}.pbasg span{flex-basis:100%;color:#c9d3de}

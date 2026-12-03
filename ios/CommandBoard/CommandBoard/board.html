@@ -6618,7 +6618,7 @@ window.CP = window.CP || {};
     var hz = [], yes = function (v) { return v === 'Yes'; };
     if (yes(s.solar_pv)) hz.push('solar PV'); if (yes(s.ess_battery)) hz.push('battery storage'); if (yes(s.hazmat) || d.haz.length) hz.push('hazmat on site' + (d.haz.length ? ' (' + d.haz.map(function (x) { return x.material; }).slice(0, 4).join(', ') + ')' : ''));
     if (/truss|I-joist|bar joist/i.test(s.roof_struct || '')) hz.push(s.roof_struct.toLowerCase());
-    X.commit('Preplan ' + (s.site_id || '') + ' loaded (' + (s.site_name || '') + (s.reviewed_date ? ', approved ' + when(s.reviewed_date) : '') + '): ' + n + ' map symbol' + (n === 1 ? '' : 's') + (sidesSet.length ? ', sides ' + sidesSet.sort().join('') : '') + (d.off ? ' · from the offline copy' : ''), 'Event');
+    X.commit('Preplan ' + (s.ref_code || s.site_id || '') + ' loaded (' + (s.site_name || '') + (s.reviewed_date ? ', approved ' + when(s.reviewed_date) : '') + '): ' + n + ' map symbol' + (n === 1 ? '' : 's') + (sidesSet.length ? ', sides ' + sidesSet.sort().join('') : '') + (d.off ? ' · from the offline copy' : ''), 'Event');
     if (hz.length || s.tactical_notes) X.commit('Preplan hazards: ' + (hz.join('; ') || 'none listed') + (s.tactical_notes ? ' · First due: ' + String(s.tactical_notes).slice(0, 300) : ''), 'Safety', true);
     U.toast('Preplan loaded: ' + n + ' symbols' + (sidesSet.length ? ' and sides ' + sidesSet.join('') : '') + (miss ? ' (' + miss + ' without a location skipped)' : ''), 'ok', 6000);
     PP.cur = d; PP.fitPending = true; X.render();
@@ -6634,7 +6634,7 @@ window.CP = window.CP || {};
   function factsHtml(d) {
     var s = d.site, sp = [s.sprinkler, s.sprinkler_type].filter(Boolean).join(' · '), rs = reviewState(s);
     var h = '<div class="ppfacts">' + (d.off ? '<div class="warnbox">Offline copy: Knox box, codes, contacts and photos are not stored on the tablet.</div>' : '') +
-      '<div class="pphead"><b>' + E(s.site_name || '') + '</b><span>' + E(s.address || '') + '</span><em>' + E(s.site_id || '') + (s.target_hazard === 'Yes' ? ' · TARGET HAZARD' : '') + '</em></div>' +
+      '<div class="pphead"><b>' + E(s.site_name || '') + '</b><span>' + E(s.address || '') + '</span><em>' + E(s.ref_code || s.site_id || '') + (s.target_hazard === 'Yes' ? ' · TARGET HAZARD' : '') + '</em></div>' +
       (s.tactical_notes ? '<div class="ppnote"><b>First-due considerations</b>' + E(s.tactical_notes) + '</div>' : '') +
       (s.hazard_notes ? '<div class="ppnote red"><b>Special hazards</b>' + E(s.hazard_notes) + '</div>' : '') +
       '<table class="pptab">' + row('Occupancy', [s.occupancy, s.occupancy_detail].filter(Boolean).join(' · ')) + row('Construction', s.construction) + row('Roof', [s.roof, s.roof_struct].filter(Boolean).join(' · ')) +
@@ -6650,7 +6650,7 @@ window.CP = window.CP || {};
     if (d.photos.length) h += '<h4>Photos</h4><div class="ppphotos">' + d.photos.map(function (p) { return '<a href="' + E(p.url) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + E(p.url) + '" alt=""><span>' + E([p.view, p.caption].filter(Boolean).join(' · ')) + '</span></a>'; }).join('') + '</div>';
     if (!d.off) {
       var web = (location.protocol === 'https:' || location.protocol === 'http:') && !/^(localhost|127\.)/.test(location.hostname) && !window.webkit ? location.origin + location.pathname.replace(/[^\/]*$/, '') : 'https://beacon-web.dmurray-5fa.workers.dev/';
-      var uq = new URLSearchParams({ start: 'update', id: s.site_id || '', name: s.site_name || '', addr: s.address || '' }).toString();
+      var uq = new URLSearchParams({ start: 'update', id: s.ref_code || s.site_id || '', name: s.site_name || '', addr: s.address || '' }).toString();
       h += '<p class="ppacts" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px"><a class="btn sm ghost" href="' + E(web + 'preplan.html?' + uq) + '" target="_blank" rel="noopener">Something changed? Start an update</a>' +
         (s.GlobalID ? '<a class="btn sm ghost" href="' + E(web + 'preplan-review.html#print/' + String(s.GlobalID).replace(/[^0-9A-Fa-f{}-]/g, '') + '/full') + '" target="_blank" rel="noopener">Print / PDF</a>' : '') + '</p>' +
         '<p class="dim" style="font-size:12px;margin-top:4px">The update opens the Preplan Builder with this preplan\'s ID filled in (no sign-in). Print opens Preplan Review (county ArcGIS sign-in, preplan groups). Or use the <a href="https://survey123.arcgis.com/share/392daad970a74319a4114381d717d0bb" target="_blank" rel="noopener">Survey123 crew form</a>.</p>';
