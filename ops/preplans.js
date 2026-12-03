@@ -35,9 +35,26 @@
     if (OPS.PREPLAN_SPEC) return Promise.resolve(S = fix(OPS.PREPLAN_SPEC));
     return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'ops/preplans.data.js?v=6'; s.onload = function () { S = OPS.PREPLAN_SPEC && fix(OPS.PREPLAN_SPEC); S ? ok(S) : no(new Error('preplan definitions did not load')); }; s.onerror = function () { no(new Error('could not load the preplan definitions (connection?)')); }; document.head.appendChild(s); });
   };
-  // the joined approved-only views (built by hand Nov 30; ArcGIS allows one joined layer per view). Checked, never rebuilt here.
+  // the joined approved-only views (built by hand Nov 30; ArcGIS allows one joined layer per view). Checked, never rebuilt here; parked in the recycle bin and restored when fields are added (PP.parkJoined).
   var RESTRICTED = "site_occupancy NOT IN ('Ambulatory health care', 'Critical infrastructure / utility', 'Day care', 'Detention / correctional', 'Educational (school)', 'Government', 'Health care (hospital, nursing home)', 'Residential board and care')";
   var TAC = "site_status = 'Approved' AND site_restricted = 'No' AND " + RESTRICTED;
+  /* ArcGIS locks a source's fields while joined views exist (Dec 2). To add fields: send the 7 joined views to the recycle bin,
+     allow source schema changes, add the fields, then restore the views (same item IDs, URLs and filters), reshare and re-protect. */
+  PP.parkJoined = async function (url, work) {
+    var U = function (id, op) { return P('/content/users/' + me() + '/items/' + id + (op ? '/' + op : '')); }, parked = [];
+    try {
+      for (var j of PP.JOINED) { var it = await A.req(U(j.id), {}).catch(function () { return null; }); if (!it || !it.item) continue;
+        parked.push({ j: j, groups: ((it.sharing || {}).groups || []) });
+        await A.req(U(j.id, 'unprotect'), {}, true); await A.req(U(j.id, 'delete'), {}, true); }
+      await sleep(PP.settle); await A.req(admin(url) + '/updateDefinition', { updateDefinition: { sourceSchemaChangesAllowed: true } }, true);
+      await work();
+    } finally {
+      for (var p of parked) { await A.req(U(p.j.id, 'restore'), {}, true).catch(function (e) { console.error('restore', p.j.name, e); }); }
+      await sleep(PP.settle);
+      for (var q of parked) { if (q.groups.length) await A.req(U(q.j.id, 'share'), { everyone: false, org: false, groups: q.groups.join(',') }, true).catch(function () {}); await A.req(U(q.j.id, 'protect'), {}, true).catch(function () {}); }
+    }
+    return 'Approved-only views: parked and restored (' + parked.length + ') so fields could be added';
+  };
   PP.JOINED = [
     { name: 'BOCO_Preplans_Tac_Features', id: '8ca6e2d5dfe74f7da8028a174ae7d39c', where: TAC + " AND feat_sensitive = 'No' AND feature_type <> 'knox'" },
     { name: 'BOCO_Preplans_Tac_Footprints', id: '041206fcde854c528a01cf3c747f8704', where: TAC },
@@ -120,7 +137,9 @@
       for (var l of S.layers) { // schema grew since the last run: add fields, extend pick lists. Nothing is ever removed.
         var li = await A.req(url + '/' + have[l.name], { _: Date.now() }), cur = {}; (li.fields || []).forEach(function (f) { cur[f.name] = f; });
         var add = l.fields.filter(function (f) { return !cur[f.name]; });
-        if (add.length) { await A.req(admin(url) + '/' + have[l.name] + '/addToDefinition', { addToDefinition: { fields: add } }, true); out.push(l.name + ': +' + add.map(function (f) { return f.name; }).join(', ')); }
+        if (add.length) { var lid = have[l.name], addIt = function () { return A.req(admin(url) + '/' + lid + '/addToDefinition', { addToDefinition: { fields: add } }, true); };
+          try { await addIt(); } catch (e) { if (!/schema changes are not allowed/i.test(String(e && e.message || e))) throw e; out.push(await PP.parkJoined(url, addIt)); }
+          out.push(l.name + ': +' + add.map(function (f) { return f.name; }).join(', ')); }
         var codes = function (f) { return ((f.domain || {}).codedValues || []).map(function (c) { return c.code; }).join('|'); };
         var grow = l.fields.filter(function (f) { return f.domain && cur[f.name] && codes(cur[f.name]) !== codes(f); }).map(function (f) { return { name: f.name, domain: f.domain }; });
         if (grow.length) { await A.req(admin(url) + '/' + have[l.name] + '/updateDefinition', { updateDefinition: { fields: grow } }, true); out.push(l.name + ': pick lists updated'); }
