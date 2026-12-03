@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 4 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 5 };
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
@@ -144,6 +144,7 @@
     SIZES.forEach(function (S) { X.BARS[S].forEach(function (k) { add('widget', 'bar.' + S + '.' + k); }); });
     add('page', 'home'); SIZES.forEach(function (S) { add('layout', 'home.' + S); });
     add('widget', 'home.title'); add('widget', 'home.scroll'); add('layout', 'home.scroll');
+    add('widget', 'fg.sb'); add('layout', 'fg.sbA'); add('layout', 'fg.sbB'); add('widget', 'fg.head');
     ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.s'); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
     X.plan(cat).forEach(function (p) {
       var a = p.area.k;
@@ -229,6 +230,7 @@
     Object.keys(mine).forEach(function (id) { var coll = KINDS[mine[id]]; if (cfg[coll]) delete cfg[coll][id]; });
     // header: our bar cells out, recorded sizes back
     var sv = m.saved || {};
+    Object.keys(sv.objs || {}).forEach(function (coll) { Object.keys(sv.objs[coll]).forEach(function (oid) { if (cfg[coll]) cfg[coll][oid] = clone(sv.objs[coll][oid]); }); });
     Object.keys(sv.cells || {}).forEach(function (lid) {
       var L = cfg.layouts[lid]; if (!L) return;
       Object.keys(L.content || {}).forEach(function (k) { if (mine[L.content[k].widgetId] === 'widget') { delete L.content[k]; if (L.order) L.order = L.order.filter(function (o) { return o !== k; }); } });
@@ -256,7 +258,7 @@
     var pageOf = function (k) { return k === 'guide' ? home : k === 'home' ? id('page', 'home') : id('page', k); };
     var barLabel = function (k) { return k === 'guide' ? 'GUIDE' : k === 'home' ? X.HOME.bar : X.AREAS.filter(function (a) { return a.k === k; })[0].bar; };
     var barTip = function (k) { return k === 'guide' ? 'Guide: the Field Guide (home)' : k === 'home' ? 'All of BEACON: every area on one page' : (function (a) { return a.page + ': ' + a.d; })(X.AREAS.filter(function (a) { return a.k === k; })[0]); };
-    var saved = { height: clone(cfg.header.height || {}), cells: {}, visible: {} };
+    var saved = { height: clone(cfg.header.height || {}), cells: {}, visible: {}, objs: { layouts: {}, widgets: {} } };
 
     // 1. the BEACON bar: a row of buttons under the header art, on every page
     var done = {};
@@ -363,6 +365,44 @@
     put('layouts', fixed(id('layout', 'home.SMALL'), [cell(scroll, { left: '0%', top: '0%', width: '100%', height: '100%' })]));
     var hp = id('page', 'home');
     cfg.pages[hp] = { id: hp, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', 'home.LARGE'), MEDIUM: id('layout', 'home.MEDIUM'), SMALL: id('layout', 'home.SMALL') }, isDefault: false, isVisible: true, label: X.HOME.page, header: true, footer: false, bodyBackground: { color: K.deep, fillType: 'fill' } }; used[hp] = 1;
+
+    // 3b. the Field Guide page gets the same left menu as the area pages (Daniel: "make it all the same"): its guide menu
+    //     column goes into a Sidebar widget that can be hidden, with the same title block, padding, headings and list look.
+    //     Only the layout and the menu's look change (recorded in saved.objs and put back by Remove); the guide pages don't.
+    (function () {
+      var hp0 = cfg.pages[home], lid = hp0 && hp0.layout && hp0.layout.LARGE, HL = lid && L[lid];
+      if (!HL || HL.type !== 'FIXED') return;
+      var cells = Object.keys(HL.content).map(function (k) { return HL.content[k]; });
+      var secCell = cells.filter(function (c) { return c.type === 'SECTION'; })[0];
+      var colCell = cells.filter(function (c) { return c.type === 'WIDGET' && W[c.widgetId] && W[c.widgetId].uri === 'widgets/layout/column/'; })[0];
+      if (!secCell || !colCell || cells.length !== 2) return; // not the shape we know: leave it alone
+      var col = W[colCell.widgetId], ilid = col.layouts && col.layouts.DEFAULT && col.layouts.DEFAULT.LARGE, IL = ilid && L[ilid];
+      if (!IL || IL.type !== 'COLUMN') return;
+      var keep = function (coll, oid) { if (!saved.objs[coll][oid]) saved.objs[coll][oid] = clone(cfg[coll][oid]); };
+      keep('layouts', lid); keep('layouts', ilid); keep('widgets', col.id);
+      // title block on top, then the guide's own headings and lists in the hub's look
+      var head = put('widgets', wText(id('widget', 'fg.head'), 'Hub · Field Guide · heading', eyebrow('BEACON · Field Guide') + title('Field Guide', 22) + body('Who are you, lifeline guides, quick cards and checklists.', 12)));
+      var nk = String(Object.keys(IL.content).reduce(function (n, k) { return Math.max(n, +k || 0); }, 0) + 1);
+      IL.content[nk] = { type: 'WIDGET', widgetId: head, bbox: { height: '104px' } };
+      IL.order = [nk].concat((IL.order || Object.keys(IL.content)).filter(function (k) { return k !== nk; }));
+      IL.setting = { space: 2, padding: { number: [14, 14, 14, 14], unit: 'px' }, justifyContent: 'flex-start' };
+      col.style = { background: { color: K.navy, fillType: 'fill' } };
+      IL.order.forEach(function (k) {
+        var c = IL.content[k], w = c && W[c.widgetId]; if (!w || w.id === head) return;
+        if (w.uri === 'widgets/common/text/') {
+          var t = String((w.config && w.config.text) || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+          if (t && t.length < 40) { keep('widgets', w.id); w.config.text = '<p><strong style="color: rgb(169, 184, 200); font-size: 10px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>'; c.bbox = Object.assign({}, c.bbox, { height: '34px' }); }
+        } else if (w.uri === 'widgets/common/navigator/' && w.config && w.config.display && w.config.display.vertical) {
+          keep('widgets', w.id);
+          w.config.display.variant = { root: { bg: K.navy }, item: { default: { size: '13px', color: K.ink, borderRadius: '6px' }, hover: { bg: K.panel, color: '#ffffff', borderRadius: '6px' }, active: { bg: K.panel2, color: K.gold, bold: true, size: '13px', borderRadius: '6px' } } };
+          var n = (w.config.data && w.config.data.views || []).length; if (n) c.bbox = Object.assign({}, c.bbox, { height: (n * 33 + 4) + 'px' });
+        }
+      });
+      put('layouts', fixed(id('layout', 'fg.sbA'), [cell(col.id, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      put('layouts', fixed(id('layout', 'fg.sbB'), [scell(secCell.sectionId, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      var sb = put('widgets', wSidebar(id('widget', 'fg.sb'), 'Hub · Field Guide · sidebar (can be hidden)', id('layout', 'fg.sbA'), id('layout', 'fg.sbB'), '300px'));
+      HL.content = { '0': cell(sb, { left: '0px', top: '0px', width: '100%', height: '100%' }) }; HL.order = ['0'];
+    })();
 
     // 4. the menu: new pages after the guide folders; the five old pages the hub replaces come off the menu (kept)
     var ps = cfg.pageStructure = cfg.pageStructure || [], at = -1;

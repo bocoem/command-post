@@ -71,9 +71,13 @@ function suite(name, cfg0, full) {
   if (fresh.length) console.log(fresh.slice(0, 8));
   ok(!fresh.length, name + ': no new dangling references (' + fresh.length + ')');
   // every original object is still there, untouched, except the recorded changes
-  ['widgets', 'views', 'sections', 'dialogs', 'dataSources'].forEach(c => ok(Object.keys(cfg0[c] || {}).every(k => same(cfg0[c][k], out[c][k])), name + ': original ' + c + ' untouched'));
+  const so = (X.manifest(out).saved.objs) || { layouts: {}, widgets: {} };
+  ['widgets', 'views', 'sections', 'dialogs', 'dataSources'].forEach(c => ok(Object.keys(cfg0[c] || {}).every(k => (so[c] && so[c][k]) || same(cfg0[c][k], out[c][k])), name + ': original ' + c + ' untouched (apart from the recorded Field Guide menu)'));
   const hl = Object.values(cfg0.header.layout);
-  ok(Object.keys(cfg0.layouts).every(k => hl.indexOf(k) >= 0 || same(cfg0.layouts[k], out.layouts[k])), name + ': only the header layouts changed');
+  ok(Object.keys(cfg0.layouts).every(k => hl.indexOf(k) >= 0 || so.layouts[k] || same(cfg0.layouts[k], out.layouts[k])), name + ': only the header and recorded Field Guide menu layouts changed');
+  ok(Object.keys(so.widgets).every(k => /navigator|text|column/.test(cfg0.widgets[k].uri)) && Object.keys(so.widgets).every(k => same(so.widgets[k], cfg0.widgets[k])), name + ': recorded Field Guide pieces are the originals');
+  { const hp = Object.values(out.pages).find(p => p.isDefault), H = out.layouts[hp.layout.LARGE], c0 = Object.values(H.content);
+    if (so.layouts[hp.layout.LARGE]) ok(c0.length === 1 && out.widgets[c0[0].widgetId].uri === 'widgets/layout/sidebar/' && Object.values(out.layouts[out.widgets[c0[0].widgetId].layouts.SECOND.LARGE].content)[0].type === 'SECTION', name + ': Field Guide menu is in a sidebar that can be hidden, guide section beside it'); }
   ok(Object.keys(cfg0.pages).every(k => same(Object.assign({}, cfg0.pages[k], { isVisible: 0 }), Object.assign({}, out.pages[k], { isVisible: 0 }))), name + ': original pages changed only in menu visibility');
   // header
   ['LARGE', 'MEDIUM', 'SMALL'].forEach(S => {
