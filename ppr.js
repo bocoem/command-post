@@ -1,6 +1,7 @@
 /* FIRE PREPLANS — Preplan Review (preplan-review.html)
    For approvers (BOCO Role – Preplans (Review)): the queue, the whole preplan on one screen (map, every field, hazmat,
    contacts, photos, what changed since the approved version), a review checklist, and Approve / Send back / Retire.
+   Approvers can also edit any part of a preplan (fields, pin, map items, outlines, hazmat, contacts, photo captions): ppe.js.
    For chiefs and ICs (BOCO Role – Preplans (Protected)): the approved library, read only.
    Everyone with access: a printable preplan with an embedded map (Print → Save as PDF), full or field copy.
    All data stays in ArcGIS (BOCO_Preplans_Review / _Protected views). Approval writes the same things the Survey123
@@ -108,6 +109,7 @@
   }
   function route() {
     if (!R.mode) return;
+    if (CP.ppe && CP.ppe.on) { if (CP.ppe.leaving()) { history.pushState(null, '', '#open/' + gq(R.cur.site.GlobalID)); return; } CP.ppe.stop(); }
     document.title = 'Preplan Review · Botetourt County Fire & EMS';
     var h = location.hash.replace(/^#/, '');
     if (/^hy(\/|$)/.test(h) && CP.hyr) { document.body.classList.remove('pprprinting'); nav(); return CP.hyr.route(h); }
@@ -177,6 +179,10 @@
       reviewView();
     } catch (e) { done(); msgCard('Could not open the preplan', E(e.message), false, '<p><a class="pprbtn" href="#">Back to the list</a></p>'); }
   }
+
+  // helpers for the editor (ppe.js)
+  R.view = function () { reviewView(); };
+  R.h = { wait: wait, done: done, me: me, load: load, openSite: function (g) { return openSite(g, 'open'); }, reviewUrl: function () { return SVC.review; }, reviewIds: function () { return R.ids[SVC.review]; } };
 
   // ---------- the review checklist ----------
   function featN(d, code) { return d.feats.filter(function (f) { return f.feature_type === code; }).length; }
@@ -265,7 +271,8 @@
     var pages = S.pages.map(function (p) { return '<section class="pprcard" id="sec-' + p.k + '"><h3>' + E(p.t) + '</h3><div class="pprfields">' + fieldRows(d, p.f) + '</div></section>'; }).join('');
     var head = '<div class="pprtop"><a class="pprbtn ghost" href="#">' + I('list') + '<span>Back</span></a><div class="pprtitle"><div class="k">' + E(s.site_id || '') + ' · ' + E(s.submit_type || 'New') + (s.replaces_site_id ? ' of ' + E(s.replaces_site_id) : '') + '</div><h1>' + E(s.site_name || '(no name)') + '</h1><div class="pprsub">' + E([s.address, s.community].filter(Boolean).join(', ')) + ' ' + chip(s.status) + (restrictedOf(s) === 'Yes' ? '<span class="pprchip s-res">Restricted</span>' : '') + '</div></div><span style="flex:1"></span>' +
       '<div class="pprtopb"><button class="pprbtn" data-a="print" data-v="full">' + I('print') + '<span>Print / PDF</span></button>' + (restrictedOf(s) === 'No' ? '<button class="pprbtn ghost" data-a="print" data-v="field">' + I('print') + '<span>Field copy</span></button>' : '') +
-      (can ? '<a class="pprbtn ghost" target="_blank" rel="noopener" href="https://survey123.arcgis.com/share/' + REVIEW_FORM + '?mode=edit&objectId=' + s.OBJECTID + '" title="Fix a field in the Survey123 review form">' + I('forms') + '<span>Edit in Survey123</span></a>' : '') + '</div></div>';
+      (can && s.status !== 'Superseded' && s.status !== 'Retired' && CP.ppe ? '<button class="pprbtn pri" data-a="edit" title="Change any field, move or add map items, fix the outline, hazmat and contacts">' + I('forms') + '<span>Edit preplan</span></button>' : '') +
+      (can ? '<a class="pprbtn ghost" target="_blank" rel="noopener" href="https://survey123.arcgis.com/share/' + REVIEW_FORM + '?mode=edit&objectId=' + s.OBJECTID + '" title="Fix a field in the Survey123 review form">' + I('forms') + '<span>Survey123</span></a>' : '') + '</div></div>';
     var meta = '<div class="pprmeta"><span>Sent ' + E(dtm(s.CreationDate)) + '</span>' + (s.prepared_by || s.prepared_unit ? '<span>by ' + E([s.prepared_by, s.prepared_unit].filter(Boolean).join(', ')) + (s.prepared_date ? ' · walked ' + E(day(s.prepared_date)) : '') + '</span>' : '') + (s.reviewer ? '<span>' + (s.status === 'Approved' ? 'Approved' : 'Reviewer') + ': ' + E(s.reviewer) + (s.reviewed_date ? ', ' + E(day(s.reviewed_date)) : '') + '</span>' : '') + (s.review_notes ? '<span class="pprnote">Notes: ' + E(s.review_notes) + '</span>' : '') + (d.old ? '<span class="pprchg">Update: changed fields are marked <b>changed</b>, with the approved value beside them. Approved version: ' + d.old.feats.length + ' map items, ' + d.old.pho.length + ' photos, ' + d.old.con.length + ' contacts, ' + d.old.haz.length + ' hazmat.</span>' : '') + '</div>';
     var ck = '<aside class="pprside"><div class="pprcard pprck"><h3>Review checklist <span class="pprprog"><b>' + ticked + '</b>/' + total + '</span></h3><div class="pprbar"><i style="width:' + Math.round(ticked / total * 100) + '%"></i></div>' +
       secs.map(function (sec) { return '<div class="pprcks"><div class="pprcksh">' + E(sec) + '</div>' + cks.filter(function (c) { return c.sec === sec; }).map(function (c) { var on = st[c.k] || c.st === 'na'; return '<label class="pprcki ' + c.st + (on ? ' on' : '') + '"><input type="checkbox" data-ck="' + c.k + '"' + (on ? ' checked' : '') + (c.st === 'na' || !can || !waiting ? ' disabled' : '') + '><span class="dot"></span><span><b>' + E(c.label) + '</b><small>' + E(c.det) + '</small></span></label>'; }).join('') + '</div>'; }).join('') +
@@ -340,7 +347,9 @@
   function openItems(d) { var st = ckGet(d); return checks(d).filter(function (c) { return c.st !== 'na' && c.st !== 'ok' && !st[c.k]; }); }
   async function act(a, el) {
     if (CP.hyr && CP.hyr.act(a, el)) return; // the Hydrants tab (hyr.js)
+    if (CP.ppe && CP.ppe.act(a, el)) return; // editing a preplan (ppe.js)
     var d = R.cur;
+    if (a === 'edit') return CP.ppe && CP.ppe.start();
     if (a === 'signin') { if (R.framed) { var w = window.open('preplan-review.html?bridge=1', 'pprsignin', 'width=520,height=720'); if (!w) location.href = 'preplan-review.html'; return; } return A.signIn(); }
     if (a === 'signout') { A.signOut(); location.hash = ''; return signInCard(); }
     if (a === 'tab') { R.tab = el.dataset.v; return listView(); }
