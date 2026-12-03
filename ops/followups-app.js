@@ -226,8 +226,9 @@
     add({ uri: 'widgets/common/menu/', version: V, label: 'Main menu', id: 'widget_3', config: { type: 'nav', vertical: false, menuStyle: 'underline', standard: { textAlign: 'center', gap: '0px', showIcon: false, showText: true } } });
     add(img('widget_4', 'Header art (desktop)', WEB + 'brand/topo/topo_2880x176.jpg', '', 'Fill'));
     add(img('widget_5', 'Header art (phone)', WEB + 'brand/topo/topo_780x200.jpg', '', 'Fill'));
+    add(text('widget_6', 'Title (phone)', '<p style="margin:0"><span style="font-size: 9px; letter-spacing: 1.5px; color: #FDB833;"><strong>BOTETOURT COUNTY EM</strong></span></p><p style="margin:0"><span style="font-size: 19px; color: #ffffff;"><strong>STORM </strong></span><span style="font-size: 19px; color: #FDB833;"><strong>FOLLOW-UPS</strong></span></p>'));
     L.layout_h1 = fixed('layout_h1', [cell('widget_4', { left: '0px', top: '0px', width: '100%', height: '100%' }), cell('widget_1', { left: '18px', top: '12px', width: '64px', height: '64px' }), cell('widget_2', { left: '96px', top: '12px', width: '420px', height: '64px' }), cell('widget_3', { left: '52%', top: '22px', width: '46%', height: '44px' })]);
-    L.layout_h2 = fixed('layout_h2', [cell('widget_5', { left: '0px', top: '0px', width: '100%', height: '100%' }), cell('widget_1', { left: '8px', top: '6px', width: '48px', height: '48px' }), cell('widget_2', { left: '64px', top: '4px', width: '300px', height: '56px' }), cell('widget_3', { left: '0%', top: '60px', width: '100%', height: '44px' })]);
+    L.layout_h2 = fixed('layout_h2', [cell('widget_5', { left: '0px', top: '0px', width: '100%', height: '100%' }), cell('widget_1', { left: '8px', top: '6px', width: '48px', height: '48px' }), cell('widget_6', { left: '64px', top: '6px', width: '260px', height: '50px' }), cell('widget_3', { left: '0%', top: '60px', width: '100%', height: '44px' })]);
     L.layout_f = fixed('layout_f', []);
 
     // one page = intro text, list (with card), map, edit
