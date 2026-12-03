@@ -53,7 +53,7 @@
       "if ($feature.hc_recheck_needed == 'yes') { return 'Responder asked for another check' }\nreturn 'No recheck needed';",
     hcOthers: function (viewId) {
       return "var fs = FeatureSetByPortalItem(Portal('" + PORTAL + "'), '" + viewId + "', 0, ['globalid', 'CreationDate', 'type', 'hc_status', 'responderteam_name'], false);\n" +
-        "var near = OrderBy(Intersects(fs, Buffer($feature, 40, 'meters')), 'CreationDate DESC');\nvar out = [];\n" +
+        "var near = OrderBy(Intersects(fs, BufferGeodetic($feature, 40, 'meters')), 'CreationDate DESC');\nvar out = [];\n" +
         "for (var f in near) { if (f.globalid == $feature.globalid) { continue }\n" +
         "  Push(out, Text(f.CreationDate, 'MMM D h:mm A') + ': ' + DefaultValue(f.type, '') + ' (' + DefaultValue(f.hc_status, 'New') + ')' + IIf(IsEmpty(f.responderteam_name), '', ', ' + f.responderteam_name)) }\n" +
         "return IIf(Count(out) == 0, 'No other checks at this address', Concatenate(out, TextFormatting.NewLine));";
