@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 17 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 18 };
   X.MARK = 'https://beacon-web.dmurray-5fa.workers.dev/brand/ui/you_are_here.png';
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
@@ -463,11 +463,11 @@
         var cw = put('widgets', wColumn(id('widget', 'all.col' + x[0]), 'Hub · Everything · ' + x[1], id('layout', 'all.col' + x[0]), K.navy, 0, 2));
         put('layouts', fixed(id('layout', 'all.l' + x[0]), [cell(cw, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
         var vid = id('view', 'all.l' + x[0]);
-        cfg.views[vid] = { id: vid, label: x[1] + ' (Everything)', layout: { LARGE: id('layout', 'all.l' + x[0]), MEDIUM: id('layout', 'all.l' + x[0]), SMALL: id('layout', 'all.l' + x[0]) } }; used[vid] = 1; lv.push(vid);
+        cfg.views[vid] = { id: vid, label: x[1], layout: { LARGE: id('layout', 'all.l' + x[0]), MEDIUM: id('layout', 'all.l' + x[0]), SMALL: id('layout', 'all.l' + x[0]) } }; used[vid] = 1; lv.push(vid);
       });
       cfg.sections[lsid] = { id: lsid, label: 'Hub · Everything · sort', views: lv, defaultView: lv[0] }; used[lsid] = 1;
       var toggle = wNav(id('widget', 'all.toggle'), 'Hub · Everything · By kind | By area', lsid, false);
-      toggle.config.display.standard.textAlign = 'center';
+      toggle.config.display.standard.textAlign = 'center'; toggle.config.display.standard.scrollable = false;
       items.push([put('widgets', toggle), '44px']);
       cfg.sections[sid] = { id: sid, label: 'Hub · Everything', views: vids, defaultView: first || vids[0] }; used[sid] = 1;
       // top part (tabs, heading, toggle) in a column; the chosen list fills the rest and scrolls on its own
