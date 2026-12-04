@@ -4792,7 +4792,7 @@ window.CP = window.CP || {};
     var R = [
       [/No connection|Failed to fetch|NetworkError|Load failed|network/i, 'No connection right now. Your work is saved on this device and sends by itself when the connection is back.'],
       [/Invalid token|token required|498|499|Token Required|not signed in/i, 'Your ArcGIS sign-in has expired. Sign in again; nothing you entered is lost.'],
-      [/does not exist or is inaccessible|not shared|You do not have permissions|403|permission|not authorized|User does not have/i, 'You don\'t have access to that in ArcGIS. Ask Emergency Management (BOCO Access 1) to add you to the right group.'],
+      [/does not exist or is inaccessible|not shared|You do not have permissions|403|permission|not authorized|User does not have/i, 'ArcGIS refused that for this account. Either it isn\'t in the right group (ask Emergency Management), or its ArcGIS role can\'t edit (ask the county ArcGIS administrator for a role that can edit features).'],
       [/Unable to complete operation|Cannot perform operation|invalid field|Field .* not found|is not a valid|Conversion|out of range|String or binary data/i, 'ArcGIS would not accept one of the values. Check the fields you filled in (dates, numbers, very long text) and try again. If it keeps happening, tell EM: ' + t.slice(0, 140)],
       [/layer is missing|not set up|Open Setup/i, t + (/Setup/.test(t) ? '' : ' Ask EM to run Setup.')],
       [/Service Unavailable|503|502|504|timed? ?out|Timeout/i, 'ArcGIS is not answering right now. Wait a minute and try again; your work is saved on this device.'],

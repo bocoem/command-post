@@ -153,7 +153,7 @@
   async function save(updates) {
     var res = await A.req(URL0 + '/applyEdits', { edits: [{ id: 0, updates: updates }], useGlobalIds: true, rollbackOnFailure: true }, true), bad = [];
     (Array.isArray(res) ? res : []).forEach(function (l) { (l.updateResults || []).forEach(function (x) { if (x && x.success === false) bad.push(x.error || {}); }); });
-    if (bad.length) throw new Error(bad[0].description || bad[0].message || 'ArcGIS did not accept it');
+    if (bad.length) { var m = bad[0].description || bad[0].message || 'ArcGIS did not accept it'; throw new Error(CP.ppr && CP.ppr.whyFailed ? CP.ppr.whyFailed(m) : m); }
   }
   function notes() { var n = document.getElementById('hyrNotes'); return n ? n.value.trim() : ''; }
   async function decide(what) {
@@ -176,7 +176,7 @@
     }
     wait('Saving…');
     try { await save([{ attributes: up }].concat(more)); done(); U.toast(E(msg), 'ok', 5000); if (what === 'back' && up.review_notes) { try { await navigator.clipboard.writeText('Hydrant report ' + a.report_id + ' (' + (a.county_name || '') + ') was sent back: ' + up.review_notes); U.toast('Notes copied: paste them to the crew', 'ok', 5000); } catch (e) {} } H.stale = true; location.hash = what === 'claim' || what === 'sent' ? '#hy/open/' + gq(a.GlobalID) : '#hy'; if (what === 'claim' || what === 'sent') H.route(location.hash.slice(1)); }
-    catch (e) { done(); U.toast('Not saved: ' + E(e.offline ? 'no connection' : e.message), 'err', 8000); }
+    catch (e) { done(); U.toast('Not saved: ' + E(e.offline ? 'no connection' : (CP.ppr && CP.ppr.whyFailed ? CP.ppr.whyFailed(e.message) : e.message)), 'err', 12000); }
   }
   H.act = function (a, el) {
     if (a === 'hytab') { H.tab = el.dataset.v; listView(); return true; }

@@ -256,13 +256,13 @@
         R.h.wait('Saving your edits…');
         var ids = R.h.reviewIds(), edits = P.build(ids, R.h.me(), Date.now());
         var r = await A.req(R.h.reviewUrl() + '/applyEdits', { edits: edits, useGlobalIds: true, rollbackOnFailure: true }, true);
-        var errs = []; (r || []).forEach(function (l) { ['addResults', 'updateResults', 'deleteResults'].forEach(function (k) { (l[k] || []).forEach(function (x) { if (!x.success) errs.push((x.error && x.error.description) || k.replace('Results', '') + ' failed'); }); }); });
+        var errs = []; (Array.isArray(r) ? r : []).forEach(function (l) { ['addResults', 'updateResults', 'deleteResults'].forEach(function (k) { (l[k] || []).forEach(function (x) { if (!x.success) errs.push((x.error && x.error.description) || k.replace('Results', '') + ' failed'); }); }); });
         if (r && r.error) errs.push(r.error.message || 'ArcGIS refused the save');
-        if (errs.length) throw new Error(errs[0]);
+        if (errs.length) throw new Error(R.whyFailed ? R.whyFailed(errs[0]) : errs[0]);
         var gid = st.d.site.GlobalID, live = st.s.status === 'Approved'; P.stop(); R.cur._stale = true; await R.h.load(); R.h.done();
         U.toast('Saved. ' + (live ? 'The field maps and the Command Board have it now.' : 'Approve it when you\'re ready.'), 'ok', 5000);
         R.h.openSite(gid);
-      } catch (e) { R.h.done(); U.toast('Not saved: ' + E(e.message), 'err', 9000); }
+      } catch (e) { R.h.done(); U.toast('Not saved: ' + E(R.whyFailed ? R.whyFailed(e.message) : e.message), 'err', 12000); }
     };
     if (st.s.status === 'Approved') return U.confirm('Save changes to an approved preplan?', 'It\'s live: the field maps and the Command Board show your changes as soon as they\'re saved.', 'Save changes', go);
     go();

@@ -210,3 +210,4 @@
 .pprbigcode{font:800 44px/1.1 Barlow Condensed,sans-serif;letter-spacing:2px;color:var(--gold);margin:4px 0 8px}
 .pprasg p{font-size:14px;margin:0 0 10px}.pprasg .pprl{display:flex;flex-direction:column;gap:4px;margin-top:8px;font-size:13px;color:var(--dim);font-weight:600}
 .pid small{display:block;font-size:10px;color:#667;letter-spacing:.5px}
+.pprnoedit{margin:0 0 12px;padding:12px 14px;border-radius:10px;background:rgba(240,160,32,.14);border:1px solid rgba(240,160,32,.45);color:#ffd48a;font-weight:600;line-height:1.4}

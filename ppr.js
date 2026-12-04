@@ -11,6 +11,12 @@
   'use strict';
   var A = CP.arc, U = CP.ui, E = CP.esc, I = U.icon, S = window.PB_SCHEMA;
   var R = CP.ppr = { mode: null, list: [], cur: null };
+  // Saving decisions and edits needs an ArcGIS role that can edit features (group membership alone isn't enough). Checked once at sign-in.
+  R.WRITES = ['edit', 'claim', 'back', 'approve', 'renew', 'supold', 'retire', 'startpp', 'asgsave', 'asgcancel', 'ppe-save', 'hyclaim', 'hyok', 'hyback', 'hyrej', 'hyretire', 'hysent'];
+  R.writeOk = function (priv) { priv = priv || []; return priv.some(function (p) { return p === 'features:user:edit' || p === 'features:user:fullEdit' || /^portal:admin:/.test(p); }); };
+  R.roleName = function () { var w = R.who || {}; var r = { org_admin: 'Administrator', org_publisher: 'Publisher', org_user: 'User', org_viewer: 'Viewer' }[w.roleId || w.role]; return r || (w.roleId ? 'a custom role' : (w.role || 'unknown')); };
+  R.noWriteText = function () { return 'Your ArcGIS account (' + (R.who && R.who.role ? 'role: ' + R.roleName() : 'its role') + ') can open preplans but can\'t save changes. You\'re in the right group already; the county ArcGIS administrator needs to change your role to one that can edit features (User or Data Editor), then sign out and back in here.'; };
+  R.whyFailed = function (msg) { msg = String(msg || ''); return /permission|not authori[sz]ed|access denied|does not have|privilege|\b403\b|not allowed/i.test(msg) ? 'ArcGIS refused the save for this account. ' + (R.canWrite === false ? R.noWriteText() : 'If you are already in BOCO Role – Preplans (Review), your ArcGIS role is the likely cause: the county ArcGIS administrator needs to give it a role that can edit features (User or Data Editor).') : msg; };
   try { R.framed = window.top !== window.self; } catch (e) { R.framed = true; }
   var SVC = { review: S.base + S.names.review + '/FeatureServer', prot: S.base + S.names.protected + '/FeatureServer' };
   var TABLES = ['Preplan_Features', 'Preplan_Footprints', 'Preplan_Hazmat', 'Preplan_Contacts', 'Preplan_Photos'];
@@ -102,7 +108,7 @@
     if (!A.signedIn()) return signInCard();
     wait('Opening preplans…');
     try {
-      var self = await A.req(A.portal + '/sharing/rest/community/self'); A.user = { username: self.username, name: self.fullName };
+      var self = await A.req(A.portal + '/sharing/rest/community/self'); A.user = { username: self.username, name: self.fullName }; R.who = { role: self.role || '', roleId: self.roleId || '', type: self.userLicenseTypeId || '' }; R.canWrite = R.writeOk(self.privileges);
       var asLib = /[?&]view=library\b/.test(location.search);
       try { if (asLib) throw new Error('library view asked for'); await ids(SVC.review); R.mode = 'review'; } catch (e) { try { await ids(SVC.prot); R.mode = 'library'; } catch (e2) { R.mode = null; } }
     } catch (e) { done(); if (/token|Invalid|expired/i.test(e.message)) { A.signOut(); return signInCard(); } return msgCard('Could not reach ArcGIS', E(e.message), true); }
@@ -169,6 +175,7 @@
     var rows = groups[tab].filter(function (a) { return !q || [a.site_name, a.address, a.site_id, a.ref_code, a.assigned_to, a.community, a.occupancy, a.prepared_by, a.prepared_unit].join(' ').toLowerCase().indexOf(q) >= 0; });
     var due = groups.appr.filter(function (a) { return a._flags.some(function (f) { return /Review (due|overdue)|Older version/.test(f[1]); }); }).length;
     document.getElementById('pprMain').innerHTML =
+      (R.mode === 'review' && R.canWrite === false ? '<div class="pprnoedit">' + R.noWriteText() + '</div>' : '') +
       (R.mode === 'review' ? '<div class="pprstats"><div class="pprstat"><b>' + groups.wait.filter(function (a) { return a.status !== 'Needs Changes'; }).length + '</b><span>Waiting</span></div><div class="pprstat"><b>' + groups.wait.filter(function (a) { return a.status === 'Needs Changes'; }).length + '</b><span>Sent back</span></div><div class="pprstat ok"><b>' + groups.appr.length + '</b><span>Approved</span></div><div class="pprstat' + (due ? ' warn' : '') + '"><b>' + due + '</b><span>Need attention</span></div></div>' : '') +
       '<div class="pprtabs">' + tabs.map(function (t) { return '<button class="' + (t[0] === tab ? 'on' : '') + '" data-a="tab" data-v="' + t[0] + '">' + E(t[1]) + ' <i>' + groups[t[0]].length + '</i></button>'; }).join('') + '<input class="pprin pprsearch" id="pprQ" placeholder="Search name, address, code, crew" value="' + E(R.q || '') + '"><button class="pprbtn ghost" data-a="reload" title="Refresh" aria-label="Refresh">' + I('refresh') + '</button>' + (R.mode === 'review' ? '<button class="pprbtn pri" data-a="startpp">' + I('plus') + 'Start a preplan</button>' : '') + '</div>' +
       '<div class="pprlist">' + (rows.length ? rows.map(cardHtml).join('') : '<div class="pprempty">' + (tab === 'wait' ? 'Nothing is waiting for review.' : tab === 'asg' ? 'Nothing assigned. <b>Start a preplan</b> to begin one and hand it to a crew.' : 'No preplans here yet.') + '</div>') + '</div>';
@@ -372,8 +379,8 @@
   // ---------- decisions (same writes as the Survey123 review form, plus superseding) ----------
   async function apply(edits) {
     var r = await A.req(SVC.review + '/applyEdits', { edits: edits.filter(function (e) { return (e.updates || []).length || (e.adds || []).length; }), useGlobalIds: true, rollbackOnFailure: true }, true);
-    var bad = []; (r || []).forEach(function (l) { ['addResults', 'updateResults'].forEach(function (k) { (l[k] || []).forEach(function (x) { if (!x.success) bad.push((x.error && x.error.description) || 'save failed'); }); }); });
-    if (bad.length) throw new Error(bad[0]);
+    var bad = []; (Array.isArray(r) ? r : []).forEach(function (l) { ['addResults', 'updateResults', 'deleteResults'].forEach(function (k) { (l[k] || []).forEach(function (x) { if (!x.success) bad.push((x.error && x.error.description) || 'save failed'); }); }); });
+    if (bad.length) throw new Error(R.whyFailed(bad[0]));
     return r;
   }
   async function kidsOf(gids) {
@@ -427,6 +434,7 @@
   function notesVal() { var n = document.getElementById('pprNotes'); return n ? n.value.trim() : ''; }
   function openItems(d) { var st = ckGet(d); return checks(d).filter(function (c) { return c.st !== 'na' && c.st !== 'ok' && !st[c.k]; }); }
   async function act(a, el) {
+    if (R.mode === 'review' && R.canWrite === false && R.WRITES.indexOf(a) >= 0) return U.toast(R.noWriteText(), 'err', 12000);
     if (CP.hyr && CP.hyr.act(a, el)) return; // the Hydrants tab (hyr.js)
     if (CP.ppe && CP.ppe.act(a, el)) return; // editing a preplan (ppe.js)
     var d = R.cur;
@@ -477,14 +485,14 @@
             var ok = (r || []).some(function (l) { return (l.addResults || []).some(function (x) { return x.success; }); }); if (!ok) throw new Error('ArcGIS did not take the new preplan');
             await load(); done(); R.cur = null; location.hash = 'open/' + gq(gid);
             setTimeout(function () { if (R.cur && CP.ppe) { CP.ppe.start(); U.toast(ll ? 'Started. Drag the pin onto the front door, add what you know, Save, then copy the message for the crew.' : 'Started. Set the pin on the front door (the code needs it), add what you know, Save, then copy the message for the crew.', 'ok', 9000); } }, 900);
-          } catch (e) { done(); U.toast('Not started: ' + E(e.message), 'err', 8000); }
+          } catch (e) { done(); U.toast('Not started: ' + E(R.whyFailed(e.message)), 'err', 12000); }
         })();
       } }]);
   }
   async function run(msg, fn, ok, after) {
     wait(msg);
     try { var r = await fn(); R.cur._stale = true; await load(); done(); if (ok) U.toast(ok, 'ok', 5000); if (after) after(r); try { localStorage.removeItem(ckKey(R.cur)); } catch (e) {} openSite(R.cur.site.GlobalID, 'open'); }
-    catch (e) { done(); U.toast('Not saved: ' + E(e.message), 'err', 8000); }
+    catch (e) { done(); U.toast('Not saved: ' + E(R.whyFailed(e.message)), 'err', 12000); }
   }
   function saveNotes() { var n = document.getElementById('pprNotes'); if (!n || !R.cur) return; var st = ckGet(R.cur); st._notes = n.value; ckPut(R.cur, st); }
   function onClick(e) { var el = e.target.closest('[data-a]'); if (!el) return; if (el.tagName === 'BUTTON' || el.dataset.a === 'fly' || el.dataset.a === 'photo') { e.preventDefault(); act(el.dataset.a, el); } }
