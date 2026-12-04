@@ -90,6 +90,11 @@ function suite(name, cfg0, full) {
     ok(Object.values(L.content).filter(c => !c.isPending && bar.indexOf(c) < 0).every(c => !/%$/.test(String(c.bbox.height)) || true) && Object.values(L.content).filter(c => !c.isPending).every(c => String(c.bbox.height) !== '100%'), name + ': ' + S + ' nothing in the header still stretches with it');
     ok(bar.every(c => out.pages[out.widgets[c.widgetId].config.functionConfig.linkParam.value]), name + ': ' + S + ' bar buttons open real pages');
   });
+  // live status tiles: three Arcade text widgets, each on its own hub data source
+  { const st = Object.values(out.widgets).filter(w => /^Hub · live status · /.test(w.label));
+    ok(st.length === X.STATUS.length && st.every(w => w.useDataSources.length === 1 && out.dataSources[w.useDataSources[0].dataSourceId] && /data-arcade=/.test(w.config.text) && (w.config.text.match(/<arcade /g) || []).length === 2), name + ': live status tiles bound to their data sources');
+    const hp = Object.values(out.pages).find(p => p.label === X.HOME.page);
+    ['LARGE', 'MEDIUM'].forEach(S => ok(st.every(w => Object.values(out.layouts[hp.layout[S]].content).some(c => c.widgetId === w.id)), name + ': ' + S + ' All of BEACON shows the status tiles')); }
   // you-are-here underlines and the Incident now row
   plan.forEach(p => { const pg = Object.values(out.pages).find(x => x.label === p.area.page); ['LARGE', 'MEDIUM', 'SMALL'].forEach(S => { const has = Object.values(out.layouts[pg.layout[S]].content).some(c => c.widgetId && /you are here/.test(out.widgets[c.widgetId].label)); ok(has === (X.BARS[S].indexOf(p.area.k) >= 0), name + ': ' + p.area.k + ' ' + S + ' underline only where the bar has its button'); }); });
   { const now = Object.values(out.widgets).filter(w => /^Hub · Incident now · /.test(w.label) && w.uri === 'widgets/common/button/');
@@ -104,7 +109,8 @@ function suite(name, cfg0, full) {
     ok(sbw.uri === 'widgets/layout/sidebar/' && sbw.config.collapseSide === 'FIRST' && sbw.config.toggleBtn.visible && out.widgets[Object.values(out.layouts[sbw.layouts.FIRST.LARGE].content)[0].widgetId].uri === 'widgets/layout/column/', name + ': ' + p.area.k + ' tool list is in a sidebar that can be hidden');
     const sec = out.sections[Object.values(out.layouts[sbw.layouts.SECOND.LARGE].content).find(c => c.type === 'SECTION').sectionId];
     ok(sec.views.length === p.views.length && out.views[sec.defaultView].label === p.views.find(v => v.key === p.open).label, name + ': ' + p.area.k + ' has ' + p.views.length + ' tools');
-    ok(Object.values(M.content).some(c => c.type === 'SECTION' && c.sectionId === sec.id) && Object.values(out.layouts[pg.layout.SMALL].content).some(c => c.type === 'SECTION' && c.sectionId === sec.id), name + ': ' + p.area.k + ' tablet/phone layout shows the same tools');
+    ok(Object.values(M.content).some(c => c.widgetId === sbw.id) && Object.values(out.layouts[pg.layout.SMALL].content).some(c => c.type === 'SECTION' && c.sectionId === sec.id), name + ': ' + p.area.k + ' iPad uses the same hideable sidebar; phone shows the same tools');
+    ok(sec.views.every(v => out.views[v].icon && /<svg/.test(out.views[v].icon.svg)), name + ': ' + p.area.k + ' every tool has an icon');
     p.views.forEach((v, j) => {
       const vw = out.views[sec.views[j]], vl = out.layouts[vw.layout.LARGE], ws = Object.values(vl.content).map(c => out.widgets[c.widgetId]);
       ok(vw.label === v.label && vw.layout.SMALL === vw.layout.LARGE, name + ': view ' + v.key);
