@@ -1,7 +1,8 @@
 import SwiftUI
 import UserNotifications
 
-/// BEACON: one app for county responders and partners (Dec 2026).
+/// EM Operations (from Dec 4 2026): the BEACON app now opens the EM Operations hub; see EMOpsView.swift.
+/// Before that it was BEACON, one app for county responders and partners:
 ///   Guide   – the EOP Field Guide (read from the published EM Field Guide in ArcGIS, works offline) and lifeline status
 ///   Storm   – Stormwatch: storm report map, report lists and info
 ///   Forms   – every no-sign-in Survey123 form: storm reports, house checks, lifeline report, check-in, POD tally,
@@ -80,23 +81,10 @@ final class BeaconNav: ObservableObject {
     }
 }
 
+/// Since Dec 4 2026 the app is EM Operations: the live hub fills the screen, alerts sit behind the bell.
+/// The Guide, Storm and Forms screens stay in the project (and are reached through the hub on the web).
 struct BeaconRoot: View {
-    @EnvironmentObject private var nav: BeaconNav
-    @EnvironmentObject private var push: PushCenter
-
-    var body: some View {
-        TabView(selection: $nav.tab) {
-            GuideRootView()
-                .tabItem { Label("Guide", systemImage: "book.closed") }.tag(BeaconTab.guide)
-            StormRoot()
-                .tabItem { Label("Storm", systemImage: "cloud.bolt.rain") }.tag(BeaconTab.storm)
-            FormsHub()
-                .tabItem { Label("Forms", systemImage: "square.and.pencil") }.tag(BeaconTab.forms)
-            AlertsView()
-                .tabItem { Label("Alerts", systemImage: "bell") }.tag(BeaconTab.alerts)
-                .badge(push.unread)
-        }
-    }
+    var body: some View { EMOpsRoot() }
 }
 
 // MARK: - Storm
