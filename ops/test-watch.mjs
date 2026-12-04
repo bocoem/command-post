@@ -91,10 +91,17 @@ function suite(name, cfg0, full) {
     ok(bar.every(c => out.pages[out.widgets[c.widgetId].config.functionConfig.linkParam.value]), name + ': ' + S + ' bar buttons open real pages');
   });
   // live status tiles: three Arcade text widgets, each on its own hub data source
-  { const st = Object.values(out.widgets).filter(w => /^Hub · live status · /.test(w.label));
+  { const st = Object.values(out.widgets).filter(w => /^Hub · live status · /.test(w.label) && !/ · card$/.test(w.label));
     ok(st.length === X.STATUS.length && st.every(w => w.useDataSources.length === 1 && out.dataSources[w.useDataSources[0].dataSourceId] && /data-arcade=/.test(w.config.text) && (w.config.text.match(/<arcade /g) || []).length === 2), name + ': live status tiles bound to their data sources');
     const hp = Object.values(out.pages).find(p => p.label === X.HOME.page);
-    ['LARGE', 'MEDIUM'].forEach(S => ok(st.every(w => Object.values(out.layouts[hp.layout[S]].content).some(c => c.widgetId === w.id)), name + ': ' + S + ' All of BEACON shows the status tiles')); }
+    // build 11: page body = Column (scrolls) → Fixed Panel → grid; each status text sits in a padded card column
+    const inside = (lid, wid, seen = {}) => { if (!lid || seen[lid]) return false; seen[lid] = 1; const Lx = out.layouts[lid]; if (!Lx) return false;
+      return Object.values(Lx.content).some(c => c.widgetId === wid || (c.widgetId && out.widgets[c.widgetId] && out.widgets[c.widgetId].layouts && Object.values(out.widgets[c.widgetId].layouts).some(d => Object.values(d).some(l => inside(l, wid, seen))))); };
+    ['LARGE', 'MEDIUM'].forEach(S => ok(st.every(w => inside(hp.layout[S], w.id)), name + ': ' + S + ' All of BEACON shows the status tiles'));
+    ['LARGE', 'MEDIUM'].forEach(S => { const w0 = out.widgets[Object.values(out.layouts[hp.layout[S]].content).find(c => c.widgetId && out.widgets[c.widgetId].uri === 'widgets/layout/column/').widgetId];
+      const pl = out.layouts[w0.layouts.DEFAULT[S]], pc = Object.values(pl.content)[0], pw = out.widgets[pc.widgetId];
+      ok(pw.uri === 'widgets/layout/fixed/' && parseInt(pc.bbox.height, 10) > 900, name + ': ' + S + ' All of BEACON scrolls (panel ' + pc.bbox.height + ')'); });
+    ok(!Object.values(out.widgets).some(w => / · stripe$/.test(w.label)), name + ': no stripe bars on the cards'); }
   // you-are-here underlines and the Incident now row
   plan.forEach(p => { const pg = Object.values(out.pages).find(x => x.label === p.area.page); ['LARGE', 'MEDIUM', 'SMALL'].forEach(S => { const has = Object.values(out.layouts[pg.layout[S]].content).some(c => c.widgetId && /you are here/.test(out.widgets[c.widgetId].label)); ok(has === (X.BARS[S].indexOf(p.area.k) >= 0), name + ': ' + p.area.k + ' ' + S + ' underline only where the bar has its button'); }); });
   { const now = Object.values(out.widgets).filter(w => /^Hub · Incident now · /.test(w.label) && w.uri === 'widgets/common/button/');

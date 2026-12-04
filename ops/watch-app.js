@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 10 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 11 };
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
@@ -153,6 +153,8 @@
     add('widget', 'now.label'); X.NOW.forEach(function (n, i) { add('widget', 'now.' + i); }); add('widget', 'now.col'); add('layout', 'now.col');
     SIZES.forEach(function (S) { X.BARS[S].forEach(function (k) { add('widget', 'mark.' + S + '.' + k); }); });
     ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.s'); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
+    add('widget', 'home.wrap'); add('layout', 'home.wrapL'); add('layout', 'home.wrapM'); add('widget', 'home.panel'); add('layout', 'home.gridL'); add('layout', 'home.gridM');
+    add('widget', 'sec.now'); add('widget', 'sec.areas'); add('widget', 'sec.areasS'); X.STATUS.forEach(function (t) { add('widget', 'status.' + t.k + '.c'); add('layout', 'status.' + t.k + '.c'); });
     X.plan(cat).forEach(function (p) {
       var a = p.area.k;
       add('page', a); add('section', a); add('layout', a + '.L'); add('layout', a + '.M'); add('widget', a + '.side'); add('layout', a + '.side'); add('widget', a + '.sb'); add('layout', a + '.sbA'); add('layout', a + '.sbB'); add('layout', a + '.S');
@@ -399,12 +401,12 @@
     var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards, checklists.', home, 'Where EM Operations opens', 'gold']]
       .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.s, id('page', a.k), countOf(byK[a.k]), a.fam]; }));
     var life = byLabel('Update my lifeline'); if (life) tiles.push(['life', 'Update my lifeline', 'Report a lifeline as Stabilized, Impacted or Destabilized.', life, 'Lifeline report form', 'gold']);
+    var famText = { red: '#ff6b6b', gold: K.gold, indigo: '#9ea2ff' };
     var tw = tiles.map(function (t) {
-      var s1 = put('widgets', wFill(id('widget', 'tile.' + t[0] + '.s'), 'Hub · tile · ' + t[1] + ' · stripe', stripe[t[5]] || K.gold));
-      var tx = put('widgets', wText(id('widget', 'tile.' + t[0] + '.t'), 'Hub · tile · ' + t[1] + ' · text', eyebrow(t[4]) + title(t[1], 19) + body(t[2], 13)));
+      var tx = put('widgets', wText(id('widget', 'tile.' + t[0] + '.t'), 'Hub · tile · ' + t[1] + ' · text', eyebrow(t[4], famText[t[5]] || K.gold) + title(t[1], 19) + body(t[2], 13)));
       var b = put('widgets', wButton(id('widget', 'tile.' + t[0] + '.b'), 'Hub · tile · ' + t[1], 'Open ' + t[1] + '  →', 'Open ' + t[1], toPage(t[3]), { bg: K.panel, fg: K.gold, size: '13px', radius: 6, hover: { bg: K.gold, fg: K.navy } }));
-      put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '3px'], [tx, '92px'], [b, '34px']], 16, 8));
-      return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 16, 8), K.card, 10));
+      put('layouts', column(id('layout', 'tile.' + t[0]), [[tx, '100px'], [b, '36px']], 20, 12));
+      return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 20, 12), K.card, 12));
     });
     var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. It all opens right here.', 14)));
     // "Incident now": one row of the buttons reached for first, above the cards
@@ -429,32 +431,46 @@
         arcade(dsid, 'hub_' + t.k + '_small', t.small, '<p><span style="font-size: 12px; color: rgb(169, 184, 200);">', '</span></p>');
       var w = wText(id('widget', 'status.' + t.k), 'Hub · live status · ' + t.label, html);
       w.useDataSources = [{ dataSourceId: dsid, mainDataSourceId: dsid, rootDataSourceId: dsid, fields: [] }]; w.useDataSourcesEnabled = true;
-      return put('widgets', asCard(w, K.card, 10));
+      var tx = put('widgets', w);
+      put('layouts', column(id('layout', 'status.' + t.k + '.c'), [[tx, '64px']], 16, 0));
+      return put('widgets', asCard(wColumn(id('widget', 'status.' + t.k + '.c'), 'Hub · live status · ' + t.label + ' · card', id('layout', 'status.' + t.k + '.c'), K.card, 16, 0), K.card, 12));
     });
-    var statusRow = function (left, top, width) {
-      var g = 12, n = tiles3.length;
-      return tiles3.map(function (w, i) { return cell(w, { left: 'calc(' + left + ' + (' + width + ' - ' + (n - 1) * g + 'px) / ' + n + ' * ' + i + ' + ' + i * g + 'px)', top: top + 'px', width: 'calc((' + width + ' - ' + (n - 1) * g + 'px) / ' + n + ')', height: '84px' }); });
+    // Build 11 (Daniel, Dec 4: "clean, graphically pleasing and not too crowded… professionally done"): one scrolling
+    // panel (a Fixed Panel inside a Column, so a short window scrolls instead of cutting the last row off), wider margins,
+    // section headings, the live status on its own row, then Incident now, then the area cards.
+    var sec = function (k, t, sub) { return put('widgets', wText(id('widget', k), 'Hub · All of BEACON · ' + t, '<p><strong style="color: rgb(253, 184, 51); font-size: 11px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong>' + (sub ? '<span style="font-size: 12px; color: rgb(169, 184, 200);">&nbsp;&nbsp;·&nbsp;&nbsp;' + esc(sub) + '</span>' : '') + '</p>')); };
+    var secNow = sec('sec.now', 'Incident now', 'first things to open');
+    var secAreas = sec('sec.areas', 'All areas', 'every tool, grouped the way the EOP works');
+    var LAY = { LARGE: { m: 40, cols: 4, card: 192, gap: 20 }, MEDIUM: { m: 28, cols: 3, card: 192, gap: 16 } };
+    var spread = function (n, i, m, g) { return { left: 'calc(' + m + 'px + (100% - ' + (2 * m + (n - 1) * g) + 'px) / ' + n + ' * ' + i + ' + ' + i * g + 'px)', width: 'calc((100% - ' + (2 * m + (n - 1) * g) + 'px) / ' + n + ')' }; };
+    var gridH = {};
+    var grid = function (S) {
+      var o = LAY[S], m = o.m, y = 32, out = [];
+      out.push(cell(head, { left: m + 'px', top: y + 'px', width: 'calc(100% - ' + 2 * m + 'px)', height: '84px' })); y += 84 + 24;
+      tiles3.forEach(function (w, i) { out.push(cell(w, Object.assign(spread(tiles3.length, i, m, o.gap), { top: y + 'px', height: '96px' }))); }); y += 96 + 40;
+      out.push(cell(secNow, { left: m + 'px', top: y + 'px', width: 'calc(100% - ' + 2 * m + 'px)', height: '24px' })); y += 24 + 12;
+      nowBtns.forEach(function (w, i) { out.push(cell(w, Object.assign(spread(nowBtns.length, i, m, 12), { top: y + 'px', height: '44px' }))); }); y += 44 + 40;
+      out.push(cell(secAreas, { left: m + 'px', top: y + 'px', width: 'calc(100% - ' + 2 * m + 'px)', height: '24px' })); y += 24 + 12;
+      tw.forEach(function (w, i) { var c = i % o.cols, r = Math.floor(i / o.cols); out.push(cell(w, Object.assign(spread(o.cols, c, m, o.gap), { top: (y + r * (o.card + o.gap)) + 'px', height: o.card + 'px' }))); });
+      y += Math.ceil(tw.length / o.cols) * (o.card + o.gap) - o.gap + 48;
+      gridH[S] = y;
+      return out;
     };
-    var CARD = 168, GAP = 14, NOWT = 112, NOWH = 40, TOP = NOWT + NOWH + 18;
-    var nowRow = function (dy) {
-      var n = nowBtns.length, lw = 150, g = 10, t0 = NOWT + (dy || 0);
-      return [cell(nowLabel, { left: '32px', top: (t0 + 2) + 'px', width: lw + 'px', height: NOWH + 'px' })].concat(nowBtns.map(function (w, i) {
-        return cell(w, { left: 'calc(' + (32 + lw) + 'px + (100% - ' + (64 + lw + (n - 1) * g) + 'px) / ' + n + ' * ' + i + ' + ' + i * g + 'px)', top: t0 + 'px', width: 'calc((100% - ' + (64 + lw + (n - 1) * g) + 'px) / ' + n + ')', height: NOWH + 'px' });
-      }));
-    };
-    var grid = function (cols) {
-      var wide = cols >= 4, top0 = wide ? 0 : 96;
-      return [cell(head, { left: '32px', top: '24px', width: wide ? 'calc(40% - 40px)' : 'calc(100% - 64px)', height: '84px' })].concat(wide ? statusRow('40% + 8px', 24, '60% - 40px') : statusRow('32px', 112, '100% - 64px'), nowRow(top0), tw.map(function (w, i) {
-        var c = i % cols, r = Math.floor(i / cols), ch = wide ? CARD : 150;
-        return cell(w, { left: 'calc(32px + (100% - 64px - ' + (cols - 1) * GAP + 'px) / ' + cols + ' * ' + c + ' + ' + c * GAP + 'px)', top: (TOP + top0 + r * (ch + GAP)) + 'px', width: 'calc((100% - 64px - ' + (cols - 1) * GAP + 'px) / ' + cols + ')', height: ch + 'px' });
-      }));
-    };
-    put('layouts', fixed(id('layout', 'home.LARGE'), grid(4)));
-    put('layouts', fixed(id('layout', 'home.MEDIUM'), grid(3)));
-    put('layouts', column(id('layout', 'now.col'), [[nowLabel, '40px']].concat(nowBtns.map(function (w) { return [w, '40px']; })), 0, 8));
+    put('layouts', fixed(id('layout', 'home.gridL'), grid('LARGE')));
+    put('layouts', fixed(id('layout', 'home.gridM'), grid('MEDIUM')));
+    var panel = put('widgets', { uri: 'widgets/layout/fixed/', version: V, label: 'Hub · All of BEACON · page body', id: id('widget', 'home.panel'), config: {}, style: { background: { color: K.deep, fillType: 'fill' } }, layouts: { DEFAULT: { LARGE: id('layout', 'home.gridL'), MEDIUM: id('layout', 'home.gridM'), SMALL: id('layout', 'home.gridM') } } });
+    put('layouts', column(id('layout', 'home.wrapL'), [[panel, gridH.LARGE + 'px']], 0, 0));
+    put('layouts', column(id('layout', 'home.wrapM'), [[panel, gridH.MEDIUM + 'px']], 0, 0));
+    var wrapW = wColumn(id('widget', 'home.wrap'), 'Hub · All of BEACON · scrolls', id('layout', 'home.wrapL'), K.deep, 0, 0);
+    wrapW.layouts.DEFAULT.MEDIUM = id('layout', 'home.wrapM'); wrapW.layouts.DEFAULT.SMALL = id('layout', 'home.wrapM');
+    var wrap = put('widgets', wrapW);
+    put('layouts', fixed(id('layout', 'home.LARGE'), [cell(wrap, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+    put('layouts', fixed(id('layout', 'home.MEDIUM'), [cell(wrap, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+    put('layouts', column(id('layout', 'now.col'), [[nowLabel, '40px']].concat(nowBtns.map(function (w) { return [w, '44px']; })), 0, 8));
     var nowCol = put('widgets', wColumn(id('widget', 'now.col'), 'Hub · Incident now · phone list', id('layout', 'now.col'), K.deep, 0, 8));
-    put('layouts', column(id('layout', 'home.scroll'), [[head, '104px']].concat(tiles3.map(function (w) { return [w, '88px']; })).concat([[nowCol, (40 + nowBtns.length * 48) + 'px']]).concat(tw.map(function (w) { return [w, CARD + 'px']; })), 14, 12));
-    var scroll = put('widgets', wColumn(id('widget', 'home.scroll'), 'Hub · All of BEACON · phone list', id('layout', 'home.scroll'), K.deep, 14, 12));
+    var secAreasS = sec('sec.areasS', 'All areas');
+    put('layouts', column(id('layout', 'home.scroll'), [[head, '96px']].concat(tiles3.map(function (w) { return [w, '96px']; })).concat([[nowCol, (40 + nowBtns.length * 52) + 'px'], [secAreasS, '28px']]).concat(tw.map(function (w) { return [w, '200px']; })), 20, 16));
+    var scroll = put('widgets', wColumn(id('widget', 'home.scroll'), 'Hub · All of BEACON · phone list', id('layout', 'home.scroll'), K.deep, 20, 16));
     put('layouts', fixed(id('layout', 'home.SMALL'), [cell(scroll, { left: '0%', top: '0%', width: '100%', height: '100%' })]));
     var hp = id('page', 'home');
     cfg.pages[hp] = { id: hp, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', 'home.LARGE'), MEDIUM: id('layout', 'home.MEDIUM'), SMALL: id('layout', 'home.SMALL') }, isDefault: false, isVisible: true, label: X.HOME.page, header: true, footer: false, bodyBackground: { color: K.deep, fillType: 'fill' } }; used[hp] = 1;
