@@ -197,5 +197,14 @@ if (process.argv[2]) { const real = JSON.parse(fs.readFileSync(process.argv[2], 
   const cols = Object.values(out.widgets).filter(w => /^Hub · /.test(w.label) && w.uri === 'widgets/layout/column/');
   ok(cols.length > 20 && cols.every(w => { const L = out.layouts[w.layouts.DEFAULT.LARGE]; return L.setting && L.setting.padding && L.setting.padding.unit === 'px' && w.style && w.style.background; }), 'hub columns carry layout padding and a widget background');
 }
+// the weekly link check reads ops/hub-tools.json: it must match the hub
+{
+  const { hubTools } = await import('./make-hub-tools.mjs');
+  const fs = await import('node:fs');
+  const f = JSON.parse(fs.readFileSync(new URL('./hub-tools.json', import.meta.url)));
+  const same = JSON.stringify(f.tools) === JSON.stringify(hubTools());
+  ok(same, 'ops/hub-tools.json is current (run node ops/make-hub-tools.mjs after changing the catalog or the hub)');
+}
 console.log(bad ? bad + ' of ' + n + ' failed' : 'all ' + n + ' passed'); process.exit(bad ? 1 : 0);
+
 

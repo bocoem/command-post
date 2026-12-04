@@ -24,4 +24,7 @@ ok(cat.audit(info, []).filter(x => x[0] === '✗').length === 0, 'audit clean wh
 info[t.items[0]] = { title: t.n, access: 'public', groups: [] };
 ok(cat.audit(info, []).some(x => x.includes('Countywide Operations Overview') && x.includes('public')), 'audit flags a group tool that is public');
 ok(cat.audit(info, [{ id: 'f'.repeat(32), title: 'BEACON Something New', type: 'Dashboard', access: 'shared' }]).some(x => x.includes('BEACON Something New')), 'audit flags a BEACON item missing from the page');
+{ // EM Operations' weekly link check reads ops/hub-tools.json, made from this catalog
+  const { hubTools } = await import('./make-hub-tools.mjs'); const fs = await import('node:fs');
+  ok(JSON.stringify(JSON.parse(fs.readFileSync(new URL('./hub-tools.json', import.meta.url))).tools) === JSON.stringify(hubTools()), 'ops/hub-tools.json is current (run node ops/make-hub-tools.mjs)'); }
 console.log(fail ? fail + ' failed' : 'all passed'); process.exit(fail ? 1 : 0);
