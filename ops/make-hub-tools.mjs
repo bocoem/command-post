@@ -6,12 +6,18 @@ import fs from 'node:fs';
 const require = createRequire(import.meta.url);
 const X = require('./watch-app.js'), cat = require('./catalog.js');
 export function hubTools() {
-  const out = [];
+  const out = [], byKey = {};
+  cat.TOOLS.forEach(t => { byKey[t.k] = t; });
   X.plan(cat).forEach(p => p.views.forEach(v => {
     const urls = v.kind === 'embed' ? [v.url] : (v.links || []).map(l => l.url);
     urls.forEach(u => {
       const m = /(?:[?&](?:id|appid|webmap|itemId)=|\/(?:experience|dashboards|share|instant\/[a-z]+)\/|\/items\/)([0-9a-f]{32})/i.exec(u || '');
-      out.push({ area: p.area.page, name: v.label, framed: v.kind === 'embed', url: u, item: m ? m[1].toLowerCase() : null });
+      const t = byKey[v.tool] || {};
+      // A page behind a sign-in (Hub pages answer 404 to strangers) is checked through its ArcGIS item when the catalog
+      // names one; a page on someone else's sign-in (Google calendar: 401) only has to answer, not open for the Worker.
+      let item = m ? m[1].toLowerCase() : null;
+      if (!item && t.acc && t.acc !== 'open' && t.items && t.items.length === 1 && /\.hub\.arcgis\.com\//.test(u || '')) item = t.items[0];
+      out.push({ area: p.area.page, name: v.label, framed: v.kind === 'embed', url: u, item, login: !!(t.acc && t.acc !== 'open') });
     });
   }));
   return out;
