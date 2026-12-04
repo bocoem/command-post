@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 16 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 17 };
   X.MARK = 'https://beacon-web.dmurray-5fa.workers.dev/brand/ui/you_are_here.png';
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
@@ -159,6 +159,8 @@
     add('widget', 'sec.now'); add('widget', 'sec.areas'); add('widget', 'sec.areasS'); X.STATUS.forEach(function (t) { add('widget', 'status.' + t.k + '.c'); add('layout', 'status.' + t.k + '.c'); });
     // the Everything page (Daniel, Dec 4: a tab at the top of the side list that holds every tool) and the tab strips
     X.GROUPS.forEach(function (g) { add('widget', 'all.g.' + g[0]); add('widget', 'all.gnav.' + g[0]); });
+    X.AREAS.forEach(function (a) { add('widget', 'all.h.' + a.k); add('widget', 'all.nav.' + a.k); });
+    add('section', 'all.lists'); add('widget', 'all.toggle'); ['k', 'a'].forEach(function (x) { add('view', 'all.l' + x); add('layout', 'all.l' + x); add('widget', 'all.col' + x); add('layout', 'all.col' + x); });
     add('page', 'all'); add('section', 'all'); ['L', 'M', 'S', 'side', 'sbA', 'sbB'].forEach(function (x) { add('layout', 'all.' + x); });
     ['side', 'sb', 'head', 'chips', 'foot'].forEach(function (x) { add('widget', 'all.' + x); }); add('widget', 'home.all');
     ['all'].concat(X.AREAS.map(function (a) { return a.k; })).forEach(function (k) { add('widget', k + '.tabs'); add('layout', k + '.tabs'); add('widget', k + '.tabA'); add('widget', k + '.tabB'); });
@@ -428,28 +430,51 @@
     (function () {
       var sid = id('section', 'all'), vids = [], seen = {}, items = [], total = 0, first = null;
       items.push(tabs('all', 'By area', toPage(id('page', 'home')), false, toPage(allPid)));
-      items.push([put('widgets', wText(id('widget', 'all.head'), 'Hub · Everything · heading', eyebrow('BEACON · every tool') + title('Everything', 22) + body('Every BEACON tool in one list, by kind. Each opens right here.', 12))), '104px']);
+      items.push([put('widgets', wText(id('widget', 'all.head'), 'Hub · Everything · heading', eyebrow('BEACON · every tool') + title('Everything', 22) + body('Every BEACON tool in one list. Sort it by kind or by area.', 12))), '104px']);
       // grouped by kind across all of BEACON (Daniel, Dec 4: "group by app, dashboard, ect"), areas in bar order within each
-      var byGrp = {};
+      var byGrp = {}, byArea = {};
       plan.forEach(function (p) {
         var a = p.area;
         p.views.forEach(function (v) {
           var label = (seen[v.label] ? v.label + ' (' + a.page + ')' : v.label); seen[label] = 1; label += '\u200b';
           var vid = makeView('all.' + a.k, a, v, label); vids.push(vid); total++;
-          (byGrp[v.grp] = byGrp[v.grp] || []).push(vid);
+          (byGrp[v.grp] = byGrp[v.grp] || []).push(vid); (byArea[a.k] = byArea[a.k] || []).push(vid);
           if (!first && v.kind === 'embed') first = vid;
         });
       });
+      // two ways to sort the same list (Daniel, Dec 4: "a toggle that you can have the grouping go the two different ways"):
+      // a small section in the side list with a By kind view and a By area view, switched by two chips
+      var kindItems = [], areaItems = [], heading = function (wid, label, t, n) { return [put('widgets', wText(id('widget', wid), label, '<p><strong style="color: rgb(253, 184, 51); font-size: 11px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong>&nbsp;&nbsp;<span style="font-size: 11px; color: rgb(169, 184, 200);">' + n + '</span></p>')), '34px']; };
       X.GROUPS.forEach(function (g) {
         var mine = byGrp[g[0]]; if (!mine || !mine.length) return;
-        items.push([put('widgets', wText(id('widget', 'all.g.' + g[0]), 'Hub · Everything · ' + g[1], '<p><strong style="color: rgb(253, 184, 51); font-size: 11px; letter-spacing: 1.5px;">' + esc(g[1].toUpperCase()) + '</strong>&nbsp;&nbsp;<span style="font-size: 11px; color: rgb(169, 184, 200);">' + mine.length + '</span></p>')), '34px']);
-        items.push([put('widgets', wNav(id('widget', 'all.gnav.' + g[0]), 'Hub · Everything · ' + g[1] + ' · list', sid, true, mine)), (mine.length * 33 + 4) + 'px']);
+        kindItems.push(heading('all.g.' + g[0], 'Hub · Everything · ' + g[1], g[1], mine.length));
+        kindItems.push([put('widgets', wNav(id('widget', 'all.gnav.' + g[0]), 'Hub · Everything · ' + g[1] + ' · list', sid, true, mine)), (mine.length * 33 + 4) + 'px']);
       });
-      items.push([put('widgets', wText(id('widget', 'all.foot'), 'Hub · Everything · note', body('The same tools sit on each area page, sorted by area within each group.', 11))), '64px']);
+      plan.forEach(function (p) {
+        var mine = byArea[p.area.k] || []; if (!mine.length) return;
+        areaItems.push(heading('all.h.' + p.area.k, 'Hub · Everything · ' + p.area.page, p.area.page, mine.length));
+        areaItems.push([put('widgets', wNav(id('widget', 'all.nav.' + p.area.k), 'Hub · Everything · ' + p.area.page + ' · area list', sid, true, mine)), (mine.length * 33 + 4) + 'px']);
+      });
+      var foot = [put('widgets', wText(id('widget', 'all.foot'), 'Hub · Everything · note', body('The same tools sit on each area page.', 11))), '40px'];
+      kindItems.push(foot);
+      var lsid = id('section', 'all.lists'), lv = [];
+      [['k', 'By kind', kindItems], ['a', 'By area', areaItems]].forEach(function (x) {
+        put('layouts', column(id('layout', 'all.col' + x[0]), x[2], 0, 2));
+        var cw = put('widgets', wColumn(id('widget', 'all.col' + x[0]), 'Hub · Everything · ' + x[1], id('layout', 'all.col' + x[0]), K.navy, 0, 2));
+        put('layouts', fixed(id('layout', 'all.l' + x[0]), [cell(cw, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+        var vid = id('view', 'all.l' + x[0]);
+        cfg.views[vid] = { id: vid, label: x[1] + ' (Everything)', layout: { LARGE: id('layout', 'all.l' + x[0]), MEDIUM: id('layout', 'all.l' + x[0]), SMALL: id('layout', 'all.l' + x[0]) } }; used[vid] = 1; lv.push(vid);
+      });
+      cfg.sections[lsid] = { id: lsid, label: 'Hub · Everything · sort', views: lv, defaultView: lv[0] }; used[lsid] = 1;
+      var toggle = wNav(id('widget', 'all.toggle'), 'Hub · Everything · By kind | By area', lsid, false);
+      toggle.config.display.standard.textAlign = 'center';
+      items.push([put('widgets', toggle), '44px']);
       cfg.sections[sid] = { id: sid, label: 'Hub · Everything', views: vids, defaultView: first || vids[0] }; used[sid] = 1;
+      // top part (tabs, heading, toggle) in a column; the chosen list fills the rest and scrolls on its own
+      var topH = items.reduce(function (n, x) { return n + parseInt(x[1], 10) + 2; }, 28);
       var side = put('widgets', wColumn(id('widget', 'all.side'), 'Hub · Everything · sidebar', id('layout', 'all.side'), K.navy, 16, 4));
       put('layouts', column(id('layout', 'all.side'), items, 14, 2));
-      put('layouts', fixed(id('layout', 'all.sbA'), [cell(side, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      put('layouts', fixed(id('layout', 'all.sbA'), [cell(side, { left: '0px', top: '0px', width: '100%', height: topH + 'px' }), scell(lsid, { left: '14px', top: topH + 'px', width: 'calc(100% - 28px)', height: 'calc(100% - ' + topH + 'px)' })]));
       put('layouts', fixed(id('layout', 'all.sbB'), [scell(sid, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
       var sb = put('widgets', wSidebar(id('widget', 'all.sb'), 'Hub · Everything · sidebar (can be hidden)', id('layout', 'all.sbA'), id('layout', 'all.sbB'), '300px'));
       put('layouts', fixed(id('layout', 'all.L'), [cell(sb, { left: '0px', top: '0px', width: '100%', height: '100%' })]));

@@ -140,6 +140,9 @@ function suite(name, cfg0, full) {
     ok(ev && sec && sec.views.length === total && new Set(labels).size === labels.length, name + ': Everything holds all ' + total + ' tools with unique names');
     const lists = Object.values(out.widgets).filter(w => /^Hub · Everything · .* · list$/.test(w.label));
     ok(lists.length > 3 && lists.every(w => X.GROUPS.some(g => w.label === 'Hub · Everything · ' + g[1] + ' · list')) && lists.reduce((n, w) => n + w.config.data.views.length, 0) === total, name + ': Everything lists every tool once, grouped by kind');
+    const sortSec = Object.values(out.sections).find(x => x.label === 'Hub · Everything · sort'), tog = Object.values(out.widgets).find(w => w.label === 'Hub · Everything · By kind | By area');
+    const areaLists = Object.values(out.widgets).filter(w => / · area list$/.test(w.label));
+    ok(sortSec && sortSec.views.length === 2 && tog && tog.config.data.section === sortSec.id && areaLists.reduce((n, w) => n + w.config.data.views.length, 0) === total, name + ': Everything sorts by kind or by area (toggle)');
     ok(labels.every(l => !Object.values(out.views).some(v => v.label === l && sec.views.indexOf(v.id) < 0)), name + ': Everything view names are unique in the whole app');
     const sideOf = l => Object.values(out.widgets).find(w => w.label === l);
     ok(X.AREAS.concat([{ page: 'Everything' }]).every(a => { const sw = sideOf('Hub · ' + a.page + ' · sidebar'); const Ls = sw && out.layouts[sw.layouts.DEFAULT.LARGE]; const f = Ls && out.widgets[Ls.content[Ls.order[0]].widgetId]; return f && f.uri === 'widgets/layout/fixed/' && / \| Everything$/.test(f.label); }), name + ': every side list starts with the area | Everything tabs');
