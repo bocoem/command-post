@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 8 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 9 };
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
@@ -147,6 +147,7 @@
     add('page', 'home'); SIZES.forEach(function (S) { add('layout', 'home.' + S); });
     add('widget', 'home.title'); add('widget', 'home.scroll'); add('layout', 'home.scroll');
     add('widget', 'fg.sb'); add('layout', 'fg.sbA'); add('layout', 'fg.sbB'); add('widget', 'fg.head');
+    add('widget', 'hdr.phone');
     add('widget', 'fg.sbM'); add('layout', 'fg.sbMA'); add('layout', 'fg.sbMB'); add('widget', 'fg.headM');
     X.STATUS.forEach(function (t) { add('dataSource', 'ds.' + t.k); add('widget', 'status.' + t.k); });
     add('widget', 'now.label'); X.NOW.forEach(function (n, i) { add('widget', 'now.' + i); }); add('widget', 'now.col'); add('layout', 'now.col');
@@ -322,6 +323,20 @@
       cfg.header.height[S] = (h0 + X.BAR) + 'px';
     });
 
+    // phone header: its own two-line lockup (EM OPERATIONS / BOTETOURT COUNTY); the full lockup's small lines are ~7 px on a phone
+    (function () {
+      var sl = cfg.header.layout.SMALL, SL = sl && L[sl];
+      if (!SL || sl === cfg.header.layout.MEDIUM || sl === cfg.header.layout.LARGE) return;
+      var k = Object.keys(SL.content).filter(function (k) { var w = W[SL.content[k].widgetId]; return w && w.uri === 'widgets/common/image/' && /lockup/i.test(JSON.stringify(w.config || {})); })[0];
+      if (!k) return;
+      if (!saved.objs.layouts[sl]) saved.objs.layouts[sl] = clone(SL);
+      var src = 'https://beacon-web.dmurray-5fa.workers.dev/brand/lockups/em_operations_lockup_phone.png';
+      var w = { uri: 'widgets/common/image/', version: V, label: 'Hub · phone header title', id: id('widget', 'hdr.phone'), config: { functionConfig: { altText: 'EM Operations, Botetourt County', imageDisplayQualityMode: 'ORIGINAL', imageParam: { url: src, originalUrl: src, imgSourceType: 'BY_URL', originalWidth: 920, originalHeight: 168 }, imgSourceType: 'BY_URL', linkParam: {}, scale: 'Fit', srcExpression: null, toolTip: '' }, styleConfig: {} } };
+      put('widgets', w);
+      var b = SL.content[k].bbox || {}, top = px(b.top), h = px(b.height);
+      SL.content[k] = Object.assign({}, SL.content[k], { widgetId: w.id, bbox: Object.assign({}, b, isNaN(top) || isNaN(h) ? {} : { top: (top + 2) + 'px', height: (h - 4) + 'px' }) });
+    })();
+
     // text pieces, all in the BEACON type scale
     var eyebrow = function (t, c) { return '<p><strong style="color: ' + (c || 'rgb(253, 184, 51)') + '; font-size: 11px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>'; };
     var title = function (t, px) { return '<p><strong style="font-size: ' + px + 'px; color: rgb(255, 255, 255);">' + esc(t) + '</strong></p>'; };
@@ -391,7 +406,7 @@
       put('layouts', column(id('layout', 'tile.' + t[0]), [[s1, '3px'], [tx, '92px'], [b, '34px']], 16, 8));
       return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 16, 8), K.card, 10));
     });
-    var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. Pick an area and its tools open right here, so you never leave EM Operations.', 14)));
+    var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. It all opens right here.', 14)));
     // "Incident now": one row of the buttons reached for first, above the cards
     var nowBtns = X.NOW.map(function (n, i) {
       var link = null;
