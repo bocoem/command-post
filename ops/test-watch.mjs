@@ -77,7 +77,7 @@ function suite(name, cfg0, full) {
   ok(Object.keys(cfg0.layouts).every(k => hl.indexOf(k) >= 0 || so.layouts[k] || same(cfg0.layouts[k], out.layouts[k])), name + ': only the header and recorded Field Guide menu layouts changed');
   ok(Object.keys(so.widgets).every(k => /navigator|text|column/.test(cfg0.widgets[k].uri)) && Object.keys(so.widgets).every(k => same(so.widgets[k], cfg0.widgets[k])), name + ': recorded Field Guide pieces are the originals');
   { const hp = Object.values(out.pages).find(p => p.isDefault), H = out.layouts[hp.layout.LARGE], c0 = Object.values(H.content);
-    if (so.layouts[hp.layout.LARGE]) ok(c0.length === 1 && out.widgets[c0[0].widgetId].uri === 'widgets/layout/sidebar/' && Object.values(out.layouts[out.widgets[c0[0].widgetId].layouts.SECOND.LARGE].content)[0].type === 'SECTION', name + ': Field Guide menu is in a sidebar that can be hidden, guide section beside it'); }
+    if (Object.values(out.widgets).some(w => w.label === 'Hub · Field Guide · sidebar (can be hidden)')) ok(c0.length === 2 && out.widgets[c0[0].widgetId].uri === 'widgets/layout/sidebar/' && /you are here/.test(out.widgets[c0[1].widgetId].label) && Object.values(out.layouts[out.widgets[c0[0].widgetId].layouts.SECOND.LARGE].content)[0].type === 'SECTION', name + ': Field Guide menu is in a sidebar that can be hidden, guide section beside it'); }
   ok(Object.keys(cfg0.pages).every(k => same(Object.assign({}, cfg0.pages[k], { isVisible: 0 }), Object.assign({}, out.pages[k], { isVisible: 0 }))), name + ': original pages changed only in menu visibility');
   // header
   ['LARGE', 'MEDIUM', 'SMALL'].forEach(S => {
@@ -90,6 +90,10 @@ function suite(name, cfg0, full) {
     ok(Object.values(L.content).filter(c => !c.isPending && bar.indexOf(c) < 0).every(c => !/%$/.test(String(c.bbox.height)) || true) && Object.values(L.content).filter(c => !c.isPending).every(c => String(c.bbox.height) !== '100%'), name + ': ' + S + ' nothing in the header still stretches with it');
     ok(bar.every(c => out.pages[out.widgets[c.widgetId].config.functionConfig.linkParam.value]), name + ': ' + S + ' bar buttons open real pages');
   });
+  // you-are-here underlines and the Incident now row
+  plan.forEach(p => { const pg = Object.values(out.pages).find(x => x.label === p.area.page); ['LARGE', 'MEDIUM', 'SMALL'].forEach(S => { const has = Object.values(out.layouts[pg.layout[S]].content).some(c => c.widgetId && /you are here/.test(out.widgets[c.widgetId].label)); ok(has === (X.BARS[S].indexOf(p.area.k) >= 0), name + ': ' + p.area.k + ' ' + S + ' underline only where the bar has its button'); }); });
+  { const now = Object.values(out.widgets).filter(w => /^Hub · Incident now · /.test(w.label) && w.uri === 'widgets/common/button/');
+    ok(now.length === X.NOW.filter(n => n[1] !== 'page' || Object.values(out.pages).some(p => p.label === n[2])).length && now.every(w => { const l = w.config.functionConfig.linkParam; return l.linkType === 'PAGE' ? !!out.pages[l.value] : l.linkType === 'VIEW' && out.pages[l.value.split(',')[0]] && out.views[l.value.split(',')[1]]; }), name + ': Incident now buttons open real pages and views'); }
   // pages, sections, views
   const areaPages = X.AREAS.map(a => Object.values(out.pages).find(p => p.label === a.page));
   ok(areaPages.every(Boolean), name + ': every area has a page');
@@ -100,7 +104,7 @@ function suite(name, cfg0, full) {
     ok(sbw.uri === 'widgets/layout/sidebar/' && sbw.config.collapseSide === 'FIRST' && sbw.config.toggleBtn.visible && out.widgets[Object.values(out.layouts[sbw.layouts.FIRST.LARGE].content)[0].widgetId].uri === 'widgets/layout/column/', name + ': ' + p.area.k + ' tool list is in a sidebar that can be hidden');
     const sec = out.sections[Object.values(out.layouts[sbw.layouts.SECOND.LARGE].content).find(c => c.type === 'SECTION').sectionId];
     ok(sec.views.length === p.views.length && out.views[sec.defaultView].label === p.views.find(v => v.key === p.open).label, name + ': ' + p.area.k + ' has ' + p.views.length + ' tools');
-    ok(Object.values(M.content).some(c => c.type === 'SECTION' && c.sectionId === sec.id) && pg.layout.SMALL === pg.layout.MEDIUM, name + ': ' + p.area.k + ' tablet/phone layout shows the same tools');
+    ok(Object.values(M.content).some(c => c.type === 'SECTION' && c.sectionId === sec.id) && Object.values(out.layouts[pg.layout.SMALL].content).some(c => c.type === 'SECTION' && c.sectionId === sec.id), name + ': ' + p.area.k + ' tablet/phone layout shows the same tools');
     p.views.forEach((v, j) => {
       const vw = out.views[sec.views[j]], vl = out.layouts[vw.layout.LARGE], ws = Object.values(vl.content).map(c => out.widgets[c.widgetId]);
       ok(vw.label === v.label && vw.layout.SMALL === vw.layout.LARGE, name + ': view ' + v.key);
@@ -154,7 +158,8 @@ ok(X.kind('https://manager.everbridge.net') === 'link' && X.kind('https://app.ma
 ok(X.kind('https://botetourt.maps.arcgis.com/sharing/rest/content/items/' + 'a'.repeat(32) + '/resources/x.pdf') === 'file' && !all.some(v => /\.(pdf|png)$/.test(v.url || '')), 'files are not tools');
 ok(X.embedUrl('https://survey123.arcgis.com/share/' + 'b'.repeat(32)) === 'https://survey123.arcgis.com/share/' + 'b'.repeat(32) + '?portalUrl=https://botetourt.maps.arcgis.com&embed=fullscreen', 'Survey123 forms fill the frame');
 ok(all.find(v => v.tool === 'users').kind === 'link' && all.find(v => v.tool === 'eb').links.length === 2 && all.find(v => v.tool === 'acb').kind === 'info', 'Users page and Everbridge are cards; native apps are info cards');
-ok(plan.find(p => p.area.k === 'inc').views[1].url === 'https://beacon-web.dmurray-5fa.workers.dev/?view=monitor', 'Incident Monitor follows Command Post');
+ok(plan.find(p => p.area.k === 'inc').views.find(v => v.url === 'https://beacon-web.dmurray-5fa.workers.dev/?view=monitor').grp === 'more', 'Incident Monitor is under More views');
+ok(plan.every(p => { const t = {}; return p.views.every(v => { if (v.kind !== 'embed' || v.grp === 'link') return true; const first = !t[v.tool]; t[v.tool] = 1; return first ? v.grp !== 'more' : v.grp === 'more'; }); }), 'each tool listed once, its other addresses under More views');
 ok(plan.find(p => p.area.k === 'sit').views[0].tool === 'ow', 'Situation opens on Overwatch');
 ok(Object.values(X.BARS).every(b => b.every(k => k === 'guide' || k === 'home' || X.AREAS.some(a => a.k === k && a.bar))), 'bar entries are real areas');
 ok(X.AREAS.every(a => a.g.every(g => cat.AREAS.some(c => c[0] === g))) && cat.AREAS.every(c => X.AREAS.some(a => a.g.indexOf(c[0]) >= 0)), 'every catalog mission area belongs to a hub area');

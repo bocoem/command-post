@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 5 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 6 };
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
@@ -85,7 +85,7 @@
   }
 
   // How an area's tool list is grouped (sidebar headings), in this order
-  X.GROUPS = [['app', 'Apps'], ['dash', 'Dashboards'], ['map', 'Maps'], ['form', 'Forms'], ['page', 'Pages and calendars'], ['link', 'Opens in a new tab'], ['info', 'Phone and iPad apps']];
+  X.GROUPS = [['app', 'Apps'], ['dash', 'Dashboards'], ['map', 'Maps'], ['form', 'Forms'], ['page', 'Pages and calendars'], ['more', 'More views'], ['link', 'Opens in a new tab'], ['info', 'Phone and iPad apps']];
   X.group = function (v) {
     if (v.kind === 'link') return 'link';
     if (v.kind === 'info') return 'info';
@@ -121,7 +121,9 @@
       // second addresses carry their tool's name (subLabel), and anything still repeated gets a number
       var seen = {}; views.forEach(function (v) { var l = v.label, i = 1; while (seen[v.label]) v.label = l + ' (' + (++i) + ')'; seen[v.label] = 1; });
       var first = (a.open && views.filter(function (v) { return v.tool === a.open && v.kind === 'embed'; })[0]) || views.filter(function (v) { return v.kind === 'embed'; })[0] || views[0];
-      views.forEach(function (v) { v.grp = X.group(v); });
+      // a tool's second, third… addresses ("· 30 days", "· Staff map") go to "More views", so each list leads with one entry per tool
+      var seenTool = {};
+      views.forEach(function (v) { v.grp = X.group(v); if (v.kind === 'embed' && v.grp !== 'link' && v.grp !== 'info') { if (seenTool[v.tool]) v.grp = 'more'; seenTool[v.tool] = 1; } });
       var order = {}; X.GROUPS.forEach(function (g, i) { order[g[0]] = i; });
       views = views.map(function (v, i) { return [v, i]; }).sort(function (x, y) { return (order[x[0].grp] - order[y[0].grp]) || (x[1] - y[1]); }).map(function (x) { return x[0]; });
       return { area: a, views: views, open: first.key };
@@ -145,10 +147,12 @@
     add('page', 'home'); SIZES.forEach(function (S) { add('layout', 'home.' + S); });
     add('widget', 'home.title'); add('widget', 'home.scroll'); add('layout', 'home.scroll');
     add('widget', 'fg.sb'); add('layout', 'fg.sbA'); add('layout', 'fg.sbB'); add('widget', 'fg.head');
+    add('widget', 'now.label'); X.NOW.forEach(function (n, i) { add('widget', 'now.' + i); }); add('widget', 'now.col'); add('layout', 'now.col');
+    SIZES.forEach(function (S) { X.BARS[S].forEach(function (k) { add('widget', 'mark.' + S + '.' + k); }); });
     ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.s'); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
     X.plan(cat).forEach(function (p) {
       var a = p.area.k;
-      add('page', a); add('section', a); add('layout', a + '.L'); add('layout', a + '.M'); add('widget', a + '.side'); add('layout', a + '.side'); add('widget', a + '.sb'); add('layout', a + '.sbA'); add('layout', a + '.sbB');
+      add('page', a); add('section', a); add('layout', a + '.L'); add('layout', a + '.M'); add('widget', a + '.side'); add('layout', a + '.side'); add('widget', a + '.sb'); add('layout', a + '.sbA'); add('layout', a + '.sbB'); add('layout', a + '.S');
       add('widget', a + '.head'); add('widget', a + '.chips'); add('widget', a + '.foot');
       (p.area.pages || []).forEach(function (pg, i) { add('widget', a + '.pg' + i); });
       if ((p.area.pages || []).length) add('widget', a + '.grp.pages');
@@ -195,6 +199,9 @@
   }
   function wButton(id, label, text, tip, link, look) { return { uri: 'widgets/common/button/', version: V, label: label, id: id, config: { functionConfig: { text: text, textExpression: null, toolTip: tip || '', toolTipExpression: null, linkParam: link }, styleConfig: style(look) }, useDataSources: [] }; }
   function toPage(pid) { return { linkType: 'PAGE', value: pid, openType: '_self' }; }
+  function toView(pid, vid) { return { linkType: 'VIEW', value: pid + ',' + vid, openType: '_self' }; }
+  // "Incident now": the first things reached for in an event (Daniel, Dec 4: go with the suggested set)
+  X.NOW = [['Overwatch', 'sit', 'ow'], ['Command Post', 'inc', 'cp'], ['SitReps', 'page', 'SitReps'], ['Lifelines', 'eoc', 'EOC Lifeline Status'], ['Storm reports', 'storm', null], ['DA Command', 'da', null]];
   function toWeb(url) { return { linkType: 'WEB_ADDRESS', openType: '_blank', value: url, expression: null }; }
   function wNav(id, label, sid, vertical, views) {
     var item = vertical
@@ -261,9 +268,9 @@
     var saved = { height: clone(cfg.header.height || {}), cells: {}, visible: {}, objs: { layouts: {}, widgets: {} } };
 
     // 1. the BEACON bar: a row of buttons under the header art, on every page
-    var done = {};
+    var done = {}, barPos = { LARGE: {}, MEDIUM: {}, SMALL: {} };
     SIZES.forEach(function (S) {
-      var lid = cfg.header.layout[S], HL = lid && L[lid]; if (!HL || done[lid]) return; done[lid] = 1;
+      var lid = cfg.header.layout[S], HL = lid && L[lid]; if (!HL) return; if (done[lid]) { barPos[S] = barPos[done[lid]]; return; } done[lid] = S;
       var h0 = px((cfg.header.height || {})[S]); if (isNaN(h0)) throw new Error('header height for ' + S + ' is not a pixel size');
       // items sized in % of the header would stretch with it: pin them to the size they have now
       saved.cells[lid] = {};
@@ -278,6 +285,7 @@
         var isHome = k === 'home', wid = put('widgets', wButton(id('widget', 'bar.' + S + '.' + k), 'Hub · bar · ' + S + ' · ' + barLabel(k), barLabel(k), barTip(k), toPage(pageOf(k)),
           { bg: isHome ? K.panel : K.deep, fg: isHome ? K.gold : K.ink, size: S === 'LARGE' ? '12px' : '13px', hover: { bg: K.panel2, fg: K.gold } }));
         var key = String(++nk); HL.content[key] = cell(wid, { left: x + '%', top: h0 + 'px', width: w + '%', height: X.BAR + 'px' }); (HL.order = HL.order || []).push(key);
+        barPos[S][k] = { left: x + '%', width: w + '%' };
         x = Math.round((x + w) * 100) / 100;
       });
       cfg.header.height[S] = (h0 + X.BAR) + 'px';
@@ -333,8 +341,9 @@
       // tablet and phone: the same tools as chips across the top
       var chips = put('widgets', wNav(id('widget', k + '.chips'), 'Hub · ' + a.page + ' · chips', sid, false));
       put('layouts', fixed(id('layout', k + '.M'), [cell(chips, { left: '0%', top: '0px', width: '100%', height: '52px' }), scell(sid, { left: '0%', top: '52px', width: '100%', height: 'calc(100% - 52px)' })]));
+      put('layouts', fixed(id('layout', k + '.S'), [cell(chips, { left: '0%', top: '0px', width: '100%', height: '52px' }), scell(sid, { left: '0%', top: '52px', width: '100%', height: 'calc(100% - 52px)' })]));
       var pid = id('page', k);
-      cfg.pages[pid] = { id: pid, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', k + '.L'), MEDIUM: id('layout', k + '.M'), SMALL: id('layout', k + '.M') }, isDefault: false, isVisible: true, label: a.page, header: true, footer: false }; used[pid] = 1;
+      cfg.pages[pid] = { id: pid, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', k + '.L'), MEDIUM: id('layout', k + '.M'), SMALL: id('layout', k + '.S') }, isDefault: false, isVisible: true, label: a.page, header: true, footer: false }; used[pid] = 1;
     });
 
     // 3. All of BEACON: a card per area (colour stripe, what it holds, an Open button), in a grid sized in pixels
@@ -351,16 +360,37 @@
       return put('widgets', asCard(wColumn(id('widget', 'tile.' + t[0]), 'Hub · tile · ' + t[1] + ' · card', id('layout', 'tile.' + t[0]), K.card, 16, 8), K.card, 10));
     });
     var head = put('widgets', wText(id('widget', 'home.title'), 'Hub · All of BEACON · title', eyebrow('Botetourt County Emergency Management') + title('All of BEACON', 28) + body('Every BEACON tool, by area. Pick an area and its tools open right here, so you never leave EM Operations.', 14)));
-    var CARD = 176, GAP = 16, TOP = 112;
+    // "Incident now": one row of the buttons reached for first, above the cards
+    var nowBtns = X.NOW.map(function (n, i) {
+      var link = null;
+      if (n[1] === 'page') { var pg = byLabel(n[2]); if (pg) link = toPage(pg); }
+      else {
+        var pa = byK[n[1]]; if (!pa) return null;
+        var v = n[2] ? pa.views.filter(function (x) { return x.kind === 'embed' && (x.tool === n[2] || x.label === n[2]); })[0] : null;
+        link = v ? toView(id('page', n[1]), id('view', n[1] + '.' + v.key)) : toPage(id('page', n[1]));
+      }
+      if (!link) return null;
+      return put('widgets', wButton(id('widget', 'now.' + i), 'Hub · Incident now · ' + n[0], n[0], 'Open ' + n[0] + ' (inside EM Operations)', link, { bg: K.panel, fg: '#ffffff', size: '13px', radius: 8, hover: { bg: K.gold, fg: K.navy } }));
+    }).filter(Boolean);
+    var nowLabel = put('widgets', wText(id('widget', 'now.label'), 'Hub · Incident now · label', '<p><strong style="color: rgb(253, 184, 51); font-size: 11px; letter-spacing: 1.5px;">INCIDENT NOW</strong></p><p><span style="font-size: 11px; color: rgb(169, 184, 200);">First things to open</span></p>'));
+    var CARD = 168, GAP = 14, NOWT = 112, NOWH = 40, TOP = NOWT + NOWH + 18;
+    var nowRow = function () {
+      var n = nowBtns.length, lw = 150, g = 10;
+      return [cell(nowLabel, { left: '32px', top: (NOWT + 2) + 'px', width: lw + 'px', height: NOWH + 'px' })].concat(nowBtns.map(function (w, i) {
+        return cell(w, { left: 'calc(' + (32 + lw) + 'px + (100% - ' + (64 + lw + (n - 1) * g) + 'px) / ' + n + ' * ' + i + ' + ' + i * g + 'px)', top: NOWT + 'px', width: 'calc((100% - ' + (64 + lw + (n - 1) * g) + 'px) / ' + n + ')', height: NOWH + 'px' });
+      }));
+    };
     var grid = function (cols) {
-      return [cell(head, { left: '32px', top: '24px', width: 'calc(100% - 64px)', height: '84px' })].concat(tw.map(function (w, i) {
+      return [cell(head, { left: '32px', top: '24px', width: 'calc(100% - 64px)', height: '84px' })].concat(nowRow(), tw.map(function (w, i) {
         var c = i % cols, r = Math.floor(i / cols);
         return cell(w, { left: 'calc(32px + (100% - 64px - ' + (cols - 1) * GAP + 'px) / ' + cols + ' * ' + c + ' + ' + c * GAP + 'px)', top: (TOP + r * (CARD + GAP)) + 'px', width: 'calc((100% - 64px - ' + (cols - 1) * GAP + 'px) / ' + cols + ')', height: CARD + 'px' });
       }));
     };
     put('layouts', fixed(id('layout', 'home.LARGE'), grid(4)));
     put('layouts', fixed(id('layout', 'home.MEDIUM'), grid(3)));
-    put('layouts', column(id('layout', 'home.scroll'), [[head, '118px']].concat(tw.map(function (w) { return [w, CARD + 'px']; })), 14, 12));
+    put('layouts', column(id('layout', 'now.col'), [[nowLabel, '40px']].concat(nowBtns.map(function (w) { return [w, '40px']; })), 0, 8));
+    var nowCol = put('widgets', wColumn(id('widget', 'now.col'), 'Hub · Incident now · phone list', id('layout', 'now.col'), K.deep, 0, 8));
+    put('layouts', column(id('layout', 'home.scroll'), [[head, '118px'], [nowCol, (40 + nowBtns.length * 48) + 'px']].concat(tw.map(function (w) { return [w, CARD + 'px']; })), 14, 12));
     var scroll = put('widgets', wColumn(id('widget', 'home.scroll'), 'Hub · All of BEACON · phone list', id('layout', 'home.scroll'), K.deep, 14, 12));
     put('layouts', fixed(id('layout', 'home.SMALL'), [cell(scroll, { left: '0%', top: '0%', width: '100%', height: '100%' })]));
     var hp = id('page', 'home');
@@ -403,6 +433,21 @@
       var sb = put('widgets', wSidebar(id('widget', 'fg.sb'), 'Hub · Field Guide · sidebar (can be hidden)', id('layout', 'fg.sbA'), id('layout', 'fg.sbB'), '300px'));
       HL.content = { '0': cell(sb, { left: '0px', top: '0px', width: '100%', height: '100%' }) }; HL.order = ['0'];
     })();
+
+    // 3c. "you are here": the header is shared by every page, so each page draws a gold underline right under its own
+    //     bar button (same left and width as the button; the page body starts where the header ends)
+    var markers = function (pageKey, S, layoutId, own) {
+      var pos = barPos[S] && barPos[S][pageKey], ML = L[layoutId]; if (!pos || !ML || ML.type !== 'FIXED') return;
+      if (!own && !saved.objs.layouts[layoutId]) saved.objs.layouts[layoutId] = clone(ML);
+      var w = put('widgets', wFill(id('widget', 'mark.' + S + '.' + pageKey), 'Hub · you are here · ' + S + ' · ' + barLabel(pageKey), K.gold));
+      var nk = String(Object.keys(ML.content).reduce(function (n, k) { return Math.max(n, +k || 0); }, 0) + 1);
+      ML.content[nk] = cell(w, { left: pos.left, top: '0px', width: pos.width, height: '4px' }); (ML.order = ML.order || Object.keys(ML.content).filter(function (k) { return k !== nk; })).push(nk);
+    };
+    SIZES.forEach(function (S) {
+      plan.forEach(function (p) { var pg = cfg.pages[id('page', p.area.k)]; if (pg) markers(p.area.k, S, pg.layout[S], true); });
+      markers('home', S, id('layout', 'home.' + S), true);
+      var hp1 = cfg.pages[home]; if (hp1 && hp1.layout && (S === 'LARGE' || hp1.layout[S] !== hp1.layout.LARGE)) markers('guide', S, hp1.layout[S], false);
+    });
 
     // 4. the menu: new pages after the guide folders; the five old pages the hub replaces come off the menu (kept)
     var ps = cfg.pageStructure = cfg.pageStructure || [], at = -1;
