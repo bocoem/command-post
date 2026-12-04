@@ -390,7 +390,7 @@
     put('layouts', fixed(id('layout', 'home.MEDIUM'), grid(3)));
     put('layouts', column(id('layout', 'now.col'), [[nowLabel, '40px']].concat(nowBtns.map(function (w) { return [w, '40px']; })), 0, 8));
     var nowCol = put('widgets', wColumn(id('widget', 'now.col'), 'Hub · Incident now · phone list', id('layout', 'now.col'), K.deep, 0, 8));
-    put('layouts', column(id('layout', 'home.scroll'), [[head, '118px'], [nowCol, (40 + nowBtns.length * 48) + 'px']].concat(tw.map(function (w) { return [w, CARD + 'px']; })), 14, 12));
+    put('layouts', column(id('layout', 'home.scroll'), [[head, '136px'], [nowCol, (40 + nowBtns.length * 48) + 'px']].concat(tw.map(function (w) { return [w, CARD + 'px']; })), 14, 12));
     var scroll = put('widgets', wColumn(id('widget', 'home.scroll'), 'Hub · All of BEACON · phone list', id('layout', 'home.scroll'), K.deep, 14, 12));
     put('layouts', fixed(id('layout', 'home.SMALL'), [cell(scroll, { left: '0%', top: '0%', width: '100%', height: '100%' })]));
     var hp = id('page', 'home');
