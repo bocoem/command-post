@@ -23,7 +23,8 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 12 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 13 };
+  X.MARK = 'https://beacon-web.dmurray-5fa.workers.dev/brand/ui/you_are_here.png';
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
@@ -520,11 +521,14 @@
     var markers = function (pageKey, S, layoutId, own) {
       var pos = barPos[S] && barPos[S][pageKey], ML = L[layoutId]; if (!pos || !ML || ML.type !== 'FIXED') return;
       if (!own && !saved.objs.layouts[layoutId]) saved.objs.layouts[layoutId] = clone(ML);
-      // an empty gold Column, not a Text widget: Text keeps a minimum height on tablets and phones (the bar showed ~14 px thick)
+      // Experience Builder gives layout items a 16 px minimum height on tablets and phones, so the bar is a 16 px empty
+      // Column whose background image is a 4 px gold line at the top, transparent below (brand/ui/you_are_here.png)
       if (!L[id('layout', 'mark.empty')]) put('layouts', column(id('layout', 'mark.empty'), [], 0, 0));
-      var w = put('widgets', wColumn(id('widget', 'mark.' + S + '.' + pageKey), 'Hub · you are here · ' + S + ' · ' + barLabel(pageKey), id('layout', 'mark.empty'), K.gold, 0, 0));
+      var mw = wColumn(id('widget', 'mark.' + S + '.' + pageKey), 'Hub · you are here · ' + S + ' · ' + barLabel(pageKey), id('layout', 'mark.empty'), 'rgba(0, 0, 0, 0)', 0, 0);
+      mw.style = { background: { color: 'rgba(0, 0, 0, 0)', fillType: 'stretch', image: { url: X.MARK } } }; mw.config.style.background = mw.style.background;
+      var w = put('widgets', mw);
       var nk = String(Object.keys(ML.content).reduce(function (n, k) { return Math.max(n, +k || 0); }, 0) + 1);
-      ML.content[nk] = cell(w, { left: pos.left, top: '0px', width: pos.width, height: '4px' }); (ML.order = ML.order || Object.keys(ML.content).filter(function (k) { return k !== nk; })).push(nk);
+      ML.content[nk] = cell(w, { left: pos.left, top: '0px', width: pos.width, height: '16px' }); (ML.order = ML.order || Object.keys(ML.content).filter(function (k) { return k !== nk; })).push(nk);
     };
     SIZES.forEach(function (S) {
       plan.forEach(function (p) { var pg = cfg.pages[id('page', p.area.k)]; if (pg) markers(p.area.k, S, pg.layout[S], true); });
