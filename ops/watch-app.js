@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 11 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 12 };
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
 
@@ -153,7 +153,7 @@
     add('widget', 'now.label'); X.NOW.forEach(function (n, i) { add('widget', 'now.' + i); }); add('widget', 'now.col'); add('layout', 'now.col');
     SIZES.forEach(function (S) { X.BARS[S].forEach(function (k) { add('widget', 'mark.' + S + '.' + k); }); });
     ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.s'); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
-    add('widget', 'home.wrap'); add('layout', 'home.wrapL'); add('layout', 'home.wrapM'); add('widget', 'home.panel'); add('layout', 'home.gridL'); add('layout', 'home.gridM');
+    add('layout', 'mark.empty'); add('widget', 'home.wrap'); add('layout', 'home.wrapL'); add('layout', 'home.wrapM'); add('widget', 'home.panel'); add('layout', 'home.gridL'); add('layout', 'home.gridM');
     add('widget', 'sec.now'); add('widget', 'sec.areas'); add('widget', 'sec.areasS'); X.STATUS.forEach(function (t) { add('widget', 'status.' + t.k + '.c'); add('layout', 'status.' + t.k + '.c'); });
     X.plan(cat).forEach(function (p) {
       var a = p.area.k;
@@ -398,7 +398,7 @@
     // 3. All of BEACON: a card per area (colour stripe, what it holds, an Open button), in a grid sized in pixels
     var stripe = { red: K.red, gold: K.gold, indigo: K.indigo };
     var byK = {}; plan.forEach(function (p) { byK[p.area.k] = p; });
-    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards, checklists.', home, 'Where EM Operations opens', 'gold']]
+    var tiles = [['guide', 'Field Guide', 'Who are you, lifeline guides, quick cards, checklists.', home, 'Start here', 'gold']]
       .concat(X.AREAS.map(function (a) { return [a.k, a.page, a.s, id('page', a.k), countOf(byK[a.k]), a.fam]; }));
     var life = byLabel('Update my lifeline'); if (life) tiles.push(['life', 'Update my lifeline', 'Report a lifeline as Stabilized, Impacted or Destabilized.', life, 'Lifeline report form', 'gold']);
     var famText = { red: '#ff6b6b', gold: K.gold, indigo: '#9ea2ff' };
@@ -520,7 +520,9 @@
     var markers = function (pageKey, S, layoutId, own) {
       var pos = barPos[S] && barPos[S][pageKey], ML = L[layoutId]; if (!pos || !ML || ML.type !== 'FIXED') return;
       if (!own && !saved.objs.layouts[layoutId]) saved.objs.layouts[layoutId] = clone(ML);
-      var w = put('widgets', wFill(id('widget', 'mark.' + S + '.' + pageKey), 'Hub · you are here · ' + S + ' · ' + barLabel(pageKey), K.gold));
+      // an empty gold Column, not a Text widget: Text keeps a minimum height on tablets and phones (the bar showed ~14 px thick)
+      if (!L[id('layout', 'mark.empty')]) put('layouts', column(id('layout', 'mark.empty'), [], 0, 0));
+      var w = put('widgets', wColumn(id('widget', 'mark.' + S + '.' + pageKey), 'Hub · you are here · ' + S + ' · ' + barLabel(pageKey), id('layout', 'mark.empty'), K.gold, 0, 0));
       var nk = String(Object.keys(ML.content).reduce(function (n, k) { return Math.max(n, +k || 0); }, 0) + 1);
       ML.content[nk] = cell(w, { left: pos.left, top: '0px', width: pos.width, height: '4px' }); (ML.order = ML.order || Object.keys(ML.content).filter(function (k) { return k !== nk; })).push(nk);
     };
