@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
   var V = '1.22.0', PORTAL = 'https://botetourt.maps.arcgis.com', WEB = 'https://beacon-web.dmurray-5fa.workers.dev/';
-  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 13 };
+  var X = { V: V, ITEM: '0ed836c463984dcc86ab3e1a6d36831a', KEY: 'beaconHub', BAR: 38, BUILD: 14 };
   X.MARK = 'https://beacon-web.dmurray-5fa.workers.dev/brand/ui/you_are_here.png';
   var K = { navy: '#0e2033', deep: '#0a1724', panel: '#15304a', panel2: '#1c3a5c', card: '#11263d', line: '#24476b', gold: '#fdb833', red: '#d02129', indigo: '#5b5fd6', ink: '#d6dee7', dim: '#a9b8c8' };
   var SIZES = ['LARGE', 'MEDIUM', 'SMALL'];
@@ -44,6 +44,7 @@
     { k: 'more', s: 'Swiftwater, SAR, UAS and the BEACON apps.', fam: 'gold', bar: null, page: 'Special ops and apps', d: 'Swiftwater, SAR and UAS links, the BEACON phone and iPad apps and the Responder Directory.', g: ['spec', 'apps'] }
   ];
   X.HOME = { page: 'All of BEACON', bar: 'ALL OF BEACON' };
+  X.ALL = { page: 'Everything' };
   // which areas sit on the bar at each screen size ('guide' = the Field Guide home page, 'home' = All of BEACON)
   X.BARS = { LARGE: ['guide', 'sit', 'inc', 'eoc', 'storm', 'da', 'care', 'log', 'pio', 'pp', 'home'], MEDIUM: ['guide', 'sit', 'inc', 'eoc', 'storm', 'home'], SMALL: ['guide', 'sit', 'home'] };
   // old EM Operations pages the hub replaces in the menu (kept, only taken off the menu). id: label it must still have.
@@ -156,6 +157,18 @@
     ['guide'].concat(X.AREAS.map(function (a) { return a.k; }), ['life']).forEach(function (k) { add('widget', 'tile.' + k); add('layout', 'tile.' + k); add('widget', 'tile.' + k + '.s'); add('widget', 'tile.' + k + '.b'); add('widget', 'tile.' + k + '.t'); });
     add('layout', 'mark.empty'); add('widget', 'home.wrap'); add('layout', 'home.wrapL'); add('layout', 'home.wrapM'); add('widget', 'home.panel'); add('layout', 'home.gridL'); add('layout', 'home.gridM');
     add('widget', 'sec.now'); add('widget', 'sec.areas'); add('widget', 'sec.areasS'); X.STATUS.forEach(function (t) { add('widget', 'status.' + t.k + '.c'); add('layout', 'status.' + t.k + '.c'); });
+    // the Everything page (Daniel, Dec 4: a tab at the top of the side list that holds every tool) and the tab strips
+    add('page', 'all'); add('section', 'all'); ['L', 'M', 'S', 'side', 'sbA', 'sbB'].forEach(function (x) { add('layout', 'all.' + x); });
+    ['side', 'sb', 'head', 'chips', 'foot'].forEach(function (x) { add('widget', 'all.' + x); }); add('widget', 'home.all');
+    ['all'].concat(X.AREAS.map(function (a) { return a.k; })).forEach(function (k) { add('widget', k + '.tabs'); add('layout', k + '.tabs'); add('widget', k + '.tabA'); add('widget', k + '.tabB'); });
+    X.plan(cat).forEach(function (p) {
+      var a = p.area.k; add('widget', 'all.h.' + a); add('widget', 'all.nav.' + a);
+      p.views.forEach(function (v) {
+        add('view', 'all.' + a + '.' + v.key); add('layout', 'all.' + a + '.' + v.key);
+        if (v.kind === 'embed') add('widget', 'all.' + a + '.' + v.key);
+        else { add('widget', 'all.' + a + '.' + v.key + '.card'); add('layout', 'all.' + a + '.' + v.key + '.card'); add('widget', 'all.' + a + '.' + v.key + '.t'); (v.links || []).forEach(function (l, i) { add('widget', 'all.' + a + '.' + v.key + '.b' + i); }); }
+      });
+    });
     X.plan(cat).forEach(function (p) {
       var a = p.area.k;
       add('page', a); add('section', a); add('layout', a + '.L'); add('layout', a + '.M'); add('widget', a + '.side'); add('layout', a + '.side'); add('widget', a + '.sb'); add('layout', a + '.sbA'); add('layout', a + '.sbB'); add('layout', a + '.S');
@@ -346,10 +359,9 @@
     var body = function (t, px, c) { return '<p><span style="font-size: ' + (px || 13) + 'px; color: ' + (c || 'rgb(169, 184, 200)') + ';">' + esc(t) + '</span></p>'; };
     var countOf = function (p) { var n = p.views.length, e = p.views.filter(function (v) { return v.kind === 'embed'; }).length; return n + ' tool' + (n === 1 ? '' : 's') + (e === n ? '' : ' · ' + e + ' open here'); };
 
-    // 2. area pages
-    plan.forEach(function (p) {
-      var a = p.area, k = a.k, sid = id('section', k), vids = [], vidOf = {};
-      p.views.forEach(function (v) {
+    // one tool as a view: an Embed filling the view, or a card for a tool that opens in a new tab / a phone app.
+    // k = id prefix ('sit' on the Situation page, 'all.sit' on the Everything page); label = the view's label
+    var makeView = function (k, a, v, label) {
         var vid = id('view', k + '.' + v.key), lid = id('layout', k + '.' + v.key), cells;
         if (v.kind === 'embed') cells = [cell(put('widgets', wEmbed(id('widget', k + '.' + v.key), 'Hub · ' + a.page + ' · ' + v.n, v.url)), { left: '0%', top: '0%', width: '100%', height: '100%' })];
         else {
@@ -364,12 +376,27 @@
           cells = [cell(cw, { left: '40px', top: '40px', width: '560px', height: (150 + 56 + (v.links || []).length * 54) + 'px' })];
         }
         put('layouts', fixed(lid, cells));
-        cfg.views[vid] = { id: vid, label: v.label, icon: iconFor(v.grp), layout: { LARGE: lid, MEDIUM: lid, SMALL: lid } }; used[vid] = 1; vids.push(vid); vidOf[v.key] = vid;
-      });
+        cfg.views[vid] = { id: vid, label: label || v.label, icon: iconFor(v.grp), layout: { LARGE: lid, MEDIUM: lid, SMALL: lid } }; used[vid] = 1;
+        return vid;
+    };
+    // the two tabs at the top of every side list: this area | Everything (on the Everything page: By area | Everything)
+    var tabs = function (k, leftLabel, leftLink, leftOn, rightLink) {
+      var on = { bg: K.gold, fg: K.navy, size: '12px', radius: 6, hover: { bg: '#ffd479', fg: K.navy } }, off = { bg: K.panel, fg: K.ink, size: '12px', radius: 6, hover: { bg: K.panel2, fg: K.gold } };
+      var A = put('widgets', wButton(id('widget', k + '.tabA'), 'Hub · tabs · ' + leftLabel, leftLabel.toUpperCase(), leftOn ? 'You are here' : 'Back to the area pages', leftLink, leftOn ? on : off));
+      var B = put('widgets', wButton(id('widget', k + '.tabB'), 'Hub · tabs · Everything', 'EVERYTHING', leftOn ? 'Every BEACON tool in one list' : 'You are here', rightLink, leftOn ? off : on));
+      put('layouts', fixed(id('layout', k + '.tabs'), [cell(A, { left: '0px', top: '0px', width: 'calc(50% - 3px)', height: '32px' }), cell(B, { left: 'calc(50% + 3px)', top: '0px', width: 'calc(50% - 3px)', height: '32px' })]));
+      return [put('widgets', { uri: 'widgets/layout/fixed/', version: V, label: 'Hub · tabs · ' + leftLabel + ' | Everything', id: id('widget', k + '.tabs'), config: {}, style: { background: { color: K.navy, fillType: 'fill' } }, layouts: { DEFAULT: { LARGE: id('layout', k + '.tabs'), MEDIUM: id('layout', k + '.tabs'), SMALL: id('layout', k + '.tabs') } } }), '40px'];
+    };
+    var allPid = id('page', 'all');
+
+    // 2. area pages
+    plan.forEach(function (p) {
+      var a = p.area, k = a.k, sid = id('section', k), vids = [], vidOf = {};
+      p.views.forEach(function (v) { var vid = makeView(k, a, v); vids.push(vid); vidOf[v.key] = vid; });
       cfg.sections[sid] = { id: sid, label: 'Hub · ' + a.page, views: vids, defaultView: id('view', k + '.' + p.open) }; used[sid] = 1;
 
-      // sidebar (computer): the area's name and what it covers, then its tools in groups (Apps, Dashboards, Maps, Forms…)
-      var items = [[put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', eyebrow('BEACON · ' + countOf(p)) + title(a.page, 22) + body(a.d, 12))), '124px']];
+      // sidebar (computer): the tabs, the area's name and what it covers, then its tools in groups (Apps, Dashboards, Maps, Forms…)
+      var items = [tabs(k, a.bar ? a.page : a.page, toPage(id('page', k)), true, toPage(allPid)), [put('widgets', wText(id('widget', k + '.head'), 'Hub · ' + a.page + ' · heading', eyebrow('BEACON · ' + countOf(p)) + title(a.page, 22) + body(a.d, 12))), '124px']];
       var heading = function (key, t) { return [put('widgets', wText(id('widget', k + '.grp.' + key), 'Hub · ' + a.page + ' · ' + t, '<p><strong style="color: rgb(169, 184, 200); font-size: 10px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong></p>')), '34px']; };
       var links = (a.pages || []).map(function (pg) { return [pg[0], byLabel(pg[1])]; }).filter(function (pg) { return pg[1]; });
       if ((a.pages || []).length) items.push(heading('pages', 'EM Operations pages'));
@@ -395,6 +422,35 @@
       var pid = id('page', k);
       cfg.pages[pid] = { id: pid, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', k + '.L'), MEDIUM: id('layout', k + '.M'), SMALL: id('layout', k + '.S') }, isDefault: false, isVisible: true, label: a.page, header: true, footer: false }; used[pid] = 1;
     });
+
+    // 2b. Everything: every tool in one side list, grouped by area (headings) and opening right here
+    (function () {
+      var sid = id('section', 'all'), vids = [], seen = {}, items = [], total = 0, first = null;
+      items.push(tabs('all', 'By area', toPage(id('page', 'home')), false, toPage(allPid)));
+      items.push([put('widgets', wText(id('widget', 'all.head'), 'Hub · Everything · heading', eyebrow('BEACON · every tool') + title('Everything', 22) + body('Every BEACON tool in one list, by area. Each opens right here.', 12))), '104px']);
+      plan.forEach(function (p) {
+        var a = p.area, mine = [];
+        p.views.forEach(function (v) {
+          var label = seen[v.label] ? v.label + ' (' + a.page + ')' : v.label; seen[label] = 1;
+          var vid = makeView('all.' + a.k, a, v, label); vids.push(vid); mine.push(vid); total++;
+          if (!first && v.kind === 'embed') first = vid;
+        });
+        items.push([put('widgets', wText(id('widget', 'all.h.' + a.k), 'Hub · Everything · ' + a.page, '<p><strong style="color: rgb(253, 184, 51); font-size: 11px; letter-spacing: 1.5px;">' + esc(a.page.toUpperCase()) + '</strong>&nbsp;&nbsp;<span style="font-size: 11px; color: rgb(169, 184, 200);">' + mine.length + '</span></p>')), '34px']);
+        items.push([put('widgets', wNav(id('widget', 'all.nav.' + a.k), 'Hub · Everything · ' + a.page + ' · list', sid, true, mine)), (mine.length * 33 + 4) + 'px']);
+      });
+      items.push([put('widgets', wText(id('widget', 'all.foot'), 'Hub · Everything · note', body('The same tools sit on each area page. The icons show what each one is: app, dashboard, map, form, page, new tab or phone app.', 11))), '64px']);
+      cfg.sections[sid] = { id: sid, label: 'Hub · Everything', views: vids, defaultView: first || vids[0] }; used[sid] = 1;
+      var side = put('widgets', wColumn(id('widget', 'all.side'), 'Hub · Everything · sidebar', id('layout', 'all.side'), K.navy, 16, 4));
+      put('layouts', column(id('layout', 'all.side'), items, 14, 2));
+      put('layouts', fixed(id('layout', 'all.sbA'), [cell(side, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      put('layouts', fixed(id('layout', 'all.sbB'), [scell(sid, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      var sb = put('widgets', wSidebar(id('widget', 'all.sb'), 'Hub · Everything · sidebar (can be hidden)', id('layout', 'all.sbA'), id('layout', 'all.sbB'), '300px'));
+      put('layouts', fixed(id('layout', 'all.L'), [cell(sb, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      put('layouts', fixed(id('layout', 'all.M'), [cell(sb, { left: '0px', top: '0px', width: '100%', height: '100%' })]));
+      var chips = put('widgets', wNav(id('widget', 'all.chips'), 'Hub · Everything · chips', sid, false));
+      put('layouts', fixed(id('layout', 'all.S'), [cell(chips, { left: '0%', top: '0px', width: '100%', height: '52px' }), scell(sid, { left: '0%', top: '52px', width: '100%', height: 'calc(100% - 52px)' })]));
+      cfg.pages[allPid] = { id: allPid, mode: 'FIT_WINDOW', type: 'NORMAL', layout: { LARGE: id('layout', 'all.L'), MEDIUM: id('layout', 'all.M'), SMALL: id('layout', 'all.S') }, isDefault: false, isVisible: true, label: X.ALL.page, header: true, footer: false }; used[allPid] = 1;
+    })();
 
     // 3. All of BEACON: a card per area (colour stripe, what it holds, an Open button), in a grid sized in pixels
     var stripe = { red: K.red, gold: K.gold, indigo: K.indigo };
@@ -440,6 +496,7 @@
     // panel (a Fixed Panel inside a Column, so a short window scrolls instead of cutting the last row off), wider margins,
     // section headings, the live status on its own row, then Incident now, then the area cards.
     var sec = function (k, t, sub) { return put('widgets', wText(id('widget', k), 'Hub · All of BEACON · ' + t, '<p><strong style="color: rgb(253, 184, 51); font-size: 11px; letter-spacing: 1.5px;">' + esc(t.toUpperCase()) + '</strong>' + (sub ? '<span style="font-size: 12px; color: rgb(169, 184, 200);">&nbsp;&nbsp;·&nbsp;&nbsp;' + esc(sub) + '</span>' : '') + '</p>')); };
+    var allBtn = put('widgets', wButton(id('widget', 'home.all'), 'Hub · All of BEACON · Everything button', 'Everything in one list  →', 'Every BEACON tool in one side list', toPage(allPid), { bg: K.panel, fg: K.gold, size: '13px', radius: 8, hover: { bg: K.gold, fg: K.navy } }));
     var secNow = sec('sec.now', 'Incident now', 'first things to open');
     var secAreas = sec('sec.areas', 'All areas', 'every tool, grouped the way the EOP works');
     var LAY = { LARGE: { m: 40, cols: 4, card: 192, gap: 20 }, MEDIUM: { m: 28, cols: 3, card: 192, gap: 16 } };
@@ -447,7 +504,8 @@
     var gridH = {};
     var grid = function (S) {
       var o = LAY[S], m = o.m, y = 32, out = [];
-      out.push(cell(head, { left: m + 'px', top: y + 'px', width: 'calc(100% - ' + 2 * m + 'px)', height: '84px' })); y += 84 + 24;
+      out.push(cell(head, { left: m + 'px', top: y + 'px', width: 'calc(100% - ' + (2 * m + 240) + 'px)', height: '84px' }));
+      out.push(cell(allBtn, { left: 'calc(100% - ' + (m + 220) + 'px)', top: (y + 22) + 'px', width: '220px', height: '40px' })); y += 84 + 24;
       tiles3.forEach(function (w, i) { out.push(cell(w, Object.assign(spread(tiles3.length, i, m, o.gap), { top: y + 'px', height: '96px' }))); }); y += 96 + 40;
       out.push(cell(secNow, { left: m + 'px', top: y + 'px', width: 'calc(100% - ' + 2 * m + 'px)', height: '24px' })); y += 24 + 12;
       nowBtns.forEach(function (w, i) { out.push(cell(w, Object.assign(spread(nowBtns.length, i, m, 12), { top: y + 'px', height: '44px' }))); }); y += 44 + 40;
@@ -539,7 +597,7 @@
     // 4. the menu: new pages after the guide folders; the five old pages the hub replaces come off the menu (kept)
     var ps = cfg.pageStructure = cfg.pageStructure || [], at = -1;
     ps.forEach(function (e, i) { var p = cfg.pages[Object.keys(e)[0]]; if (p && p.type === 'FOLDER') at = i; });
-    var add = [hp].concat(X.AREAS.map(function (a) { return id('page', a.k); })).map(function (p) { var e = {}; e[p] = []; return e; });
+    var add = [hp, allPid].concat(X.AREAS.map(function (a) { return id('page', a.k); })).map(function (p) { var e = {}; e[p] = []; return e; });
     ps.splice.apply(ps, [at < 0 ? ps.length : at + 1, 0].concat(add));
     Object.keys(X.REPLACED).forEach(function (pid) { var p = cfg.pages[pid]; if (p && p.label === X.REPLACED[pid] && p.isVisible !== false) { saved.visible[pid] = p.isVisible === undefined ? true : p.isVisible; p.isVisible = false; } });
 

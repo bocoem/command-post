@@ -133,7 +133,15 @@ function suite(name, cfg0, full) {
   const order = out.pageStructure.map(e => Object.keys(e)[0]);
   const lastFolder = Math.max(-1, ...order.map((p, i) => out.pages[p].type === 'FOLDER' && !m.ids['page:' + p] ? i : -1));
   ok(order.indexOf(m.ids['page:home']) === lastFolder + 1, name + ': new pages follow the guide folders');
-  ok(order.filter(p => Object.values(m.ids).indexOf(p) >= 0).length === X.AREAS.length + 1, name + ': menu lists All of BEACON and each area once');
+  ok(order.filter(p => Object.values(m.ids).indexOf(p) >= 0).length === X.AREAS.length + 2, name + ': menu lists All of BEACON, Everything and each area once');
+  // Everything (build 14): one section with every tool, labels unique, one list per area; every area sidebar starts with the tabs
+  { const ev = Object.values(out.pages).find(p => p.label === X.ALL.page), sec = Object.values(out.sections).find(s => s.label === 'Hub · Everything');
+    const total = X.plan(cat).reduce((n, p) => n + p.views.length, 0), labels = sec ? sec.views.map(v => out.views[v].label) : [];
+    ok(ev && sec && sec.views.length === total && new Set(labels).size === labels.length, name + ': Everything holds all ' + total + ' tools with unique names');
+    ok(X.AREAS.every(a => Object.values(out.widgets).some(w => w.label === 'Hub · Everything · ' + a.page + ' · list' && w.config.data.views.length > 0)), name + ': Everything has a list per area');
+    const sideOf = l => Object.values(out.widgets).find(w => w.label === l);
+    ok(X.AREAS.concat([{ page: 'Everything' }]).every(a => { const sw = sideOf('Hub · ' + a.page + ' · sidebar'); const Ls = sw && out.layouts[sw.layouts.DEFAULT.LARGE]; const f = Ls && out.widgets[Ls.content[Ls.order[0]].widgetId]; return f && f.uri === 'widgets/layout/fixed/' && / \| Everything$/.test(f.label); }), name + ': every side list starts with the area | Everything tabs');
+    ok(Object.values(out.widgets).filter(w => w.label === 'Hub · tabs · Everything').every(w => w.config.functionConfig.linkParam.value === ev.id), name + ': the Everything tab opens the Everything page'); }
   if (full) {
     ok(Object.keys(X.REPLACED).every(p => out.pages[p].isVisible === false), name + ': the five replaced pages are off the menu');
     ok(out.pages.page_5.isVisible && out.pages.page_22.isVisible && out.pages.page_13.isDefault, name + ': SitReps, Update my lifeline and the home page are as before');
